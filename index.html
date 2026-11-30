@@ -287,6 +287,12 @@ li.fresh{animation:fresh 2.4s ease-out}
 .fiche-ov .bar b{flex:1;font-size:1.05rem}
 .fiche-ov .bar button{font:inherit;font-weight:700;border:0;border-radius:8px;padding:8px 14px;background:#fff;color:#1F3864;cursor:pointer}
 .fiche-ov iframe{flex:1;border:0;width:100%;background:#F4F6F9}
+/* Corrigés en filigrane (30/11/2026) : affichés dans la page, nom de l'élève sur chaque page, ni téléchargement ni impression */
+.corr-ov .pages{flex:1;overflow:auto;padding:12px;display:flex;flex-direction:column;align-items:center;gap:12px;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+.corr-ov canvas{display:block;background:#fff;box-shadow:0 1px 4px rgba(0,0,0,.25);max-width:100%;pointer-events:none}
+.corr-ov .attente{color:var(--muted);padding:20px;font-size:15px}
+.corr-ov .corr-consigne{margin:0;padding:8px 14px;background:#FFF2CC;color:#7a4a0c;font-size:.9rem;border-bottom:1px solid #E8D28A}
+@media print{body.corr-ouvert>*{display:none!important}body.corr-ouvert::after{content:"L'impression des corrigés n'est pas disponible.";display:block;font:16px Arial,sans-serif;padding:40px}}
 /* Points de cours en ligne (22/11/2026) */
 .type.pdc{background:#E2EFDA;color:#3F7A3A;border-color:#3F7A3A}
 li.pdc-fait .meta{color:#1f7a3f;font-weight:600}
@@ -574,6 +580,7 @@ async function chapKey(id){
 }
 
 async function openDoc(cls, d, download){
+  if (corrFiligrane(d)) return ouvrirCorrige(cls, d);   // 30/11/2026 : corrigé élève en filigrane, jamais téléchargé
   let w = null;
   if (!download) { w = window.open("", "_blank"); if (w) { try { w.document.title = d.titre; w.document.body.innerHTML = "<p style='font:16px sans-serif;padding:20px'>Ouverture de « " + esc(d.titre) + " »…</p>"; } catch(e){} } }
   try {
@@ -598,6 +605,66 @@ async function openDoc(cls, d, download){
   } catch(e) {
     if (w) w.close();
     toast(e.message === "verrou" ? "Ce corrigé n'est pas encore débloqué." : e.message === "chapitre" ? "Ce chapitre n'est pas encore ouvert." : "Impossible d'ouvrir ce document. Rechargez la page et réessayez.");
+  }
+}
+
+/* == Corrigés en filigrane (30/11/2026) ==
+   Pour les élèves : le corrigé PDF s'affiche dans la page (pdf.js), chaque page porte en filigrane le nom de l'élève
+   et la date, sans bouton Télécharger, sans clic droit ni impression. Les comptes professeur / premium gardent l'ancien affichage. */
+const corrFiligrane = d => !!d.corrige && !d.format && !S.prof && !S.premium;
+let PDFJS = null;
+function chargerPdfJs(){
+  if (PDFJS) return PDFJS;
+  const u = BASE + "lib/pdfjs/";   // pdf.js 3.11.174 hébergé sur le site
+  PDFJS = new Promise((ok, ko) => { const sc = document.createElement("script"); sc.src = u + "pdf.min.js";
+    sc.onload = () => { window.pdfjsLib.GlobalWorkerOptions.workerSrc = u + "pdf.worker.min.js"; ok(window.pdfjsLib); };
+    sc.onerror = () => { PDFJS = null; ko(new Error("pdfjs")); }; document.head.appendChild(sc); });
+  return PDFJS;
+}
+function filigrane(cv, texte){
+  const g = cv.getContext("2d"), W = cv.width, H = cv.height, f = Math.round(W / 26);
+  g.save(); g.font = "700 " + f + "px Arial, sans-serif"; g.fillStyle = "rgba(31,56,100,0.13)"; g.textAlign = "center"; g.textBaseline = "middle";
+  const pasX = g.measureText(texte).width + f * 3, pasY = f * 6;
+  g.translate(W / 2, H / 2); g.rotate(-Math.PI / 6);
+  const R = Math.hypot(W, H);
+  for (let y = -R, i = 0; y <= R; y += pasY, i++) for (let x = -R + (i % 2 ? pasX / 2 : 0); x <= R; x += pasX) g.fillText(texte, x, y);
+  g.restore();
+  g.save(); g.font = "700 " + Math.round(f * 0.55) + "px Arial, sans-serif"; g.fillStyle = "rgba(197,90,17,0.75)"; g.textAlign = "center"; g.textBaseline = "bottom";
+  g.fillText("Corrigé personnel de " + texte + " – ne pas diffuser", W / 2, H - f * 0.4); g.restore();
+}
+async function ouvrirCorrige(cls, d){
+  const dt = new Date(), jour = String(dt.getDate()).padStart(2, "0") + "/" + String(dt.getMonth() + 1).padStart(2, "0") + "/" + dt.getFullYear();
+  const texte = (S.nom || "Élève") + " · " + jour;
+  const ov = document.createElement("div"); ov.className = "fiche-ov corr-ov";
+  ov.innerHTML = `<div class="bar"><b>${esc(d.titre)}</b><button type="button">Fermer</button></div><p class="corr-consigne">🔒 Ce corrigé est personnel : il s'affiche à ton nom et ne se télécharge pas. Une capture qui circule montre tout de suite d'où elle vient. Garde-le pour toi.</p><div class="pages"><p class="attente">Ouverture du corrigé…</p></div>`;
+  const pages = ov.querySelector(".pages");
+  let ferme = false;
+  const fermer = () => { ferme = true; ov.remove(); document.body.classList.remove("corr-ouvert"); document.removeEventListener("keydown", esc_); };
+  const esc_ = e => { if (e.key === "Escape") fermer(); };
+  ov.querySelector("button").onclick = fermer;
+  ov.addEventListener("contextmenu", e => e.preventDefault());
+  ov.addEventListener("dragstart", e => e.preventDefault());
+  document.addEventListener("keydown", esc_);
+  document.body.appendChild(ov); document.body.classList.add("corr-ouvert");
+  try {
+    const key = await corrKey(d);
+    if (!key) throw new Error("verrou");
+    const [lib, blob] = await Promise.all([chargerPdfJs(), decryptBlob(BASE + "docs/" + cls + "/" + d.fichier, key, null)]);
+    const pdf = await lib.getDocument({ data: new Uint8Array(await blob.arrayBuffer()) }).promise;
+    pages.innerHTML = "";
+    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    for (let i = 1; i <= pdf.numPages && !ferme; i++) {
+      const pg = await pdf.getPage(i), v1 = pg.getViewport({ scale: 1 });
+      const larg = Math.min(pages.clientWidth - 24, 900), sc = larg / v1.width, vp = pg.getViewport({ scale: sc * dpr });
+      const cv = document.createElement("canvas"); cv.width = Math.floor(vp.width); cv.height = Math.floor(vp.height);
+      cv.style.width = Math.floor(larg) + "px"; pages.appendChild(cv);
+      await pg.render({ canvasContext: cv.getContext("2d"), viewport: vp }).promise;
+      filigrane(cv, texte);
+    }
+    pdf.cleanup && pdf.cleanup();
+  } catch(e) {
+    fermer();
+    toast(e.message === "verrou" ? "Ce corrigé n'est pas encore débloqué." : "Impossible d'ouvrir ce corrigé. Rechargez la page et réessayez.");
   }
 }
 
@@ -829,7 +896,7 @@ function docRow(c, d){
     }
     li.innerHTML = `<span class="type corr">Corrigé</span>
       <span class="title">${esc(d.titre)}<span class="meta">${meta}${S.prof || S.premium ? "" : " · débloqué"}</span></span>
-      <span class="actions"><button class="open" type="button">Ouvrir</button><button class="open dl" type="button" aria-label="Télécharger ${esc(d.titre)}">Télécharger</button></span>`;
+      <span class="actions"><button class="open" type="button">Ouvrir</button>${corrFiligrane(d) ? "" : `<button class="open dl" type="button" aria-label="Télécharger ${esc(d.titre)}">Télécharger</button>`}</span>`;
   } else {
     const pouce = /coups?\s+de\s+pouce/i.test(d.titre);
     if (pouce) li.className = "pouce";
@@ -839,7 +906,7 @@ function docRow(c, d){
   }
   const [o, dl] = li.querySelectorAll("button");
   o.onclick = () => openDoc(c.id, d, false);
-  dl.onclick = () => openDoc(c.id, d, true);
+  if (dl) dl.onclick = () => openDoc(c.id, d, true);
   return li;
 }
 
@@ -1298,6 +1365,7 @@ function bandeauMethode(chaps){
     <p><span>⭐</span>Dans les nouveaux dossiers, une note d'investissement tient compte de ton travail régulier : activités, cours, animation et régularité. Tu la vois évoluer en direct.</p>
     <p><span>📊</span>La jauge « Mon rythme dans le dossier » te montre où tu en es et tout le travail qu'il te reste à faire avant l'évaluation.</p>
     <p><span>🎯</span>Seule l'évaluation de fin de dossier note tes résultats : prends le temps de comprendre plutôt que d'aller vite.</p>
+    <p><span>🔒</span>Tes corrigés sont personnels : ils s'affichent à ton nom en filigrane et ne se téléchargent pas. Une capture qui circule montre tout de suite d'où elle vient : garde-les pour toi.</p>
     <a class="methode-fiche" href="${BASE}docs/fiche-etudiants.pdf" target="_blank" rel="noopener">📄 Lire la fiche « Comment on travaille en physique industrielle » (2 pages)</a>`;
   return d;
 }
