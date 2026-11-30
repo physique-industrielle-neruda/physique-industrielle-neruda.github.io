@@ -303,6 +303,11 @@ body.nv header{background:#1F3864;border-bottom:0}
 body.nv .head{padding:18px 16px 16px}
 body.nv h1{color:#fff;font-size:clamp(1.7rem,5vw,2.3rem)}
 body.nv .who{color:rgba(255,255,255,.82)}
+/* Logo du lycée dans l'en-tête (30/11/2026) */
+.head{grid-template-columns:auto 1fr;align-items:center;column-gap:16px}
+.head-txt{display:grid;gap:4px;min-width:0}
+.logo-lycee{width:72px;height:72px;border-radius:12px;background:#fff;padding:4px;box-sizing:border-box;object-fit:contain;display:block}
+@media (max-width:560px){.logo-lycee{width:54px;height:54px;border-radius:10px;padding:3px}.head{column-gap:12px}}
 body.nv .trace{display:block;height:78px;margin-top:0;padding-bottom:6px}
 body.nv .trace .axis{stroke:#fff;stroke-opacity:.16}
 body.nv .trace .h{stroke:#fff;stroke-opacity:.28;stroke-width:1.2}
@@ -411,8 +416,11 @@ body.nv .nv .rythme{margin:10px 0 6px;background:var(--surface)}
 <body>
 <header>
   <div class="head">
-    <h1>Physique industrielle</h1>
-    <p class="who" id="who"></p>
+    <img class="logo-lycee" src="logo-lycee.png" alt="Lycée Pablo Neruda" width="256" height="256">
+    <div class="head-txt">
+      <h1>Physique industrielle</h1>
+      <p class="who" id="who"></p>
+    </div>
   </div>
   <svg class="trace" viewBox="0 0 860 92" preserveAspectRatio="none" aria-hidden="true" id="trace"></svg>
 </header>
