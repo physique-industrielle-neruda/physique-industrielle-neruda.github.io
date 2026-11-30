@@ -82,7 +82,7 @@ details.annee[open]>summary{margin-bottom:4px}
 .flottant{position:fixed;z-index:4;overflow:hidden;display:none;background:var(--surface);box-shadow:0 2px 6px rgba(0,0,0,.18);border-radius:0 0 8px 8px}
 .flottant table{border-collapse:collapse;table-layout:fixed;font-size:.9rem}
 .flottant th{padding:10px 4px;text-align:center;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;background:var(--surface);box-shadow:inset 0 -2px 0 var(--grid)}
-.flottant th.col{font-size:.8rem;color:var(--muted);cursor:pointer}
+.flottant th.col,.flottant th.col-e{font-size:.8rem;color:var(--muted);cursor:pointer}
 .flottant th.lk{background:linear-gradient(var(--accent-soft),var(--accent-soft)),var(--surface);color:var(--accent)}
 .flottant th.nom{text-align:left;padding-left:14px;font-weight:700;position:relative;z-index:1}
 .flottant th.sep{border-right:2px solid var(--grid)}
@@ -1781,51 +1781,55 @@ onAuthStateChanged(auth, async user => {
 })();
 </script>
 <script>
-/* En-tête flottant des tableaux (27/11/2026) : quand la page défile, la ligne des titres de colonnes reste visible sous la barre */
+/* En-tête des tableaux (30/11/2026) : la ligne des titres de colonnes est une copie « collante » (position: sticky)
+   placée juste au-dessus du tableau ; c'est le navigateur qui la garde sous la barre pendant le défilement
+   (fiable sur iPhone, contrairement à l'ancien en-tête repositionné en JavaScript). Seul le défilement de côté est suivi en JS. */
 (() => {
-  let fl = null, src = null;
-  const cacher = () => { if (fl) fl.style.display = "none"; };
-  const construire = (row, t) => {
-    if (!fl) { fl = document.createElement("div"); fl.className = "flottant"; document.body.appendChild(fl);
-      fl.addEventListener("click", e => { const th = e.target.closest("th"); if (th && src && src.cells[th.cellIndex]) src.cells[th.cellIndex].click(); }); }
-    const tb = document.createElement("table"), tr = row.cloneNode(true);
-    /* 27/11/2026 : largeurs en border-box (avant, le padding s'ajoutait à chaque colonne et le décalage grandissait vers la droite) */
-    const cg = document.createElement("colgroup");
-    [...row.cells].forEach((c, i) => { const w = c.getBoundingClientRect().width + "px", k = tr.cells[i];
-      k.style.boxSizing = "border-box"; k.style.width = w; k.style.minWidth = w; k.style.maxWidth = w;
-      const col = document.createElement("col"); col.style.width = w; cg.appendChild(col); });
-    tb.style.width = t.getBoundingClientRect().width + "px"; tb.appendChild(cg); tb.appendChild(tr);
-    fl.innerHTML = ""; fl.appendChild(tb); src = row; cale = false;
+  const st = document.createElement("style");
+  st.textContent = ".ent-w{margin:12px 0}.ent-w>.grille{margin:0}"
+    + ".flottant.ent{position:-webkit-sticky;position:sticky;top:var(--barH,56px);display:block;z-index:4;margin:1px 1px 0;border-radius:11px 11px 0 0;box-shadow:none}"
+    + ".flottant.ent.colle{border-radius:0 0 8px 8px;box-shadow:0 2px 6px rgba(0,0,0,.18)}"
+    + ".flottant.ent table{margin:0}.flottant th.tcol{white-space:normal;line-height:1.2}.flottant small.tsc{display:block;font-size:.72rem;color:var(--muted);margin-top:2px}";
+  document.head.appendChild(st);
+  const barH = () => { const b = document.querySelector(".bar"); return b ? b.getBoundingClientRect().height : 0; };
+  const construire = g => {
+    const t = g.querySelector("table"); if (!t || !t.rows.length) return;
+    const row = t.rows[0]; if (!row.querySelector("th") || !g.parentNode) return;
+    let w = g.parentElement;
+    if (!w.classList.contains("ent-w")) { w = document.createElement("div"); w.className = "ent-w"; g.parentNode.insertBefore(w, g); w.appendChild(g); }
+    let e = g._ent;
+    if (!e || e.parentNode !== w) { e = document.createElement("div"); e.className = "flottant ent"; e.setAttribute("aria-hidden", "true"); w.insertBefore(e, g); g._ent = e;
+      e.addEventListener("click", ev => { const th = ev.target.closest("th"), r = g.querySelector("table") && g.querySelector("table").rows[0]; if (th && r && r.cells[th.cellIndex]) r.cells[th.cellIndex].click(); }); }
+    const h = row.getBoundingClientRect().height;
+    if (!h) { g._row = null; return; }   // tableau caché (onglet replié) : on réessaiera
+    const tb = document.createElement("table"), tr = row.cloneNode(true), cg = document.createElement("colgroup");
+    [...row.cells].forEach((c, i) => { const r = c.getBoundingClientRect(), k = tr.cells[i];
+      k.removeAttribute("data-j"); k.removeAttribute("id"); k.classList.remove("col"); if (c.classList.contains("col")) k.classList.add("col-e");
+      k.style.boxSizing = "border-box"; k.style.width = k.style.minWidth = k.style.maxWidth = r.width + "px"; k.style.height = h + "px";
+      const col = document.createElement("col"); col.style.width = r.width + "px"; cg.appendChild(col); });
+    tb.style.width = t.getBoundingClientRect().width + "px"; tb.style.tableLayout = "fixed"; tb.appendChild(cg); tb.appendChild(tr);
+    e.innerHTML = ""; e.appendChild(tb);
+    e.style.width = g.clientWidth + "px"; e.style.height = h + "px"; e.style.marginBottom = (-h - 1) + "px";
+    /* Contrôle : chaque titre doit tomber pile au-dessus de sa colonne */
+    const x0 = t.getBoundingClientRect().left, y0 = tb.getBoundingClientRect().left, cols = cg.children;
+    [...row.cells].forEach((c, i) => { const d = c.getBoundingClientRect(), k = tr.cells[i].getBoundingClientRect(), dx = (d.right - x0) - (k.right - y0);
+      if (Math.abs(dx) > 0.5) { const nw = (k.width + dx) + "px"; tr.cells[i].style.width = tr.cells[i].style.minWidth = tr.cells[i].style.maxWidth = nw; if (cols[i]) cols[i].style.width = nw; } });
+    g._row = row; caler(g);
   };
-  /* Contrôle : chaque titre doit tomber pile au-dessus de sa colonne, sinon on corrige la largeur */
-  let cale = false;
-  const caler = (row, tb, t) => {
-    const ct = tb.rows[0].cells, cols = tb.querySelectorAll("col"), x0 = t.getBoundingClientRect().left, y0 = tb.getBoundingClientRect().left;
-    [...row.cells].forEach((c, i) => { const d = c.getBoundingClientRect(), e = ct[i].getBoundingClientRect();
-      if (Math.abs((d.right - x0) - (e.right - y0)) > 0.5) { const w = (e.width + (d.right - x0) - (e.right - y0)) + "px";
-        ct[i].style.width = ct[i].style.minWidth = ct[i].style.maxWidth = w; if (cols[i]) cols[i].style.width = w; } });
-    cale = true;
-  };
-  const maj = () => {
-    const bar = document.querySelector(".bar"), haut = bar ? bar.getBoundingClientRect().bottom : 0;
-    let cible = null;
-    document.querySelectorAll(".grille").forEach(g => { if (cible) return; const t = g.querySelector("table"); if (!t || !t.rows.length) return;
-      const r0 = t.rows[0].getBoundingClientRect(), gr = g.getBoundingClientRect();
-      if (r0.top < haut - 1 && gr.bottom > haut + 2 * r0.height) cible = g; });
-    if (!cible) return cacher();
-    const t = cible.querySelector("table"), row = t.rows[0];
-    if (row !== src || !fl || !fl.firstChild) construire(row, t);
-    const gr = cible.getBoundingClientRect();
-    fl.style.top = haut + "px"; fl.style.left = (gr.left + cible.clientLeft) + "px"; fl.style.width = cible.clientWidth + "px"; fl.style.display = "block";
-    const tb = fl.firstChild; if (!cale) caler(row, tb, t);
-    const x = cible.scrollLeft; tb.style.transform = "translateX(" + (-x) + "px)";
-    const n = tb.rows[0].cells[0]; if (n && n.classList.contains("nom")) n.style.transform = "translateX(" + x + "px)";
-  };
-  let att = false; const plan = () => { if (att) return; att = true; requestAnimationFrame(() => { att = false; maj(); }); };
-  document.addEventListener("scroll", plan, { capture: true, passive: true });
-  window.addEventListener("resize", () => { src = null; plan(); });
-  const go = () => { const app = document.getElementById("app"); if (app) new MutationObserver(() => { src = null; plan(); }).observe(app, { childList: true, subtree: true }); };
+  const caler = g => { const e = g._ent; if (!e || !e.firstChild) return;
+    const x = g.scrollLeft, tb = e.firstChild; tb.style.transform = "translateX(" + (-x) + "px)";
+    const n = tb.rows[0] && tb.rows[0].cells[0]; if (n && n.classList.contains("nom")) { n.style.position = "relative"; n.style.zIndex = "1"; n.style.transform = "translateX(" + x + "px)"; }
+    const hb = barH(); e.classList.toggle("colle", g.getBoundingClientRect().top < hb - 1 && e.getBoundingClientRect().top <= hb + 0.5); };
+  const tout = force => { document.documentElement.style.setProperty("--barH", barH() + "px");
+    document.querySelectorAll(".grille").forEach(g => { const t = g.querySelector("table"); if (!t || !t.rows.length) return;
+      if (force || g._row !== t.rows[0] || !g._ent || !g._ent.isConnected) construire(g); else caler(g); }); };
+  let att = false; const plan = force => { if (att && !force) return; att = true; requestAnimationFrame(() => { att = false; tout(force === true); }); };
+  document.addEventListener("scroll", () => plan(), { capture: true, passive: true });
+  window.addEventListener("resize", () => plan(true));
+  window.addEventListener("orientationchange", () => setTimeout(() => plan(true), 300));
+  const go = () => { const app = document.getElementById("app"); if (app) new MutationObserver(() => plan()).observe(app, { childList: true, subtree: true }); plan(); };
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", go); else go();
+  document.addEventListener("toggle", () => plan(), true);
 })();
 </script>
 </body>
