@@ -902,7 +902,8 @@ const chapsJour = c => { const k = CAT.classes.find(x => x.id === c.site); if (!
   + ".j-now{color:#C55A11;font-weight:700}.j-dos{display:flex;gap:8px;align-items:center;margin:12px 0 0;font-weight:700}"
   + ".j-dos select{flex:1;font:inherit;font-weight:600;padding:9px 12px;border:1px solid var(--grid);border-radius:10px;background:var(--surface);color:var(--ink)}"
   + ".j-deb{background:#FFF7E0;border-color:#E8C35A}.j-ok{color:var(--ok);font-weight:700}.j-n{font-weight:400;color:var(--muted)}"
-  + ".j-sea .btns{padding:0 12px}.j-sea .note{padding:0 12px}";
+  + ".j-sea .btns{padding:0 12px}.j-sea .note{padding:0 12px}"
+  + ".j-dv{background:#FFF2CC;border-color:#E8C35A}.j-dv .jr{border-top-color:#F0DC9A}.j-dv .ry-pill{border:0;cursor:pointer;font:inherit;font-weight:700;font-size:.78rem}.j-dv .ry-pill[aria-pressed=true]{outline:2px solid currentColor}";
   document.head.appendChild(st); })();
 const JOUR = {};   // dossier choisi à la main, par classe (gardé au retour)
 function paneJour(c){
@@ -972,6 +973,40 @@ function paneJour(c){
     const opts = [...new Set(ouverts().concat([ch]))];
     if (opts.length > 1) h += `<label class="j-dos">Dossier <select id="jdos">${opts.map((x, i) => `<option value="${i}"${x === ch ? " selected" : ""}>${esc(x.titre)}${PREM[x.verrou.id] ? "" : " (fermé)"}</option>`).join("")}</select></label>`;
     else h += `<p class="sec" style="margin-top:14px">Dossier en cours</p><p class="note" style="margin-top:2px"><b style="color:var(--ink)">${esc(ch.titre)}</b></p>`;
+
+    /* 0. Travail à la maison (30/11/2026) : en tête du tableau de bord, en jaune.
+       Devoirs à vérifier sur papier (morceaux d'activité) : ceux de la dernière séance (encore « en attente » tant que la séance
+       du jour n'est pas cochée) et ceux déjà « À vérifier ». Le choix fait / en partie / pas fait s'enregistre tout de suite
+       (même champ « maison » que la colonne Maison du tableau du rythme) et reste valable après la coche. */
+    if (R.devoirs && lance && !Object.values(DOCS).some(v => v.fige)) {
+      const MJ = [["fait", "Fait"], ["partiel", "En partie"], ["non", "Pas fait"]];
+      const kser = k.seances.filter(x => !x.tp), derS = kser.length ? kser[kser.length - 1].t : 0;
+      const papier = x => (x.taches || []).some(y => !y.num || !y.complet);
+      /* Séance déjà cochée aujourd'hui (fin d'heure) : le devoir qu'elle vient de donner est pour la prochaine fois, on ne l'affiche pas. */
+      const cocheeAuj = derS && new Date(derS).toDateString() === new Date().toDateString();
+      const lignes = [], sansRep = [], auto = [];
+      S.forEach(({ e, s, r }) => { (s.maison || []).forEach(x => {
+        if (!x.evaluable || x.sansReponse || (cocheeAuj && x.t >= derS)) return;
+        const choisi = (r.maison || {})[x.t];
+        if (x.statut === "verifier" || (papier(x) && (x.statut === "attente" || (choisi && (!x.suiv || x.suiv >= derS)))))
+          lignes.push({ e, x, choisi, apprenti: s.apprenti });
+        else if (x.statut === "attente" && !papier(x)) auto.push(e.nom);
+      });
+        const der = (s.maison || []).filter(x => !x.sansReponse).pop();
+        if (derS && !cocheeAuj && !(der && der.t >= derS) && !absentA(r, derS) && !(r.devoirProf || {})[derS]) sansRep.push(e.nom); });
+      if (lignes.length || sansRep.length || auto.length) {
+        const nv = lignes.filter(l => !l.choisi).length;
+        h += `<p class="sec">Travail à la maison${nv ? ` <span class="j-n">· ${nv} à vérifier</span>` : ""}</p><div class="card j-dv">`
+          + lignes.map(({ e, x, choisi, apprenti }) => `<div class="jr"><span class="n"><b>${esc(e.nom)}</b><small>${esc((x.taches || []).map(texteTache).join(" · "))} · donné le ${new Date(x.t).toLocaleDateString("fr-FR", { weekday: "short", day: "numeric", month: "numeric" })}${apprenti ? " · alternant, hors note" : ""}</small></span>`
+            + MJ.map(([st, lib]) => { const m = MAISON[st]; acts.push(() => { const mm = { ...((DOCS[e.uid] || {}).maison || {}) };
+                if (mm[x.t] === st) delete mm[x.t]; else mm[x.t] = st;
+                ecrireR(e.uid, { maison: mm }, mm[x.t] ? e.nom + " : " + lib.toLowerCase() + "." : e.nom + " : statut automatique."); });
+              return `<button class="ry-pill" data-act="${acts.length - 1}" aria-pressed="${choisi === st}" style="color:${m.couleur};background:${choisi === st ? m.fond : "#fff"}">${lib}</button>`; }).join(" ") + `</div>`).join("")
+          + (auto.length ? `<div class="jr"><span class="n"><small>Se valideront tout seuls (corrigé, point de cours ou exemple suivis par le site) : ${esc(auto.join(", "))}</small></span></div>` : "")
+          + (sansRep.length ? `<div class="jr"><span class="n"><small><b style="color:#C0392B">N'ont pas dit où ils s'étaient arrêtés</b> à la dernière séance : ${esc(sansRep.join(", "))}. S'ils ne répondent pas avant ta coche de fin d'heure, leur devoir compte « pas fait (sans réponse) ».</small></span></div>` : "")
+          + `</div><p class="note">Coup d'œil au papier quand tu passes voir l'élève. Touche à nouveau un choix pour revenir au statut automatique.</p>`;
+      }
+    }
 
     /* 1. Déblocages : test d'entrée, dossier, parcours avant l'évaluation */
     const debs = [[lockT, "Test d'entrée", "le test d'entrée"], [lockD, "Dossier", "le dossier « " + ch.titre + " »"], [parcD, "Parcours avant l'évaluation", "le parcours avant l'évaluation"]].filter(x => x[0]);
