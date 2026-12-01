@@ -1384,6 +1384,18 @@
        "rubrique": "Animation"
       },
       {
+       "titre": "Corrigé Points de cours des TP – mode d'emploi",
+       "type": "Corrigé",
+       "fichier": "bbb7467ec66300e0bdd5a57b.bin",
+       "taille": 28762,
+       "pages": 1,
+       "corrige": {
+        "id": "et-le-moteur-asynchrone-corrige-points-de-cours-des-tp-mode-d-emploi",
+        "wk": "DlVUw+litD38030dnuOfZFU+Bwyq+jaW5NtlOaYOGDnYy0788ZosaEJMhzPUQGDAdDvMU/7brEZdKws4"
+       },
+       "rubrique": "TP"
+      },
+      {
        "titre": "TP 1 – Couplages et vitesse du moteur asynchrone",
        "type": "TP",
        "fichier": "638556e284a304c9d6d0b1f1.bin",
@@ -1437,6 +1449,20 @@
         "id": "et-le-moteur-asynchrone-resultats-tp-1",
         "wk": "9Wd05T7YKI/qbnp2v7DilehF7ln3pfoBa0W89FoJmoVyVnL34KmcIndb+HphR+7nSI0lAu+vVBvBeDQh"
        },
+       "rubrique": "TP"
+      },
+      {
+       "titre": "Point de cours – TP 1",
+       "type": "Point de cours",
+       "format": "pdc",
+       "fichier": "2d30c5c779526883e075f241.bin",
+       "taille": 17351,
+       "corrige": {
+        "id": "et-le-moteur-asynchrone-corrige-points-de-cours-des-tp-mode-d-emploi",
+        "wk": "DlVUw+litD38030dnuOfZFU+Bwyq+jaW5NtlOaYOGDnYy0788ZosaEJMhzPUQGDAdDvMU/7brEZdKws4"
+       },
+       "pdc": "et-le-moteur-asynchrone-pdc-tp-1",
+       "activite": "TP 1",
        "rubrique": "TP"
       },
       {
@@ -1496,6 +1522,20 @@
        "rubrique": "TP"
       },
       {
+       "titre": "Point de cours – TP 2",
+       "type": "Point de cours",
+       "format": "pdc",
+       "fichier": "d7c8d54294035915d3b1f761.bin",
+       "taille": 15989,
+       "corrige": {
+        "id": "et-le-moteur-asynchrone-corrige-points-de-cours-des-tp-mode-d-emploi",
+        "wk": "DlVUw+litD38030dnuOfZFU+Bwyq+jaW5NtlOaYOGDnYy0788ZosaEJMhzPUQGDAdDvMU/7brEZdKws4"
+       },
+       "pdc": "et-le-moteur-asynchrone-pdc-tp-2",
+       "activite": "TP 2",
+       "rubrique": "TP"
+      },
+      {
        "titre": "TP 3 – Bilan des puissances du moteur asynchrone",
        "type": "TP",
        "fichier": "ea357abb99634f1992c38abb.bin",
@@ -1552,6 +1592,20 @@
        "rubrique": "TP"
       },
       {
+       "titre": "Point de cours – TP 3",
+       "type": "Point de cours",
+       "format": "pdc",
+       "fichier": "ab9073201b853194f02d2b76.bin",
+       "taille": 17835,
+       "corrige": {
+        "id": "et-le-moteur-asynchrone-corrige-points-de-cours-des-tp-mode-d-emploi",
+        "wk": "DlVUw+litD38030dnuOfZFU+Bwyq+jaW5NtlOaYOGDnYy0788ZosaEJMhzPUQGDAdDvMU/7brEZdKws4"
+       },
+       "pdc": "et-le-moteur-asynchrone-pdc-tp-3",
+       "activite": "TP 3",
+       "rubrique": "TP"
+      },
+      {
        "titre": "TP 4 – Moteur asynchrone et ventilateur (simulation)",
        "type": "TP",
        "fichier": "693701ed3756c3b3e48c9aac.bin",
@@ -1593,6 +1647,20 @@
         "id": "et-le-moteur-asynchrone-corrige-eleve-tp-4-preparation",
         "wk": "ZEUPPTNxg/V2DEtoMjoINKZI5x53sDpu1MPW9Atzgj0k5RvrAJ2K5ZfWFbFYfsBVTtVSv62ZGkgJ8Rsl"
        },
+       "rubrique": "TP"
+      },
+      {
+       "titre": "Point de cours – TP 4",
+       "type": "Point de cours",
+       "format": "pdc",
+       "fichier": "0f816d5c043c2769553d8fdc.bin",
+       "taille": 16463,
+       "corrige": {
+        "id": "et-le-moteur-asynchrone-corrige-points-de-cours-des-tp-mode-d-emploi",
+        "wk": "DlVUw+litD38030dnuOfZFU+Bwyq+jaW5NtlOaYOGDnYy0788ZosaEJMhzPUQGDAdDvMU/7brEZdKws4"
+       },
+       "pdc": "et-le-moteur-asynchrone-pdc-tp-4",
+       "activite": "TP 4",
        "rubrique": "TP"
       },
       {
@@ -7359,9 +7427,9 @@
   }
  ],
  "outilsWk": {
-  "et": "YkqGDAeXhsRnLxHXJzpe7icuCMLLrh7gCyDMHg5G+j82qMBbVvvadPDdsG9Oe+FB/3LJ/kWbAR0/kqja",
-  "cira": "vRLGPQOkfeq/xulIFFk9nv/7aomuf+jNosaRM4YAGAf4XFCK5OeSsIr2Vgcy4GHGS52R5ClSr/BUxmsI",
-  "cim": "cl9b5VwwMkTQ9YV5fBPMZEecPwEmghgdyM/AFvo9c/Q0TB138k8dCPUmKc7FQ+pc+807e9gpVG9xonD+"
+  "et": "8arM0o7puVBOaq+6zSOqMikXkwObsJVp4r5bUaZi8Q4clQ2kP4l5EPaDpt/wHwZ8yCARw/QmPzkBB1ZQ",
+  "cira": "XcFUzcSrhTv1oG8vzW3go+fbZ9lWg6iu6vM7rmehiSOfsNCMUrg26FiObQL7c6lZlcRaUNhuRpkwtU20",
+  "cim": "1A5MaPrPEJ3BfsH5ZJY8Afg+tKxEn7dYQb93ylYRr9C8bQ1t34nKoUFTuOfEukxT9WpZw+1xUoUiU7Ko"
  },
  "outils": [
   {

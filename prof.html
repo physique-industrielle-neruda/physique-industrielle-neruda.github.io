@@ -460,6 +460,7 @@ function chapitreCorriges(cid, titre){
    Pastille : gris pas commencé, orange en cours, vert terminé. Titre de colonne = toute la classe. */
 const courtDe = d => { const t = d.titre || ""; let m, b;
   if ((m = /plus\s+loin\s*(\d+)\.(\d+)/i.exec(t))) return "★" + m[1] + "." + m[2];   // « Pour aller plus loin » (27/11/2026)
+  if (/points de cours/i.test(t)) return "PdC";   // 01/12/2026 : cadenas commun des points de cours (moteur asynchrone)
   if ((m = /activit[ée]\s*(\d+)/i.exec(t))) b = "A" + m[1];
   else if ((m = /\btp\s*(\d+)/i.exec(t))) b = "TP" + m[1];
   else if ((m = /exercice\s*(\d+)/i.exec(t))) b = "Ex" + m[1];
