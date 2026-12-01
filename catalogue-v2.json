@@ -2949,9 +2949,9 @@
       {
        "titre": "TP 1 – L'onduleur",
        "type": "TP",
-       "fichier": "c733ee85f6d52068d000a31b.bin",
-       "taille": 790137,
-       "pages": 13,
+       "fichier": "a51a490c146c9d48cd50d056.bin",
+       "taille": 788989,
+       "pages": 11,
        "cv": "et-chap-onduleur-gradateur-et-alternateur",
        "rubrique": "Activités et TP"
       },
@@ -3007,9 +3007,9 @@
       {
        "titre": "TP 2 – Le gradateur",
        "type": "TP",
-       "fichier": "4241d86b36395a2b9f27fa02.bin",
-       "taille": 1678495,
-       "pages": 18,
+       "fichier": "c17e56b4c2ed406e74aac7be.bin",
+       "taille": 1678075,
+       "pages": 17,
        "cv": "et-chap-onduleur-gradateur-et-alternateur",
        "rubrique": "Activités et TP"
       },
@@ -3065,9 +3065,9 @@
       {
        "titre": "TP 3 – L'alternateur du groupe de secours",
        "type": "TP",
-       "fichier": "55e63114fd02987369f5ae15.bin",
-       "taille": 1164413,
-       "pages": 17,
+       "fichier": "5c1be7ae470e9265f6427aff.bin",
+       "taille": 1164176,
+       "pages": 16,
        "cv": "et-chap-onduleur-gradateur-et-alternateur",
        "rubrique": "Activités et TP"
       },
@@ -3123,9 +3123,9 @@
       {
        "titre": "TP 4 – La chaîne d'un variateur",
        "type": "TP",
-       "fichier": "abd9a62fe6fdf1b97a211d43.bin",
-       "taille": 365096,
-       "pages": 9,
+       "fichier": "b0e9ec0f61150c88d729d43c.bin",
+       "taille": 364513,
+       "pages": 8,
        "cv": "et-chap-onduleur-gradateur-et-alternateur",
        "rubrique": "Activités et TP"
       },
@@ -6875,6 +6875,618 @@
       "devoirs": true,
       "oral": true
      }
+    },
+    {
+     "num": "8",
+     "titre": "Statique des fluides",
+     "docs": [
+      {
+       "titre": "Comment ça marche – profil de compétences",
+       "type": "Document",
+       "fichier": "aaddbe2020cef54ea01939f0.bin",
+       "taille": 59368,
+       "pages": 2,
+       "cv": "cira-chap-statique-des-fluides",
+       "rubrique": "Pour commencer"
+      },
+      {
+       "titre": "Feuille de route du dossier",
+       "type": "Document",
+       "fichier": "41caa240eecd01fef5fe682f.bin",
+       "taille": 57490,
+       "pages": 1,
+       "cv": "cira-chap-statique-des-fluides",
+       "rubrique": "Pour commencer"
+      },
+      {
+       "titre": "Activité 1 – La pression dans la cuve de garde",
+       "type": "Activité",
+       "fichier": "54fce8fbd55c57e09804fb8d.bin",
+       "taille": 259905,
+       "pages": 6,
+       "cv": "cira-chap-statique-des-fluides",
+       "rubrique": "Activités et TP"
+      },
+      {
+       "titre": "Activité 1 – La pression dans la cuve de garde - coups de pouce",
+       "type": "Activité",
+       "format": "pouce",
+       "fichier": "1047c5fd45cbc26191b657b6.bin",
+       "taille": 13651,
+       "pouce": "pouce:cira-statique-des-fluides-corrige-activite-1-la-pression-dans-la-cuve-de-gar",
+       "lie": "cira-statique-des-fluides-corrige-activite-1-la-pression-dans-la-cuve-de-gar",
+       "cv": "cira-chap-statique-des-fluides",
+       "rubrique": "Activités et TP"
+      },
+      {
+       "titre": "Corrigé Activité 1 – La pression dans la cuve de garde",
+       "type": "Corrigé",
+       "fichier": "28366ec536673eb58dd93794.bin",
+       "taille": 137892,
+       "pages": 3,
+       "corrige": {
+        "id": "cira-statique-des-fluides-corrige-activite-1-la-pression-dans-la-cuve-de-gar",
+        "wk": "I+EjO/QMLC88sinp0lAC70TDR6thWkbPrYLHdYASAiEwyyQKEmV6NiEQOHuX4ryZvQVVpLCEsRrR8+BC"
+       },
+       "rubrique": "Activités et TP"
+      },
+      {
+       "titre": "Point de cours – Activité 1",
+       "type": "Point de cours",
+       "format": "pdc",
+       "fichier": "21079e43cb508ae7344ecfc3.bin",
+       "taille": 15387,
+       "corrige": {
+        "id": "cira-statique-des-fluides-corrige-activite-1-la-pression-dans-la-cuve-de-gar",
+        "wk": "I+EjO/QMLC88sinp0lAC70TDR6thWkbPrYLHdYASAiEwyyQKEmV6NiEQOHuX4ryZvQVVpLCEsRrR8+BC"
+       },
+       "pdc": "cira-statique-des-fluides-pdc-activite-1",
+       "activite": "Activité 1",
+       "rubrique": "Activités et TP"
+      },
+      {
+       "titre": "TP 1 – Suivre la fermentation par la pression",
+       "type": "TP",
+       "fichier": "e7f3bd5e377486376dc9850f.bin",
+       "taille": 394648,
+       "pages": 7,
+       "cv": "cira-chap-statique-des-fluides",
+       "rubrique": "Activités et TP"
+      },
+      {
+       "titre": "TP 1 – Suivre la fermentation par la pression - coups de pouce",
+       "type": "TP",
+       "format": "pouce",
+       "fichier": "5e4b86583e9675e3402e93cb.bin",
+       "taille": 15314,
+       "pouce": "pouce:cira-statique-des-fluides-corrige-tp-1-suivre-la-fermentation-par-la-pressio",
+       "lie": "cira-statique-des-fluides-corrige-tp-1-suivre-la-fermentation-par-la-pressio",
+       "cv": "cira-chap-statique-des-fluides",
+       "rubrique": "Activités et TP"
+      },
+      {
+       "titre": "Corrigé TP 1 – Suivre la fermentation par la pression",
+       "type": "Corrigé",
+       "fichier": "33b8484cb8327a918097c015.bin",
+       "taille": 252984,
+       "pages": 4,
+       "corrige": {
+        "id": "cira-statique-des-fluides-corrige-tp-1-suivre-la-fermentation-par-la-pressio",
+        "wk": "rqC8Ftwy+yOiQ/y21aHdDStKLQP0A//vuFheruGTTzinuvgc0QLGd/dBRgPx1yKuOYEBoQ5TVOmPVMVh"
+       },
+       "rubrique": "Activités et TP"
+      },
+      {
+       "titre": "Point de cours – TP 1",
+       "type": "Point de cours",
+       "format": "pdc",
+       "fichier": "0613a57055c715491a463825.bin",
+       "taille": 14986,
+       "corrige": {
+        "id": "cira-statique-des-fluides-corrige-tp-1-suivre-la-fermentation-par-la-pressio",
+        "wk": "rqC8Ftwy+yOiQ/y21aHdDStKLQP0A//vuFheruGTTzinuvgc0QLGd/dBRgPx1yKuOYEBoQ5TVOmPVMVh"
+       },
+       "pdc": "cira-statique-des-fluides-pdc-tp-1",
+       "activite": "TP 1",
+       "rubrique": "Activités et TP"
+      },
+      {
+       "titre": "Activité 2 – Choisir le capteur de niveau de la cuve tampon",
+       "type": "Activité",
+       "fichier": "e43baf7ed296f50e0a84af49.bin",
+       "taille": 248785,
+       "pages": 5,
+       "cv": "cira-chap-statique-des-fluides",
+       "rubrique": "Activités et TP"
+      },
+      {
+       "titre": "Activité 2 – Choisir le capteur de niveau de la cuve tampon - coups de pouce",
+       "type": "Activité",
+       "format": "pouce",
+       "fichier": "48e28afeb8d6591a0184dca7.bin",
+       "taille": 13076,
+       "pouce": "pouce:cira-statique-des-fluides-corrige-activite-2-choisir-le-capteur-de-niveau-de",
+       "lie": "cira-statique-des-fluides-corrige-activite-2-choisir-le-capteur-de-niveau-de",
+       "cv": "cira-chap-statique-des-fluides",
+       "rubrique": "Activités et TP"
+      },
+      {
+       "titre": "Corrigé Activité 2 – Choisir le capteur de niveau de la cuve tampon",
+       "type": "Corrigé",
+       "fichier": "2693b5ac6790150966933e08.bin",
+       "taille": 118013,
+       "pages": 3,
+       "corrige": {
+        "id": "cira-statique-des-fluides-corrige-activite-2-choisir-le-capteur-de-niveau-de",
+        "wk": "xjVecDBRtnwQey2uuSxLjEle7epV3GzUVrhpqdIOY0pYqnvlioqO1OGe2a8fUqO0pVR9gTXAdgwSMJM7"
+       },
+       "rubrique": "Activités et TP"
+      },
+      {
+       "titre": "Point de cours – Activité 2",
+       "type": "Point de cours",
+       "format": "pdc",
+       "fichier": "8ce21774d921fb14f46215b0.bin",
+       "taille": 15195,
+       "corrige": {
+        "id": "cira-statique-des-fluides-corrige-activite-2-choisir-le-capteur-de-niveau-de",
+        "wk": "xjVecDBRtnwQey2uuSxLjEle7epV3GzUVrhpqdIOY0pYqnvlioqO1OGe2a8fUqO0pVR9gTXAdgwSMJM7"
+       },
+       "pdc": "cira-statique-des-fluides-pdc-activite-2",
+       "activite": "Activité 2",
+       "rubrique": "Activités et TP"
+      },
+      {
+       "titre": "L'essentiel du dossier",
+       "type": "Cours",
+       "fichier": "6970e06a70c2159d9c268996.bin",
+       "taille": 214323,
+       "pages": 6,
+       "cv": "cira-chap-statique-des-fluides",
+       "rubrique": "Cours"
+      },
+      {
+       "titre": "Correction des exemples",
+       "type": "Exemples",
+       "format": "exemples",
+       "fichier": "a4f8bd2ac93f69fb7e070ffe.bin",
+       "taille": 8844,
+       "cv": "cira-chap-statique-des-fluides",
+       "rubrique": "Cours"
+      },
+      {
+       "titre": "Exercice 1 – Le réseau d'air comprimé d'une usine de pneus",
+       "type": "Exercices",
+       "fichier": "6b90d1b5b3ee050d79fa4619.bin",
+       "taille": 126934,
+       "pages": 2,
+       "cv": "cira-chap-statique-des-fluides",
+       "rubrique": "Exercices"
+      },
+      {
+       "titre": "Exercice 1 - coups de pouce",
+       "type": "Exercices",
+       "format": "pouce",
+       "fichier": "92fd7d391d42a2cc85debb8f.bin",
+       "taille": 11070,
+       "pouce": "pouce:cira-statique-des-fluides-corrige-exercice-1",
+       "lie": "cira-statique-des-fluides-corrige-exercice-1",
+       "cv": "cira-chap-statique-des-fluides",
+       "rubrique": "Exercices"
+      },
+      {
+       "titre": "Corrigé Exercice 1",
+       "type": "Corrigé",
+       "fichier": "95a71888d83cae59cc5a2f91.bin",
+       "taille": 92925,
+       "pages": 1,
+       "corrige": {
+        "id": "cira-statique-des-fluides-corrige-exercice-1",
+        "wk": "Emr3+WvZ3S0ILISMUcD4X23p1ORtcXYlv/eENn5tqN7scr+6xcpzKEtiS/6wlQp3wgziMFfrhYjdO2DQ"
+       },
+       "rubrique": "Exercices"
+      },
+      {
+       "titre": "Exercice 2 – Le séparateur d'hydrocarbures d'une station-service",
+       "type": "Exercices",
+       "fichier": "0848e6b6c691799ca4934f92.bin",
+       "taille": 123332,
+       "pages": 2,
+       "cv": "cira-chap-statique-des-fluides",
+       "rubrique": "Exercices"
+      },
+      {
+       "titre": "Exercice 2 - coups de pouce",
+       "type": "Exercices",
+       "format": "pouce",
+       "fichier": "b91f7f8603b5f1e93bcee914.bin",
+       "taille": 11046,
+       "pouce": "pouce:cira-statique-des-fluides-corrige-exercice-2",
+       "lie": "cira-statique-des-fluides-corrige-exercice-2",
+       "cv": "cira-chap-statique-des-fluides",
+       "rubrique": "Exercices"
+      },
+      {
+       "titre": "Corrigé Exercice 2",
+       "type": "Corrigé",
+       "fichier": "4e38abb24ec4b9ed7adc8f1a.bin",
+       "taille": 102471,
+       "pages": 1,
+       "corrige": {
+        "id": "cira-statique-des-fluides-corrige-exercice-2",
+        "wk": "QHmmYcjc4FeIDj0ytiRFpRUB/3A/7OaRjxsO68eFKaMJ4QFsH7Phrr80t2sFxXSRi1G5Z+S6iw4UKXe3"
+       },
+       "rubrique": "Exercices"
+      },
+      {
+       "titre": "Exercice 3 – La bâche d'eau d'une centrale",
+       "type": "Exercices",
+       "fichier": "10976140927f5ff106bb51e6.bin",
+       "taille": 124512,
+       "pages": 2,
+       "cv": "cira-chap-statique-des-fluides",
+       "rubrique": "Exercices"
+      },
+      {
+       "titre": "Exercice 3 - coups de pouce",
+       "type": "Exercices",
+       "format": "pouce",
+       "fichier": "c2c499da1a438d366c1fbd1c.bin",
+       "taille": 11173,
+       "pouce": "pouce:cira-statique-des-fluides-corrige-exercice-3",
+       "lie": "cira-statique-des-fluides-corrige-exercice-3",
+       "cv": "cira-chap-statique-des-fluides",
+       "rubrique": "Exercices"
+      },
+      {
+       "titre": "Corrigé Exercice 3",
+       "type": "Corrigé",
+       "fichier": "0b750f179482660c1a135ee9.bin",
+       "taille": 85970,
+       "pages": 1,
+       "corrige": {
+        "id": "cira-statique-des-fluides-corrige-exercice-3",
+        "wk": "6tf37P4tmwCYkV6+zOJ7Gk+i/wAz7/APgZS6HMcjxAB8YMrTC2wUItwAdfzRzZ2sU0C+W4uX364/sDjd"
+       },
+       "rubrique": "Exercices"
+      },
+      {
+       "titre": "Exercice 4 – Le dépotage de soude d'une usine de traitement d'eau",
+       "type": "Exercices",
+       "fichier": "294f119a752fc9e41d79dff9.bin",
+       "taille": 131608,
+       "pages": 2,
+       "cv": "cira-chap-statique-des-fluides",
+       "rubrique": "Exercices"
+      },
+      {
+       "titre": "Exercice 4 - coups de pouce",
+       "type": "Exercices",
+       "format": "pouce",
+       "fichier": "1ebd48135486065f4063e143.bin",
+       "taille": 11765,
+       "pouce": "pouce:cira-statique-des-fluides-corrige-exercice-4",
+       "lie": "cira-statique-des-fluides-corrige-exercice-4",
+       "cv": "cira-chap-statique-des-fluides",
+       "rubrique": "Exercices"
+      },
+      {
+       "titre": "Corrigé Exercice 4",
+       "type": "Corrigé",
+       "fichier": "aba7f087e45ed0219d8781b1.bin",
+       "taille": 87170,
+       "pages": 1,
+       "corrige": {
+        "id": "cira-statique-des-fluides-corrige-exercice-4",
+        "wk": "46lJwSVRIV2XK4CjJjWjtmYYxWVHQibiAetbNV6IMGwM0GYLHQyMzSlT4MH/8g+cliK3ceETU5Kn+Rsh"
+       },
+       "rubrique": "Exercices"
+      },
+      {
+       "titre": "Fiche animation",
+       "type": "Fiche",
+       "fichier": "ec18ab58232c275d12a66165.bin",
+       "taille": 117937,
+       "pages": 2,
+       "cv": "cira-chap-statique-des-fluides",
+       "rubrique": "Animation"
+      },
+      {
+       "titre": "Animation – Statique des fluides",
+       "type": "Animation",
+       "fichier": "3d8c7ff27c123815adc39d28.bin",
+       "format": "html",
+       "cv": "cira-chap-statique-des-fluides",
+       "rubrique": "Animation"
+      },
+      {
+       "titre": "Mon parcours avant l'évaluation",
+       "type": "Parcours",
+       "format": "parcours",
+       "fichier": "403d136bd37158f6a44266f5.bin",
+       "taille": 32105,
+       "corrige": {
+        "id": "cira-statique-des-fluides-parcours",
+        "wk": "gMk03NgKXC+pFQ/nKSxpj0aM/dYXdud6qAFZX4SKEDBDwy0AlIAxVFnHBkhN5OzR337qfyBSOW50q3OW"
+       },
+       "rubrique": "Mon profil de compétences"
+      },
+      {
+       "titre": "Bilan",
+       "type": "Fiche",
+       "fichier": "7d2db0f8fd9dc2e0334429b7.bin",
+       "taille": 111555,
+       "pages": 1,
+       "cv": "cira-chap-statique-des-fluides",
+       "rubrique": "Réviser"
+      },
+      {
+       "titre": "cartes de révision",
+       "type": "Cartes",
+       "nombre": 10,
+       "fichier": "8749b12d4de68b38a546333d.bin",
+       "format": "cartes",
+       "ch": "statique-des-fluides",
+       "cv": "cira-chap-statique-des-fluides",
+       "rubrique": "Réviser"
+      }
+     ],
+     "verrou": {
+      "id": "cira-chap-statique-des-fluides",
+      "wk": "VbUiyr/mpoW/KtHkAGGQ+rX98xtGcs7rP+mgLHMedc99uuiDVFkJrY3elNM3I7vk4Iw46lRpvQ5BWmzg"
+     },
+     "competences": {
+      "referentiel": "BTS CIRA",
+      "questions": {
+       "Activité 1": {
+        "A1": "REA",
+        "A2": "APP",
+        "A3": "ANA",
+        "A4": "REA",
+        "B1": "REA",
+        "B2": "APP",
+        "B3": "REA",
+        "B4": "REA",
+        "B5": "COM"
+       },
+       "TP 1": {
+        "A1": "REA",
+        "B1": "REA",
+        "B2": "REA",
+        "B3": "REA",
+        "B4": "ANA",
+        "C1": "REA",
+        "C2": "REA",
+        "C3": "ANA",
+        "D1": "REA",
+        "D2": "VAL",
+        "D3": "COM"
+       },
+       "Activité 2": {
+        "A1": "ANA",
+        "A2": "ANA",
+        "A3": "REA",
+        "B1": "APP",
+        "B2": "ANA",
+        "B3": "VAL",
+        "B4": "COM"
+       },
+       "Exercice 1": {
+        "Q1": "REA",
+        "Q2": "REA",
+        "Q3": "ANA"
+       },
+       "Exercice 2": {
+        "Q2": "REA",
+        "Q3": "ANA"
+       },
+       "Exercice 3": {
+        "Q1": "ANA",
+        "Q2": "REA",
+        "Q3": "REA"
+       },
+       "Exercice 4": {
+        "Q1": "REA",
+        "Q2": "REA",
+        "Q3": "REA",
+        "Q4": "VAL"
+       },
+       "Animation": {
+        "1.1": "REA",
+        "1.2": "ANA",
+        "1.3": "REA",
+        "1.4": "REA",
+        "1.5": "ANA",
+        "2.1": "REA",
+        "2.2": "REA",
+        "2.3": "REA",
+        "2.4": "REA",
+        "2.5": "ANA",
+        "3.1": "REA",
+        "3.2": "ANA",
+        "3.3": "REA",
+        "3.4": "ANA",
+        "3.5": "VAL"
+       }
+      }
+     },
+     "rythme": {
+      "marge": 1.0,
+      "seances": [
+       1,
+       2
+      ],
+      "items": [
+       {
+        "num": "Activité 1",
+        "titre": "Activité 1 – La pression dans la cuve de garde",
+        "duree": 0.75,
+        "corrige": "cira-statique-des-fluides-corrige-activite-1-la-pression-dans-la-cuve-de-gar",
+        "parties": [
+         {
+          "id": "A",
+          "titre": "La pression du CO₂ dans la cuve",
+          "min": 20,
+          "questions": [
+           "A1",
+           "A2",
+           "A3",
+           "A4"
+          ]
+         },
+         {
+          "id": "B",
+          "titre": "Peut-on encore remplir la cuve ?",
+          "min": 25,
+          "questions": [
+           "B1",
+           "B2",
+           "B3",
+           "B4",
+           "B5"
+          ]
+         }
+        ]
+       },
+       {
+        "num": "Point de cours – Activité 1",
+        "titre": "Point de cours – Activité 1",
+        "duree": 0.1667,
+        "pdc": "cira-statique-des-fluides-pdc-activite-1"
+       },
+       {
+        "num": "Exemple 1",
+        "titre": "Cours partie 1 et EXEMPLE 1",
+        "duree": 0.1333,
+        "exemple": 1
+       },
+       {
+        "num": "Exemple 2",
+        "titre": "Cours partie 1 et EXEMPLE 2",
+        "duree": 0.1167,
+        "exemple": 2
+       },
+       {
+        "num": "Exercice 1",
+        "titre": "Exercice 1 – Le réseau d'air comprimé d'une usine de pneus",
+        "duree": 0.1667,
+        "corrige": "cira-statique-des-fluides-corrige-exercice-1"
+       },
+       {
+        "num": "TP 1",
+        "titre": "TP 1 – Suivre la fermentation par la pression",
+        "duree": 2.0,
+        "corrige": "cira-statique-des-fluides-corrige-tp-1-suivre-la-fermentation-par-la-pressio",
+        "tp": true
+       },
+       {
+        "num": "Point de cours – TP 1",
+        "titre": "Point de cours – TP 1",
+        "duree": 0.1667,
+        "pdc": "cira-statique-des-fluides-pdc-tp-1"
+       },
+       {
+        "num": "Exemple 3",
+        "titre": "Cours partie 2 et EXEMPLE 3",
+        "duree": 0.1667,
+        "exemple": 3
+       },
+       {
+        "num": "Exemple 4",
+        "titre": "Cours partie 2 et EXEMPLE 4",
+        "duree": 0.1667,
+        "exemple": 4
+       },
+       {
+        "num": "Exercice 2",
+        "titre": "Exercice 2 – Le séparateur d'hydrocarbures d'une station-service",
+        "duree": 0.25,
+        "corrige": "cira-statique-des-fluides-corrige-exercice-2",
+        "horsEss": true
+       },
+       {
+        "num": "Activité 2",
+        "titre": "Activité 2 – Choisir le capteur de niveau de la cuve tampon",
+        "duree": 0.75,
+        "corrige": "cira-statique-des-fluides-corrige-activite-2-choisir-le-capteur-de-niveau-de",
+        "parties": [
+         {
+          "id": "A",
+          "titre": "Mesurer un niveau avec une pression",
+          "min": 20,
+          "questions": [
+           "A1",
+           "A2",
+           "A3"
+          ]
+         },
+         {
+          "id": "B",
+          "titre": "Comparer les technologies",
+          "min": 25,
+          "questions": [
+           "B1",
+           "B2",
+           "B3",
+           "B4"
+          ]
+         }
+        ]
+       },
+       {
+        "num": "Point de cours – Activité 2",
+        "titre": "Point de cours – Activité 2",
+        "duree": 0.1667,
+        "pdc": "cira-statique-des-fluides-pdc-activite-2"
+       },
+       {
+        "num": "Exemple 5",
+        "titre": "Cours partie 3 et EXEMPLE 5",
+        "duree": 0.1333,
+        "exemple": 5
+       },
+       {
+        "num": "Exemple 6",
+        "titre": "Cours partie 3 et EXEMPLE 6",
+        "duree": 0.1167,
+        "exemple": 6
+       },
+       {
+        "num": "Exercice 3",
+        "titre": "Exercice 3 – La bâche d'eau d'une centrale",
+        "duree": 0.25,
+        "corrige": "cira-statique-des-fluides-corrige-exercice-3",
+        "horsEss": true
+       },
+       {
+        "num": "Exercice 4",
+        "titre": "Exercice 4 – Le dépotage de soude d'une usine de traitement d'eau",
+        "duree": 0.3333,
+        "corrige": "cira-statique-des-fluides-corrige-exercice-4"
+       },
+       {
+        "num": "Animation",
+        "titre": "Animation – Statique des fluides",
+        "duree": 1.0,
+        "anim": true,
+        "questions": 15,
+        "horsEss": true
+       },
+       {
+        "num": "Parcours",
+        "titre": "Mon parcours avant l'évaluation",
+        "duree": 1.0,
+        "parcours": "cira-statique-des-fluides-parcours"
+       }
+      ],
+      "notions": [
+       "pression absolue et pression relative (et la force sur une paroi)",
+       "la loi de l'hydrostatique Δp = ρ g h et la poussée d'Archimède",
+       "le choix d'un capteur de pression ou de niveau (différentiel, étendue, 4-20 mA)"
+      ],
+      "devoirs": true,
+      "oral": true
+     }
     }
    ]
   },
@@ -8166,9 +8778,9 @@
   }
  ],
  "outilsWk": {
-  "et": "Fh7qpkxfl2gTLnOpVbH9kTQolUkyIoABV7o2bFak9n46J90lHTRbWEqKhvIktew1DtrT3Ih9PLMvmupu",
-  "cira": "j8jKyLANm9ZN20DtQeZr0DibEVP8NeVwZ0roPKG13Jqk9e2PCf7E1KGPsG0H40Tr+6DJ+Op9Hl3uBJ1w",
-  "cim": "sfcXvoNIAb8DW1GCllNJ9H0wO+tVoqj9Qa4uM0ynSvnkwN+90+yZJFMLEf43jzlDNxmW5Bu2XE1fvdhp"
+  "et": "+iLMeuD8ekkNmcTNAxg32SHqnsh3r8iD3dOZNUF5SBHFw0JWr+sFIA4YMmlsTrmHmHw5W8SOCvS4sZWr",
+  "cira": "419qkOOXkBaEZHMEr8a3x45vyjYLuVH1slHOZpVr64SdYUi5soxdgXs51+rMoyuODyrFPW1wPMKnKLy6",
+  "cim": "UUODvP1WcoHBfT54RYEcdLtqeA8E5/BfU3enUCBz/ziz1BDgVjsOSKZF5iOyV77KiqKiTXevC5ZrLhay"
  },
  "outils": [
   {

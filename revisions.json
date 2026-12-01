@@ -76,6 +76,31 @@
    "fichier": "7c1025b128eba30343c31f98.bin"
   },
   {
+   "id": "cira-statique-des-fluides",
+   "site": "cira",
+   "titre": "Test d'entrée – Statique des fluides",
+   "chapitre": "Statique des fluides",
+   "duree": "15 min",
+   "nb": 10,
+   "fiches": [
+    "puissances-de-10-et-conversions",
+    "aire-d-un-disque",
+    "conversions-de-surfaces-et-de-volumes",
+    "masse-volumique",
+    "isoler-une-grandeur-dans-une-formule",
+    "poids-et-masse",
+    "proportionnalite-et-coefficient",
+    "signal-4-20-ma"
+   ],
+   "verrou": {
+    "id": "test-cira-statique-des-fluides",
+    "wk": "7mabKsQSrHqVtU69SRhSRb75lj604VwibklRKNppVSNmQ2q5qM4PHIY5mzhileUNxzOPDTtJHzxz6t2K",
+    "wkc": "tfGvQXxvxC/svwPkGyk8HwYkawoar5/sfUn0noTrVc+7fG/M5oU2/E588NndgF2iuPOZhvP832Gz19Ii",
+    "chap": "cira-chap-statique-des-fluides"
+   },
+   "fichier": "7edf894b4f5079bc6a53f866.bin"
+  },
+  {
    "id": "et-les-chaines-de-mesure",
    "site": "et",
    "titre": "Test d'entrée – Les chaînes de mesure",
