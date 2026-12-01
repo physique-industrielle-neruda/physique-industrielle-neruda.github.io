@@ -3,16 +3,46 @@
   "cira-chap-acides-bases-et-ph": {
     "dossier": "Dossier élève - Acides, bases et pH (42 pages, repères de scan ajoutés le 01/12/2026)",
     "pages": {
-      "Activité 1": [3, 6],
-      "Activité 2": [7, 10],
-      "TP 1": [11, 16],
-      "Activité 3": [17, 21],
-      "TP 2": [22, 26],
-      "Exercice 1": [35, 36],
-      "Exercice 2": [36, 37],
-      "Exercice 3": [37, 38],
-      "Exercice 4": [38, 40],
-      "Animation": [41, 42]
+      "Activité 1": [
+        3,
+        6
+      ],
+      "Activité 2": [
+        7,
+        10
+      ],
+      "TP 1": [
+        11,
+        16
+      ],
+      "Activité 3": [
+        17,
+        21
+      ],
+      "TP 2": [
+        22,
+        26
+      ],
+      "Exercice 1": [
+        35,
+        36
+      ],
+      "Exercice 2": [
+        36,
+        37
+      ],
+      "Exercice 3": [
+        37,
+        38
+      ],
+      "Exercice 4": [
+        38,
+        40
+      ],
+      "Animation": [
+        41,
+        42
+      ]
     }
   }
 }

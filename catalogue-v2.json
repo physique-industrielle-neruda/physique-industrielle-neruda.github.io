@@ -2926,6 +2926,745 @@
     },
     {
      "num": "",
+     "titre": "Onduleur, gradateur et alternateur",
+     "docs": [
+      {
+       "titre": "Comment ça marche – profil de compétences",
+       "type": "Document",
+       "fichier": "a9b90b7cc56e1fd2a9a61fcc.bin",
+       "taille": 59073,
+       "pages": 1,
+       "cv": "et-chap-onduleur-gradateur-et-alternateur",
+       "rubrique": "Pour commencer"
+      },
+      {
+       "titre": "Feuille de route du dossier",
+       "type": "Document",
+       "fichier": "78e9369f006d11c6b598b7ea.bin",
+       "taille": 58698,
+       "pages": 1,
+       "cv": "et-chap-onduleur-gradateur-et-alternateur",
+       "rubrique": "Pour commencer"
+      },
+      {
+       "titre": "TP 1 – L'onduleur",
+       "type": "TP",
+       "fichier": "c733ee85f6d52068d000a31b.bin",
+       "taille": 790137,
+       "pages": 13,
+       "cv": "et-chap-onduleur-gradateur-et-alternateur",
+       "rubrique": "Activités et TP"
+      },
+      {
+       "titre": "TP 1 – L'onduleur - coups de pouce",
+       "type": "TP",
+       "format": "pouce",
+       "fichier": "e0bceb7d7a608693b3d3c686.bin",
+       "taille": 16104,
+       "pouce": "pouce:et-onduleur-gradateur-et-alternateur-corrige-tp-1-l-onduleur-manipulation-et-compte-ren",
+       "lie": "et-onduleur-gradateur-et-alternateur-corrige-tp-1-l-onduleur-manipulation-et-compte-ren",
+       "cv": "et-chap-onduleur-gradateur-et-alternateur",
+       "rubrique": "Activités et TP"
+      },
+      {
+       "titre": "Corrigé TP 1 – L'onduleur – manipulation et compte rendu",
+       "type": "Corrigé",
+       "fichier": "e4fc218ace99e9f20a04c392.bin",
+       "taille": 614255,
+       "pages": 7,
+       "corrige": {
+        "id": "et-onduleur-gradateur-et-alternateur-corrige-tp-1-l-onduleur-manipulation-et-compte-ren",
+        "wk": "SfQycKgjrfWFvl5nA5kBHT6SO7cAsudOCJNOR6ZS9By4vOzDyRC0PD0dIhsZ6SwjMk3Xq4cXWlteMh8C"
+       },
+       "rubrique": "Activités et TP"
+      },
+      {
+       "titre": "Corrigé TP 1 – L'onduleur – préparation",
+       "type": "Corrigé",
+       "fichier": "e2a3e7f90952f5fef988b431.bin",
+       "taille": 249178,
+       "pages": 2,
+       "corrige": {
+        "id": "et-onduleur-gradateur-et-alternateur-corrige-tp-1-l-onduleur-preparation",
+        "wk": "opTwGqBJRw6Nq9WgS5oE/M6fgwtJjvUfGdgrr6k8NM924D1AO8qSQ56wiOdskaAvo4yw4qCkwiwsE68z"
+       },
+       "rubrique": "Activités et TP"
+      },
+      {
+       "titre": "Point de cours – TP 1",
+       "type": "Point de cours",
+       "format": "pdc",
+       "fichier": "8491960ebfdff1c9aed95c75.bin",
+       "taille": 15440,
+       "corrige": {
+        "id": "et-onduleur-gradateur-et-alternateur-corrige-tp-1-l-onduleur-manipulation-et-compte-ren",
+        "wk": "SfQycKgjrfWFvl5nA5kBHT6SO7cAsudOCJNOR6ZS9By4vOzDyRC0PD0dIhsZ6SwjMk3Xq4cXWlteMh8C"
+       },
+       "pdc": "et-onduleur-gradateur-et-alternateur-pdc-tp-1",
+       "activite": "TP 1",
+       "rubrique": "Activités et TP"
+      },
+      {
+       "titre": "TP 2 – Le gradateur",
+       "type": "TP",
+       "fichier": "4241d86b36395a2b9f27fa02.bin",
+       "taille": 1678495,
+       "pages": 18,
+       "cv": "et-chap-onduleur-gradateur-et-alternateur",
+       "rubrique": "Activités et TP"
+      },
+      {
+       "titre": "TP 2 – Le gradateur - coups de pouce",
+       "type": "TP",
+       "format": "pouce",
+       "fichier": "b7a5a8055583317a174863da.bin",
+       "taille": 16167,
+       "pouce": "pouce:et-onduleur-gradateur-et-alternateur-corrige-tp-2-le-gradateur-manipulation-et-compte-r",
+       "lie": "et-onduleur-gradateur-et-alternateur-corrige-tp-2-le-gradateur-manipulation-et-compte-r",
+       "cv": "et-chap-onduleur-gradateur-et-alternateur",
+       "rubrique": "Activités et TP"
+      },
+      {
+       "titre": "Corrigé TP 2 – Le gradateur – manipulation et compte rendu",
+       "type": "Corrigé",
+       "fichier": "e3882ef9c26871389ab3e5b4.bin",
+       "taille": 287889,
+       "pages": 5,
+       "corrige": {
+        "id": "et-onduleur-gradateur-et-alternateur-corrige-tp-2-le-gradateur-manipulation-et-compte-r",
+        "wk": "hrxy4P/5ldUjXIxc/nMMx+W3hzuUf5rF843ylFyUy0ITuYlVt/HfK6PBmfORMZxBmR7fV1qxWiH0kRXh"
+       },
+       "rubrique": "Activités et TP"
+      },
+      {
+       "titre": "Corrigé TP 2 – Le gradateur – préparation",
+       "type": "Corrigé",
+       "fichier": "713220e59c7f453c5a1a62dd.bin",
+       "taille": 92245,
+       "pages": 2,
+       "corrige": {
+        "id": "et-onduleur-gradateur-et-alternateur-corrige-tp-2-le-gradateur-preparation",
+        "wk": "y1rO465XBNsYvgdk/iL85FgeDEYTtCQdaWXrLcXT4KJ8Gf8BqiXR/1wrKHhefJN1c1UH0Srw7SRA6EUJ"
+       },
+       "rubrique": "Activités et TP"
+      },
+      {
+       "titre": "Point de cours – TP 2",
+       "type": "Point de cours",
+       "format": "pdc",
+       "fichier": "bd97f00de34ca61a7be16f78.bin",
+       "taille": 15190,
+       "corrige": {
+        "id": "et-onduleur-gradateur-et-alternateur-corrige-tp-2-le-gradateur-manipulation-et-compte-r",
+        "wk": "hrxy4P/5ldUjXIxc/nMMx+W3hzuUf5rF843ylFyUy0ITuYlVt/HfK6PBmfORMZxBmR7fV1qxWiH0kRXh"
+       },
+       "pdc": "et-onduleur-gradateur-et-alternateur-pdc-tp-2",
+       "activite": "TP 2",
+       "rubrique": "Activités et TP"
+      },
+      {
+       "titre": "TP 3 – L'alternateur du groupe de secours",
+       "type": "TP",
+       "fichier": "55e63114fd02987369f5ae15.bin",
+       "taille": 1164413,
+       "pages": 17,
+       "cv": "et-chap-onduleur-gradateur-et-alternateur",
+       "rubrique": "Activités et TP"
+      },
+      {
+       "titre": "TP 3 – L'alternateur du groupe de secours - coups de pouce",
+       "type": "TP",
+       "format": "pouce",
+       "fichier": "c8005d4c90f6ab8d0e2f82d9.bin",
+       "taille": 18151,
+       "pouce": "pouce:et-onduleur-gradateur-et-alternateur-corrige-tp-3-l-alternateur-du-groupe-de-secours-ma",
+       "lie": "et-onduleur-gradateur-et-alternateur-corrige-tp-3-l-alternateur-du-groupe-de-secours-ma",
+       "cv": "et-chap-onduleur-gradateur-et-alternateur",
+       "rubrique": "Activités et TP"
+      },
+      {
+       "titre": "Corrigé TP 3 – L'alternateur du groupe de secours – manipulation et compte rendu",
+       "type": "Corrigé",
+       "fichier": "f2f935368e57bf43e6eb8a9a.bin",
+       "taille": 423371,
+       "pages": 6,
+       "corrige": {
+        "id": "et-onduleur-gradateur-et-alternateur-corrige-tp-3-l-alternateur-du-groupe-de-secours-ma",
+        "wk": "hLuvqJdcJoC1N7QHUkX6GiPy7jJVRVgLqbyuX+2UYAgbad+sCOTIbV0jq6NbOxVFI0QojpYJMU1jNISu"
+       },
+       "rubrique": "Activités et TP"
+      },
+      {
+       "titre": "Corrigé TP 3 – L'alternateur du groupe de secours – préparation",
+       "type": "Corrigé",
+       "fichier": "f94aa7f32806d8ab7afcccd0.bin",
+       "taille": 140589,
+       "pages": 2,
+       "corrige": {
+        "id": "et-onduleur-gradateur-et-alternateur-corrige-tp-3-l-alternateur-du-groupe-de-secours-pr",
+        "wk": "ypLEebf7jerEbc2SqfMVprqFQ2CguV3s/YPQQu7nKi8LREqym64RCTtABml5GwiFXaCNk6uzm/l+CO0i"
+       },
+       "rubrique": "Activités et TP"
+      },
+      {
+       "titre": "Point de cours – TP 3",
+       "type": "Point de cours",
+       "format": "pdc",
+       "fichier": "789591783d7111295b26af5b.bin",
+       "taille": 15226,
+       "corrige": {
+        "id": "et-onduleur-gradateur-et-alternateur-corrige-tp-3-l-alternateur-du-groupe-de-secours-ma",
+        "wk": "hLuvqJdcJoC1N7QHUkX6GiPy7jJVRVgLqbyuX+2UYAgbad+sCOTIbV0jq6NbOxVFI0QojpYJMU1jNISu"
+       },
+       "pdc": "et-onduleur-gradateur-et-alternateur-pdc-tp-3",
+       "activite": "TP 3",
+       "rubrique": "Activités et TP"
+      },
+      {
+       "titre": "TP 4 – La chaîne d'un variateur",
+       "type": "TP",
+       "fichier": "abd9a62fe6fdf1b97a211d43.bin",
+       "taille": 365096,
+       "pages": 9,
+       "cv": "et-chap-onduleur-gradateur-et-alternateur",
+       "rubrique": "Activités et TP"
+      },
+      {
+       "titre": "TP 4 – La chaîne d'un variateur - coups de pouce",
+       "type": "TP",
+       "format": "pouce",
+       "fichier": "2f1367e3a5fbe808df10c045.bin",
+       "taille": 14743,
+       "pouce": "pouce:et-onduleur-gradateur-et-alternateur-corrige-tp-4-la-chaine-d-un-variateur-manipulation",
+       "lie": "et-onduleur-gradateur-et-alternateur-corrige-tp-4-la-chaine-d-un-variateur-manipulation",
+       "cv": "et-chap-onduleur-gradateur-et-alternateur",
+       "rubrique": "Activités et TP"
+      },
+      {
+       "titre": "Corrigé TP 4 – La chaîne d'un variateur – manipulation et compte rendu",
+       "type": "Corrigé",
+       "fichier": "1a8e95b03c6ff2ae7c3a12c7.bin",
+       "taille": 165355,
+       "pages": 3,
+       "corrige": {
+        "id": "et-onduleur-gradateur-et-alternateur-corrige-tp-4-la-chaine-d-un-variateur-manipulation",
+        "wk": "5i5YREpyHXlxHtuYvFX4OG4bDZb9UW14TvaJE/V2N0v4Yswevplx3dl8AzLn+jLODrkoJdEhQr+Wd9u7"
+       },
+       "rubrique": "Activités et TP"
+      },
+      {
+       "titre": "Corrigé TP 4 – La chaîne d'un variateur – préparation",
+       "type": "Corrigé",
+       "fichier": "d93a89d0fc9e625c4ebc05f4.bin",
+       "taille": 82345,
+       "pages": 1,
+       "corrige": {
+        "id": "et-onduleur-gradateur-et-alternateur-corrige-tp-4-la-chaine-d-un-variateur-preparation",
+        "wk": "uDjFwWl/I7QZUrpYMLrsP12DbR8DBsucicYjVOp8QnsbBEY3b5bXa397fKxCpSqYKIk5Lfph6cbAl1ZA"
+       },
+       "rubrique": "Activités et TP"
+      },
+      {
+       "titre": "Point de cours – TP 4",
+       "type": "Point de cours",
+       "format": "pdc",
+       "fichier": "21028a8ff4c0eb8ba1a03ed2.bin",
+       "taille": 15377,
+       "corrige": {
+        "id": "et-onduleur-gradateur-et-alternateur-corrige-tp-4-la-chaine-d-un-variateur-manipulation",
+        "wk": "5i5YREpyHXlxHtuYvFX4OG4bDZb9UW14TvaJE/V2N0v4Yswevplx3dl8AzLn+jLODrkoJdEhQr+Wd9u7"
+       },
+       "pdc": "et-onduleur-gradateur-et-alternateur-pdc-tp-4",
+       "activite": "TP 4",
+       "rubrique": "Activités et TP"
+      },
+      {
+       "titre": "L'essentiel du dossier",
+       "type": "Cours",
+       "fichier": "1370d96dccf4158970ecd655.bin",
+       "taille": 658111,
+       "pages": 8,
+       "cv": "et-chap-onduleur-gradateur-et-alternateur",
+       "rubrique": "Cours"
+      },
+      {
+       "titre": "Correction des exemples",
+       "type": "Exemples",
+       "format": "exemples",
+       "fichier": "116b5d5e3300ea0b5040078c.bin",
+       "taille": 9242,
+       "cv": "et-chap-onduleur-gradateur-et-alternateur",
+       "rubrique": "Cours"
+      },
+      {
+       "titre": "Exercice 1 – La pompe de forage solaire",
+       "type": "Exercices",
+       "fichier": "c5126fa165ee8c2955cc90c5.bin",
+       "taille": 111794,
+       "pages": 2,
+       "cv": "et-chap-onduleur-gradateur-et-alternateur",
+       "rubrique": "Exercices"
+      },
+      {
+       "titre": "Exercice 1 - coups de pouce",
+       "type": "Exercices",
+       "format": "pouce",
+       "fichier": "8b5dd132a7fe3f9d521f17f5.bin",
+       "taille": 12007,
+       "pouce": "pouce:et-onduleur-gradateur-et-alternateur-corrige-exercice-1",
+       "lie": "et-onduleur-gradateur-et-alternateur-corrige-exercice-1",
+       "cv": "et-chap-onduleur-gradateur-et-alternateur",
+       "rubrique": "Exercices"
+      },
+      {
+       "titre": "Corrigé Exercice 1",
+       "type": "Corrigé",
+       "fichier": "4b4d926552ab7f968c4c09d5.bin",
+       "taille": 84814,
+       "pages": 1,
+       "corrige": {
+        "id": "et-onduleur-gradateur-et-alternateur-corrige-exercice-1",
+        "wk": "nIarxaerEkRlyA3zjGWGyKp+BwHDoXuG+BWyKtVTCElEx3/YzQEiYPKZanl0eDsrR/gXRPWtqVDCpMwW"
+       },
+       "rubrique": "Exercices"
+      },
+      {
+       "titre": "Exercice 2 – Les résistances de l'arche de céramisation",
+       "type": "Exercices",
+       "fichier": "98fea33780ab6161cb94af1c.bin",
+       "taille": 252046,
+       "pages": 3,
+       "cv": "et-chap-onduleur-gradateur-et-alternateur",
+       "rubrique": "Exercices"
+      },
+      {
+       "titre": "Exercice 2 - coups de pouce",
+       "type": "Exercices",
+       "format": "pouce",
+       "fichier": "aec13844c421c492bdeb939d.bin",
+       "taille": 13284,
+       "pouce": "pouce:et-onduleur-gradateur-et-alternateur-corrige-exercice-2",
+       "lie": "et-onduleur-gradateur-et-alternateur-corrige-exercice-2",
+       "cv": "et-chap-onduleur-gradateur-et-alternateur",
+       "rubrique": "Exercices"
+      },
+      {
+       "titre": "Corrigé Exercice 2",
+       "type": "Corrigé",
+       "fichier": "7d3905e8195e1b16003d4572.bin",
+       "taille": 273223,
+       "pages": 2,
+       "corrige": {
+        "id": "et-onduleur-gradateur-et-alternateur-corrige-exercice-2",
+        "wk": "/r0t/nn+uK6xZG13KPJ5SHy3n2ydUijTVXFMprjcnreppYmYwNmigYjy7F+izIYEMiKxEX9Or1O2YRjq"
+       },
+       "rubrique": "Exercices"
+      },
+      {
+       "titre": "Exercice 3 – La micro-centrale hydroélectrique de la papeterie",
+       "type": "Exercices",
+       "fichier": "4dd5712735542a5307f60536.bin",
+       "taille": 155659,
+       "pages": 2,
+       "cv": "et-chap-onduleur-gradateur-et-alternateur",
+       "rubrique": "Exercices"
+      },
+      {
+       "titre": "Exercice 3 - coups de pouce",
+       "type": "Exercices",
+       "format": "pouce",
+       "fichier": "53690adbf8d20613d4482149.bin",
+       "taille": 12192,
+       "pouce": "pouce:et-onduleur-gradateur-et-alternateur-corrige-exercice-3",
+       "lie": "et-onduleur-gradateur-et-alternateur-corrige-exercice-3",
+       "cv": "et-chap-onduleur-gradateur-et-alternateur",
+       "rubrique": "Exercices"
+      },
+      {
+       "titre": "Corrigé Exercice 3",
+       "type": "Corrigé",
+       "fichier": "13ed5616d74f77bbc907f092.bin",
+       "taille": 171804,
+       "pages": 2,
+       "corrige": {
+        "id": "et-onduleur-gradateur-et-alternateur-corrige-exercice-3",
+        "wk": "9YLg17xdWb8CFP2dWcUC0LxqsT7ZYX5XgWeWLNQiRQkZSWNTdNqA79RIc0/3OX3u75lZ6VZOtsSGDHwR"
+       },
+       "rubrique": "Exercices"
+      },
+      {
+       "titre": "Exercice 4 – Le convoyeur descendant de la carrière",
+       "type": "Exercices",
+       "fichier": "2d56be616b94b29a1df52f25.bin",
+       "taille": 154603,
+       "pages": 2,
+       "cv": "et-chap-onduleur-gradateur-et-alternateur",
+       "rubrique": "Exercices"
+      },
+      {
+       "titre": "Exercice 4 - coups de pouce",
+       "type": "Exercices",
+       "format": "pouce",
+       "fichier": "9c2c5c4947cb217ea9f84790.bin",
+       "taille": 12046,
+       "pouce": "pouce:et-onduleur-gradateur-et-alternateur-corrige-exercice-4",
+       "lie": "et-onduleur-gradateur-et-alternateur-corrige-exercice-4",
+       "cv": "et-chap-onduleur-gradateur-et-alternateur",
+       "rubrique": "Exercices"
+      },
+      {
+       "titre": "Corrigé Exercice 4",
+       "type": "Corrigé",
+       "fichier": "63e4bc87aaf1dafef7d45468.bin",
+       "taille": 102146,
+       "pages": 2,
+       "corrige": {
+        "id": "et-onduleur-gradateur-et-alternateur-corrige-exercice-4",
+        "wk": "StuACWTVAJ6AAGxc6gFQyCY2xM/r//VV1/YjHzj+jo5dQ141NyiWRYW++Pim7Z4r9V+kxU9NEeV7FlZn"
+       },
+       "rubrique": "Exercices"
+      },
+      {
+       "titre": "Fiche animation",
+       "type": "Fiche",
+       "fichier": "914cdb8a62adc9635cb07879.bin",
+       "taille": 107388,
+       "pages": 2,
+       "cv": "et-chap-onduleur-gradateur-et-alternateur",
+       "rubrique": "Animation"
+      },
+      {
+       "titre": "Animation – Onduleur, gradateur et alternateur",
+       "type": "Animation",
+       "fichier": "f576c6600e9d4bf3da95329d.bin",
+       "format": "html",
+       "cv": "et-chap-onduleur-gradateur-et-alternateur",
+       "rubrique": "Animation"
+      },
+      {
+       "titre": "TP 4 – Simulation de la chaîne d'un variateur",
+       "type": "Animation",
+       "fichier": "cf9ac1ee0aa4ddf87025926e.bin",
+       "format": "html",
+       "cv": "et-chap-onduleur-gradateur-et-alternateur",
+       "rubrique": "Animation"
+      },
+      {
+       "titre": "Mon parcours avant l'évaluation",
+       "type": "Parcours",
+       "format": "parcours",
+       "fichier": "b0918184a1664d7e2ab13732.bin",
+       "taille": 36291,
+       "corrige": {
+        "id": "et-onduleur-gradateur-et-alternateur-parcours",
+        "wk": "zfaw8Xb//iP+tC2EtvrHZrytUMMdxrw3Z/UJZ9QbgMRr12QIHpJ+R3PM4pYuCCMirXcqfmnAcORkhB+O"
+       },
+       "rubrique": "Mon profil de compétences"
+      },
+      {
+       "titre": "Bilan",
+       "type": "Fiche",
+       "fichier": "9371dca6d3f26f140fea0fd5.bin",
+       "taille": 74215,
+       "pages": 1,
+       "cv": "et-chap-onduleur-gradateur-et-alternateur",
+       "rubrique": "Réviser"
+      },
+      {
+       "titre": "cartes de révision",
+       "type": "Cartes",
+       "nombre": 10,
+       "fichier": "4c41a3142684e84c35d810bd.bin",
+       "format": "cartes",
+       "ch": "onduleur-gradateur-et-alternateur",
+       "cv": "et-chap-onduleur-gradateur-et-alternateur",
+       "rubrique": "Réviser"
+      }
+     ],
+     "annee": 2,
+     "verrou": {
+      "id": "et-chap-onduleur-gradateur-et-alternateur",
+      "wk": "axvDcZ7Tgrcq8wiu8zOtBsYp0Uv1Mtln1xDMYQLaaccgRycrsS9Zhtg7fEYMo0Y03VvJDRlH0Hm/qOmu"
+     },
+     "competences": {
+      "referentiel": "BTS ET",
+      "questions": {
+       "TP 1": {
+        "Q1": "APP",
+        "Q2": "REA",
+        "Q3": "REA",
+        "Q4": "REA",
+        "Q5": "REA",
+        "Q6": "REA",
+        "Q7": "ANA",
+        "Q8": "REA",
+        "Q9": "ANA",
+        "Q10": "REA",
+        "Q11": "REA",
+        "Q12": "ANA",
+        "Q13": "VAL",
+        "Q14": "COM"
+       },
+       "TP 2": {
+        "Q1": "APP",
+        "Q2": "REA",
+        "Q3": "ANA",
+        "Q4": "ANA",
+        "Q5": "ANA",
+        "Q6": "REA",
+        "Q7": "REA",
+        "Q8": "REA",
+        "Q9": "REA",
+        "Q10": "VAL",
+        "Q11": "ANA",
+        "Q12": "VAL",
+        "Q13": "COM"
+       },
+       "TP 3": {
+        "Q1": "APP",
+        "Q2": "REA",
+        "Q3": "ANA",
+        "Q4": "APP",
+        "Q5": "REA",
+        "Q6": "REA",
+        "Q7": "REA",
+        "Q8": "REA",
+        "Q9": "REA",
+        "Q10": "REA",
+        "Q11": "VAL",
+        "Q12": "ANA",
+        "Q13": "REA",
+        "Q14": "VAL",
+        "Q15": "COM"
+       },
+       "TP 4": {
+        "Q1": "APP",
+        "Q2": "REA",
+        "Q3": "ANA",
+        "Q4": "REA",
+        "Q5": "REA",
+        "Q6": "REA",
+        "Q7": "ANA",
+        "Q8": "REA",
+        "Q9": "ANA",
+        "Q10": "VAL",
+        "Q11": "ANA",
+        "Q12": "REA",
+        "Q13": "VAL",
+        "Q14": "COM"
+       },
+       "Exercice 1": {
+        "Q1": "REA",
+        "Q2": "VAL",
+        "Q3": "REA",
+        "Q4": "ANA"
+       },
+       "Exercice 2": {
+        "Q1": "APP",
+        "Q2": "REA",
+        "Q3": "REA",
+        "Q4": "REA",
+        "Q5": "ANA"
+       },
+       "Exercice 3": {
+        "Q1": "REA",
+        "Q2": "VAL",
+        "Q3": "APP",
+        "Q4": "ANA"
+       },
+       "Exercice 4": {
+        "Q1": "REA",
+        "Q2": "REA",
+        "Q3": "REA",
+        "Q4": "VAL"
+       },
+       "Animation": {
+        "1.1": "REA",
+        "1.2": "REA",
+        "1.3": "APP",
+        "1.4": "REA",
+        "1.5": "ANA",
+        "2.1": "REA",
+        "2.2": "REA",
+        "2.3": "APP",
+        "2.4": "REA",
+        "2.5": "ANA",
+        "3.1": "REA",
+        "3.2": "REA",
+        "3.3": "VAL",
+        "3.4": "REA",
+        "3.5": "ANA",
+        "4.1": "APP",
+        "4.2": "REA",
+        "4.3": "REA",
+        "4.4": "REA",
+        "4.5": "VAL"
+       }
+      }
+     },
+     "rythme": {
+      "marge": 1.0,
+      "seances": {
+       "et2": [
+        2
+       ]
+      },
+      "items": [
+       {
+        "num": "TP 1",
+        "titre": "TP 1 – L'onduleur",
+        "duree": 4.0,
+        "corrige": "et-onduleur-gradateur-et-alternateur-corrige-tp-1-l-onduleur-manipulation-et-compte-ren",
+        "tp": true
+       },
+       {
+        "num": "Point de cours – TP 1",
+        "titre": "Point de cours – TP 1",
+        "duree": 0.1667,
+        "pdc": "et-onduleur-gradateur-et-alternateur-pdc-tp-1"
+       },
+       {
+        "num": "Exemple 1",
+        "titre": "Cours partie 1 et EXEMPLE 1",
+        "duree": 0.1667,
+        "exemple": 1
+       },
+       {
+        "num": "Exemple 2",
+        "titre": "Cours partie 1 et EXEMPLE 2",
+        "duree": 0.1667,
+        "exemple": 2
+       },
+       {
+        "num": "Exercice 1",
+        "titre": "Exercice 1 – La pompe de forage solaire",
+        "duree": 0.1667,
+        "corrige": "et-onduleur-gradateur-et-alternateur-corrige-exercice-1"
+       },
+       {
+        "num": "TP 2",
+        "titre": "TP 2 – Le gradateur",
+        "duree": 4.0,
+        "corrige": "et-onduleur-gradateur-et-alternateur-corrige-tp-2-le-gradateur-manipulation-et-compte-r",
+        "tp": true
+       },
+       {
+        "num": "Point de cours – TP 2",
+        "titre": "Point de cours – TP 2",
+        "duree": 0.1667,
+        "pdc": "et-onduleur-gradateur-et-alternateur-pdc-tp-2"
+       },
+       {
+        "num": "Exemple 3",
+        "titre": "Cours partie 2 et EXEMPLE 3",
+        "duree": 0.1667,
+        "exemple": 3
+       },
+       {
+        "num": "Exemple 4",
+        "titre": "Cours partie 2 et EXEMPLE 4",
+        "duree": 0.1667,
+        "exemple": 4
+       },
+       {
+        "num": "Exercice 2",
+        "titre": "Exercice 2 – Les résistances de l'arche de céramisation",
+        "duree": 0.3333,
+        "corrige": "et-onduleur-gradateur-et-alternateur-corrige-exercice-2"
+       },
+       {
+        "num": "TP 3",
+        "titre": "TP 3 – L'alternateur du groupe de secours",
+        "duree": 4.0,
+        "corrige": "et-onduleur-gradateur-et-alternateur-corrige-tp-3-l-alternateur-du-groupe-de-secours-ma",
+        "tp": true
+       },
+       {
+        "num": "Point de cours – TP 3",
+        "titre": "Point de cours – TP 3",
+        "duree": 0.1667,
+        "pdc": "et-onduleur-gradateur-et-alternateur-pdc-tp-3"
+       },
+       {
+        "num": "Exemple 5",
+        "titre": "Cours partie 3 et EXEMPLE 5",
+        "duree": 0.1667,
+        "exemple": 5
+       },
+       {
+        "num": "Exemple 6",
+        "titre": "Cours partie 3 et EXEMPLE 6",
+        "duree": 0.1667,
+        "exemple": 6
+       },
+       {
+        "num": "Exercice 3",
+        "titre": "Exercice 3 – La micro-centrale hydroélectrique de la papeterie",
+        "duree": 0.25,
+        "corrige": "et-onduleur-gradateur-et-alternateur-corrige-exercice-3"
+       },
+       {
+        "num": "TP 4",
+        "titre": "TP 4 – La chaîne d'un variateur",
+        "duree": 4.0,
+        "corrige": "et-onduleur-gradateur-et-alternateur-corrige-tp-4-la-chaine-d-un-variateur-manipulation",
+        "tp": true
+       },
+       {
+        "num": "Point de cours – TP 4",
+        "titre": "Point de cours – TP 4",
+        "duree": 0.1667,
+        "pdc": "et-onduleur-gradateur-et-alternateur-pdc-tp-4"
+       },
+       {
+        "num": "Exemple 7",
+        "titre": "Cours partie 4 et EXEMPLE 7",
+        "duree": 0.1667,
+        "exemple": 7
+       },
+       {
+        "num": "Exemple 8",
+        "titre": "Cours partie 4 et EXEMPLE 8",
+        "duree": 0.1667,
+        "exemple": 8
+       },
+       {
+        "num": "Exercice 4",
+        "titre": "Exercice 4 – Le convoyeur descendant de la carrière",
+        "duree": 0.25,
+        "corrige": "et-onduleur-gradateur-et-alternateur-corrige-exercice-4"
+       },
+       {
+        "num": "Animation",
+        "titre": "Animation – Onduleur, gradateur et alternateur",
+        "duree": 1.0,
+        "anim": true,
+        "questions": 20,
+        "horsEss": true
+       },
+       {
+        "num": "Parcours",
+        "titre": "Mon parcours avant l'évaluation",
+        "duree": 1.0,
+        "parcours": "et-onduleur-gradateur-et-alternateur-parcours"
+       }
+      ],
+      "notions": [
+       "la commande MLI et le THD d'un onduleur",
+       "l'angle d'amorçage, le facteur de puissance et le cos φ d'un gradateur",
+       "le bus continu et la résistance de freinage d'un variateur"
+      ],
+      "groupes": [
+       "et2"
+      ],
+      "aussi": [
+       "donovan.f",
+       "mathis.c"
+      ]
+     }
+    },
+    {
+     "num": "",
      "titre": "Sources, conversions et stockage de l'énergie",
      "docs": [
       {
@@ -7427,9 +8166,9 @@
   }
  ],
  "outilsWk": {
-  "et": "8arM0o7puVBOaq+6zSOqMikXkwObsJVp4r5bUaZi8Q4clQ2kP4l5EPaDpt/wHwZ8yCARw/QmPzkBB1ZQ",
-  "cira": "XcFUzcSrhTv1oG8vzW3go+fbZ9lWg6iu6vM7rmehiSOfsNCMUrg26FiObQL7c6lZlcRaUNhuRpkwtU20",
-  "cim": "1A5MaPrPEJ3BfsH5ZJY8Afg+tKxEn7dYQb93ylYRr9C8bQ1t34nKoUFTuOfEukxT9WpZw+1xUoUiU7Ko"
+  "et": "Fh7qpkxfl2gTLnOpVbH9kTQolUkyIoABV7o2bFak9n46J90lHTRbWEqKhvIktew1DtrT3Ih9PLMvmupu",
+  "cira": "j8jKyLANm9ZN20DtQeZr0DibEVP8NeVwZ0roPKG13Jqk9e2PCf7E1KGPsG0H40Tr+6DJ+Op9Hl3uBJ1w",
+  "cim": "sfcXvoNIAb8DW1GCllNJ9H0wO+tVoqj9Qa4uM0ynSvnkwN+90+yZJFMLEf43jzlDNxmW5Bu2XE1fvdhp"
  },
  "outils": [
   {
