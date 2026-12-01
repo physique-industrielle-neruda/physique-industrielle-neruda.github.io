@@ -1,2 +1,5 @@
 .DS_Store
 _prive/
+
+# outil local (repères de scan des dossiers Word), pas pour le site
+_outils-scan/

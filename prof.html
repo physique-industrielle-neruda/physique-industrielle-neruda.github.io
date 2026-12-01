@@ -194,6 +194,7 @@ import { getFirestore, doc, getDoc, getDocs, setDoc, deleteDoc, collection, quer
 import { profil as calcProfil, profilHtml, synthese, PROFIL_CSS, COMPS, LIBS as CLIBS, NIVEAUX, niveauDe, pointsAnim, bilanAnnee, anneeHtml, ANNEE_CSS } from "./competences.js";
 import { etat as etatRythme, STATUTS, heures, baremeDe, rythmeDoc, rythmeDocId, oralActs, oralCible, comDe, ORAL_NIVEAUX, estApprenti, MAISON, absentA, traceDansSeance, devoirId } from "./rythme.js?v=20261127f";
 import { texteTache } from "./devoirs.js?v=20261127f";
+import { ouvrirTournee } from "./tournee.js?v=20261201a";
 /* Documents « rythme » de chaque élève (mini-oral, tutorats) pour le profil de compétences (25/11/2026) */
 const RYD = {};
 const noterRyd = v => { if (v && v.uid && String(v.doc || "").startsWith("rythme:")) RYD[v.uid + "|" + v.doc] = v; };
@@ -907,11 +908,14 @@ const chapsJour = c => { const k = CAT.classes.find(x => x.id === c.site); if (!
   + ".j-dv{background:#FFF2CC;border-color:#E8C35A}.j-dv .jr{border-top-color:#F0DC9A}.j-dv .ry-pill{border:0;cursor:pointer;font:inherit;font-weight:700;font-size:.78rem}.j-dv .ry-pill[aria-pressed=true]{outline:2px solid currentColor}";
   document.head.appendChild(st); })();
 const JOUR = {};   // dossier choisi à la main, par classe (gardé au retour)
+/* 01/12/2026 : pages du dossier papier par pièce (tournée de vérification caméra), fichier scan-pages.json */
+let SCANP = null;
 function paneJour(c){
   const el = elevesDe(c), mesUid = new Set(el.map(e => e.uid)), an = anDeClasse(c), chs = chapsJour(c);
   if (!el.length) { $("#pane").innerHTML = `<p class="empty">Créez d'abord les comptes des élèves (onglet « Élèves et comptes »).</p>`; return; }
   if (!chs.length) { $("#pane").innerHTML = `<p class="empty">Pas encore de dossier de la nouvelle méthode pour cette classe.</p>`; return; }
   $("#pane").innerHTML = `<p class="empty">Chargement…</p>`;
+  if (SCANP === null) { SCANP = {}; fetch(BASE + "scan-pages.json", { cache: "no-cache" }).then(r => r.ok ? r.json() : {}).then(j => { SCANP = j || {}; render(); }).catch(() => {}); }
   let D = new Set(), PREM = {}, P = {}, TE = [], T = null, F = null, RY = null, chCur = null, g = null, pret = false;
   const busy = new Set(), cles = {};
   const key = async d => { if (!cles[d.corrige.id]) { if (!MAITRE) throw new Error("cles"); cles[d.corrige.id] = await unwrap(d); } return cles[d.corrige.id]; };
@@ -968,12 +972,13 @@ function paneJour(c){
     const DOCS = A.docs(), elR = A.el(), lance = Object.keys(DOCS).length > 0, k = A.commun();
     const dosOuvert = lockD ? nOpen(lockD) > 0 : true;
     const S = lance ? elR.map(e => ({ e, s: A.etatDe(e), r: DOCS[e.uid] || {} })) : [];
-    let h = "";
+    let h = "", tourM = [];
 
     /* Choix du dossier (si plusieurs dossiers de la nouvelle méthode sont ouverts) */
     const opts = [...new Set(ouverts().concat([ch]))];
     if (opts.length > 1) h += `<label class="j-dos">Dossier <select id="jdos">${opts.map((x, i) => `<option value="${i}"${x === ch ? " selected" : ""}>${esc(x.titre)}${PREM[x.verrou.id] ? "" : " (fermé)"}</option>`).join("")}</select></label>`;
     else h += `<p class="sec" style="margin-top:14px">Dossier en cours</p><p class="note" style="margin-top:2px"><b style="color:var(--ink)">${esc(ch.titre)}</b></p>`;
+    h += "%%TOURNEE%%";
 
     /* 0. Travail à la maison (30/11/2026) : en tête du tableau de bord, en jaune.
        Devoirs à vérifier sur papier (morceaux d'activité) : ceux de la dernière séance (encore « en attente » tant que la séance
@@ -995,6 +1000,7 @@ function paneJour(c){
       });
         const der = (s.maison || []).filter(x => !x.sansReponse).pop();
         if (derS && !cocheeAuj && !(der && der.t >= derS) && !absentA(r, derS) && !(r.devoirProf || {})[derS]) sansRep.push(e.nom); });
+      tourM = lignes.filter(l => !l.choisi);
       if (lignes.length || sansRep.length || auto.length) {
         const nv = lignes.filter(l => !l.choisi).length;
         h += `<p class="sec">Travail à la maison${nv ? ` <span class="j-n">· ${nv} à vérifier</span>` : ""}</p><div class="card j-dv">`
@@ -1050,6 +1056,40 @@ function paneJour(c){
             return `<div class="jr"><span class="n"><b>${esc(e.nom)}</b><small>${esc(it.titre || it.num)}${oral ? ' · <span class="j-now">🎤 mini-oral à cette activité</span>' : ""}</small></span>${s ? pill(s) + (s.frein ? ' <span title="Frein : plus d\'1 h d\'avance">🔒</span>' : "") : ""}`
               + (d ? btn(busy.has(it.corrige + "_" + e.uid) ? "…" : "Débloquer", () => debloquerUn(d, e.uid)) : "") + `</div>`; }).join("")
         + `</div><p class="note">L'appli ne sait pas si l'élève a fini : débloque quand tu as vérifié son travail.${finis ? " " + plur(finis, "élève") + (finis > 1 ? " ont" : " a") + " déjà tout débloqué." : ""}</p>`;
+    }
+
+    /* 3 bis. Tournée de vérification (01/12/2026) : caméra ouverte, élèves à voir par urgence, pages à montrer.
+       Urgence : 1) a fini la pièce (« Où t'es-tu arrêté ? ») et attend la vérification ; 2) devoir papier à vérifier ;
+       3) prochain corrigé pas encore signalé fini. La caméra propose fait / en partie / pas fait, le professeur valide. */
+    {
+      const PG = (SCANP && SCANP[ch.verrou.id]) || null;
+      const pagesDe = nums => { const p = new Set(); nums.forEach(n => { const r = PG && PG.pages && PG.pages[n]; if (r) for (let q = r[0]; q <= r[1]; q++) p.add(q); }); return [...p].sort((a, b) => a - b); };
+      const iNum = n => items.findIndex(it => it.num === n);
+      const attend = (s, it) => { const a = s && s.arret; if (!a) return false; if (a.attente) return true;
+        if (iNum(a.num) > iNum(it.num)) return true; return a.num === it.num && (a.etat === "fini" || a.q === "fini"); };
+      const ecrireM = (e, x, st, lib) => { const mm = { ...((RY.api.docs()[e.uid] || {}).maison || {}) }; mm[x.t] = st;
+        return ecrireR(e.uid, { maison: mm }, e.nom + " : " + lib.toLowerCase() + "."); };
+      const papierNums = x => (x.taches || []).filter(y => y.num && items.some(it => it.num === y.num && it.corrige && !it.tp)).map(y => y.num);
+      const MJ3 = [["fait", "Fait", "fait"], ["partiel", "En partie", "part"], ["non", "Pas fait", "non"]];
+      const URG = ["a fini, attend la vérification", "devoir à vérifier", "pas encore signalé fini"], CLS = ["attend", "devoir", "autre"];
+      const tour = [], pris = new Set();
+      lignesC.forEach(({ e, it }) => { const s = etatE(e.uid), d = docDe(it.corrige); if (!d) return;
+        const dv = tourM.find(l => l.e.uid === e.uid && papierNums(l.x).includes(it.num)); if (dv) pris.add(dv);
+        const u = attend(s, it) ? 0 : dv ? 1 : 2;
+        const boutons = dv ? [
+            { lib: "Fait → débloquer", cls: "fait", statut: "fait", fn: async () => { await debloquerUn(d, e.uid); await ecrireM(e, dv.x, "fait", "Fait"); } },
+            { lib: "En partie", cls: "part", statut: "partiel", fn: () => ecrireM(e, dv.x, "partiel", "En partie") },
+            { lib: "Pas fait", cls: "non", statut: "non", fn: () => ecrireM(e, dv.x, "non", "Pas fait") }]
+          : [{ lib: "Fait → débloquer le corrigé", cls: "fait", statut: "fait", fn: () => debloquerUn(d, e.uid) },
+             { lib: "Pas fini : corrigé fermé", cls: "part", statut: "partiel", statuts: ["non"], fn: async () => {} }];
+        tour.push({ u, t: u === 0 ? ((s && s.arretAt) || 0) : 0, nom: e.nom, quoi: it.titre || it.num, pages: pagesDe([it.num]), urg: CLS[u], urgLib: URG[u] + (dv && u === 0 ? " · devoir aussi" : ""), boutons }); });
+      tourM.filter(l => !pris.has(l)).forEach(({ e, x, apprenti }) => tour.push({ u: 1, t: x.t, nom: e.nom,
+        quoi: "Devoir : " + (x.taches || []).map(texteTache).join(" · "), pages: pagesDe(papierNums(x)), urg: CLS[1], urgLib: URG[1] + (apprenti ? " (alternant, hors note)" : ""),
+        boutons: MJ3.map(([st, lib, cls]) => ({ lib, cls, statut: st, fn: () => ecrireM(e, x, st, lib) })) }));
+      tour.sort((a, b) => a.u - b.u || a.t - b.t);
+      const nU = tour.filter(x => x.u === 0).length, nD = tour.filter(x => x.u === 1).length;
+      h = h.replace("%%TOURNEE%%", !tour.length ? "" : `<div class="card" style="margin-top:12px;background:#E6F1E3;border-color:#3F7A3A"><div class="jr"><span class="n"><b>📷 Tournée de vérification du papier</b><small>${plur(tour.length, "élève")} à voir, par urgence${nU ? " · " + nU + " attend" + (nU > 1 ? "ent" : "") + " la vérification" : ""}${nD ? " · " + plur(nD, "devoir") : ""}${PG ? "" : " · pages du dossier non renseignées (scan-pages.json) : la caméra lit quand même les pages"}</small></span>`
+        + btn("📷 Commencer", () => ouvrirTournee(tour, { titre: ch.titre, fin: () => render() }), "btn ok") + `</div></div>`);
     }
 
     /* 4. Mini-oraux à faire */
