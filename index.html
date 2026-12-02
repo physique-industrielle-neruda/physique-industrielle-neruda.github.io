@@ -2230,7 +2230,7 @@ async function chargerCalendrier(){
   const seances = P.seances.map(s => { const d = new Date(s.date + "T" + s.debut + ":00"), f = new Date(s.date + "T" + s.fin + ":00");
     return { ...s, d, f, h: Math.max(1, Math.round((mn(s.fin) - mn(s.debut)) / 55)), tenue: s.statut !== "annulé" }; })
     .filter(s => !CAL_FIN[s.classe] || s.date <= CAL_FIN[s.classe]).sort((a, b) => a.d - b.d);
-  CAL = { maj: m.maj, du: P.du, au: P.au, seances };
+  CAL = { maj: m.maj, du: P.du, au: P.au, seances, prog: P.progression || null };
   return CAL;
 }
 /* Compte prof : séances cochées et date d'évaluation (documents « rythme »), date de déblocage de chaque dossier par classe */
@@ -2268,6 +2268,130 @@ function dossiersCal(cid){
       return { ch, id, debut, r, pv, evalT: fixe || (pv && pv.eval) || null, fixe: !!fixe }; })
     .filter(Boolean).sort((a, b) => b.debut - a.debut);
 }
+/* ================= Progression annuelle (02/12/2026) : frise septembre → juin par classe =================
+   Réalisé : cahier de textes Pronote (CAL.prog, lu par Claude, publier_planning.py). Ensuite le calendrier s'adapte seul :
+   les séances tenues depuis la lecture avancent le dossier en cours, un dossier débloqué sur le site devient le dossier en cours,
+   et les dossiers restants sont placés sur les vraies séances à venir (emploi du temps Pronote). */
+const PROG_DEB = new Date("2026-09-01T00:00"), PROG_FINAN = new Date("2027-07-03T00:00");
+const PROG_VAC = [["2026-10-17", "2026-11-01"], ["2026-12-19", "2027-01-03"], ["2027-02-20", "2027-03-07"], ["2027-04-17", "2027-05-02"]];
+const PROG_COUL = ["#2E75B6", "#C55A11", "#3F7A3A", "#7A4E9C", "#5A6577", "#1F3864", "#B8860B", "#A23B5B", "#2B8C8C", "#8C5A2B"];
+(() => { const st = document.createElement("style");
+  st.textContent = ".pg-box{background:#fff;border:1px solid #D8E0EA;border-radius:10px;padding:12px 14px;margin:0 0 14px}.pg-box h3{margin:0 0 4px;font-size:1.05rem;color:#1F3864}"
+  + ".pg-frise{position:relative;margin:6px 0 2px}.pg-axe{position:relative;height:18px;font-size:.72rem;color:#5A6577}.pg-axe span{position:absolute;top:0;transform:translateX(2px);text-transform:capitalize}"
+  + ".pg-row{display:flex;align-items:stretch;gap:8px;margin:4px 0}.pg-lab{flex:none;width:150px;font-size:.8rem;font-weight:700;color:#1F3864;padding-top:4px;line-height:1.2}.pg-lab small{display:block;font-weight:400;color:#5A6577}"
+  + ".pg-track{position:relative;flex:1;height:46px;background:#F4F6F9;border-radius:6px;overflow:hidden}.pg-row.mini .pg-track{height:30px}"
+  + ".pg-vac{position:absolute;top:0;bottom:0;background:repeating-linear-gradient(135deg,#E3E7EE 0 4px,#F4F6F9 4px 8px)}.pg-mois{position:absolute;top:0;bottom:0;border-left:1px solid #E3E7EE}"
+  + ".pg-seg{position:absolute;height:20px;border-radius:5px;color:#fff;font-size:.7rem;font-weight:700;line-height:20px;padding:0 5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;box-sizing:border-box;cursor:default}"
+  + ".pg-row.mini .pg-seg{height:13px;line-height:13px;font-size:.62rem}.pg-seg.fut{background:#fff!important;border:2px dashed;color:#1F3864}.pg-seg.cours{box-shadow:inset 0 0 0 2px #1F3864}"
+  + ".pg-seg.manque{background:repeating-linear-gradient(135deg,#F8D7C6 0 5px,#fff 5px 10px)!important;border:2px solid #C55A11;color:#C55A11}"
+  + ".pg-auj{position:absolute;top:-2px;bottom:-2px;width:2px;background:#C00000;z-index:3}.pg-fin{position:absolute;top:0;bottom:0;width:0;border-left:2px dotted #1F3864;z-index:2}"
+  + ".pg-tab{width:100%;border-collapse:collapse;font-size:.86rem;margin-top:8px}.pg-tab th{background:#1F3864;color:#fff;text-align:left;padding:6px 8px}.pg-tab td{padding:6px 8px;border-top:1px solid #D8E0EA;vertical-align:top}"
+  + ".pg-pt{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:6px;vertical-align:-1px}.pg-et{font-size:.75rem;font-weight:700;border-radius:999px;padding:2px 8px;white-space:nowrap}"
+  + ".pg-et.f{background:#E2EFDA;color:#3F7A3A}.pg-et.c{background:#FFF2CC;color:#8C6A00}.pg-et.a{background:#EEF2F7;color:#5A6577}.pg-et.m{background:#FBE5D6;color:#C55A11}"
+  + ".pg-bilan{margin:8px 0 0;padding:8px 10px;border-radius:8px;font-size:.9rem}.pg-bilan.ok{background:#E2EFDA;color:#2F5E2B}.pg-bilan.ko{background:#FBE5D6;color:#8A3B0B}";
+  document.head.appendChild(st); })();
+const pgD = s => new Date(s + "T12:00");
+const pgPos = t => Math.max(0, Math.min(100, (t - PROG_DEB) / (PROG_FINAN - PROG_DEB) * 100));
+const pgCourt = t => new Date(t).toLocaleDateString("fr-FR", { day: "numeric", month: "short" });
+/* Calcul d'une piste : réalisé (cahier de textes) + séances tenues depuis la lecture + projection sur les séances à venir */
+function progCalc(cid, p, now){
+  const prog = CAL.prog, lu = pgD(prog.lu).getTime() + 12 * 3600e3, fin = CAL_FIN[cid] ? pgD(CAL_FIN[cid]).getTime() + 12 * 3600e3 : PROG_FINAN.getTime();
+  const coul = {}, ordre = []; let ci = 0;
+  const col = t => coul[t] || (coul[t] = PROG_COUL[ci++ % PROG_COUL.length]);
+  /* 1. Réalisé d'après le cahier de textes */
+  const D = {};
+  p.fait.forEach(([d, h, t]) => { const x = pgD(d).getTime(); if (!D[t]) { D[t] = { t, h: 0, deb: x, fin: x }; ordre.push(t); col(t); }
+    D[t].h += h; D[t].deb = Math.min(D[t].deb, x); D[t].fin = Math.max(D[t].fin, x); });
+  /* 2. Dossiers prévus : faits en partie ou à venir */
+  const items = p.plan.map(x => ({ ...x, fait: D[x.t] ? D[x.t].h : 0, deb: D[x.t] ? D[x.t].deb : null, finF: D[x.t] ? D[x.t].fin : null, apres: 0, segs: [], c: col(x.t) }));
+  let cur = items.findIndex(x => x.fait > 0); if (cur < 0) cur = 0;
+  const reste = x => Math.max(x.h - x.fait - x.apres, 0);
+  items.forEach(x => { if (x.fait > 0 && reste(x) < 0.5) x.apres -= 0.5 - reste(x); });   // dossier commencé et dépassé : au moins 1/2 h pour finir
+  const unl = items.map(x => x.id ? (CAL_UNL[cid + "|" + x.id] || 0) : 0);
+  const S2 = CAL.seances.filter(s => s.classe === cid && s.tenue && (p.type === "tout" || s.type === p.type) && s.d.getTime() > lu && s.d.getTime() < fin).sort((a, b) => a.d - b.d);
+  let hDepuis = 0, libre = 0;
+  for (const s of S2) {
+    const t = s.d.getTime();
+    /* Dossier débloqué sur le site après la lecture de Pronote : il devient le dossier en cours */
+    for (let j = items.length - 1; j > cur; j--) if (unl[j] > lu && unl[j] <= t) { for (let k = cur; k < j; k++) items[k].clos = true; cur = j; break; }
+    let dispo = Math.max(0, (+s.h || 0) - 1 / 6);
+    if (s.f <= now) hDepuis += dispo;
+    while (dispo > 1e-6 && cur < items.length) {
+      const x = items[cur], r = reste(x);
+      if (r <= 1e-6) { if (s.f <= now) x.clos = true; cur++; continue; }
+      const m = Math.min(r, dispo); x.apres += m; dispo -= m;
+      const passe = s.f <= now; if (passe) x.depuis = (x.depuis || 0) + m;
+      const sg = x.segs[x.segs.length - 1];
+      if (sg && sg.passe === passe) sg.fin = t; else x.segs.push({ deb: t, fin: t, passe });
+      if (x.deb === null) x.deb = t;
+    }
+    if (dispo > 1e-6 && s.f > now) libre += dispo;
+  }
+  const manque = items.reduce((a, x) => a + (x.clos ? 0 : reste(x)), 0);
+  const etat = x => { const fut = x.segs.some(sg => !sg.passe), r = reste(x), f = x.fait + (x.depuis || 0);
+    if (x.clos || (r <= 1e-6 && !fut && f > 0)) return "f";
+    if (r > 1e-6 && !fut && !f) return "m";
+    return f > 0 ? "c" : "a"; };
+  return { D, ordre, items, coul, manque, hDepuis, libre, fin, etat, reste };
+}
+function progFrise(cid, p, now, mini){
+  const R = progCalc(cid, p, now), segs = [];
+  /* Réalisé : un segment par dossier (dates du cahier de textes), sur deux lignes alternées pour voir les chevauchements */
+  R.ordre.forEach((t, i) => { const d = R.D[t], it = R.items.find(x => x.t === t);
+    const fin2 = it && it.segs.filter(s => s.passe).length ? Math.max(d.fin, ...it.segs.filter(s => s.passe).map(s => s.fin)) : d.fin;
+    segs.push({ t, deb: d.deb, fin: fin2, cls: "", c: R.coul[t], lane: i % 2, tip: `${t} · ${calH(d.h + (it && it.depuis || 0))} faites` }); });
+  /* Projection : dossiers restants sur les séances à venir */
+  let lane = R.ordre.length % 2;
+  R.items.forEach(x => { const fut = x.segs.filter(s => !s.passe); if (!fut.length) return;
+    if (!R.D[x.t] && !x.segs.some(s => s.passe)) lane = 1 - lane;
+    const l = R.D[x.t] ? R.ordre.indexOf(x.t) % 2 : lane;
+    segs.push({ t: x.t, deb: fut[0].deb, fin: fut[fut.length - 1].fin, cls: "fut", c: x.c, lane: l, tip: `${x.t} · prévu jusqu'au ${pgCourt(fut[fut.length - 1].fin)}` }); });
+  if (R.manque > 0.25) { const debM = Math.min(R.fin, PROG_FINAN.getTime() - 20 * 864e5);
+    segs.push({ t: `Il manque ${calH(R.manque)}`, deb: debM, fin: PROG_FINAN.getTime(), cls: "manque", c: "#C55A11", lane: 0, tip: "Dossiers qui ne rentrent pas avant la fin de l'année" }); }
+  const H = mini ? 13 : 20, top = l => (mini ? 2 : 3) + l * (H + (mini ? 2 : 3));
+  let h = `<div class="pg-track">`;
+  PROG_VAC.forEach(([a, b]) => { const x = pgPos(pgD(a)), y = pgPos(pgD(b)); h += `<span class="pg-vac" style="left:${x}%;width:${y - x}%" title="Vacances"></span>`; });
+  for (let m = 0; m < 10; m++) { const d = new Date(2026, 8 + m, 1); h += `<span class="pg-mois" style="left:${pgPos(d)}%"></span>`; }
+  segs.forEach(s => { const x = pgPos(s.deb - 1.5 * 864e5), y = pgPos(s.fin + 2 * 864e5);
+    h += `<span class="pg-seg ${s.cls}" style="left:${x}%;width:${Math.max(y - x, 1.2)}%;top:${top(s.lane)}px;background:${s.c};border-color:${s.c}" title="${esc(s.tip)}">${esc(s.t)}</span>`; });
+  if (CAL_FIN[cid]) h += `<span class="pg-fin" style="left:${pgPos(R.fin)}%" title="Examens : fin des cours"></span>`;
+  h += `<span class="pg-auj" style="left:${pgPos(now)}%" title="Aujourd'hui"></span></div>`;
+  return { html: h, R };
+}
+function progAxe(){
+  let h = `<div class="pg-row" style="margin:0"><span class="pg-lab"></span><div class="pg-axe" style="flex:1">`;
+  for (let m = 0; m < 10; m++) { const d = new Date(2026, 8 + m, 1); h += `<span style="left:${pgPos(d)}%">${esc(d.toLocaleDateString("fr-FR", { month: "short" }))}</span>`; }
+  return h + `</div></div>`;
+}
+function progVueEnsemble(cls, now){
+  if (!CAL.prog) return "";
+  let h = `<div class="pg-box"><h3>Progression annuelle</h3>${progAxe()}`;
+  cls.forEach(id => { const C = CAL.prog.classes[id]; if (!C) return;
+    C.pistes.forEach(p => { const F = progFrise(id, p, now, true);
+      h += `<div class="pg-row mini cl" data-cal="${id}" style="cursor:pointer"><span class="pg-lab">${esc(CAL_NOMS[id] || id)}${C.pistes.length > 1 ? `<small>${esc(p.nom)}</small>` : ""}</span>${F.html}</div>`; }); });
+  return h + `<p class="cal-leg">Plein : fait (cahier de textes Pronote, lu le ${esc(pgCourt(pgD(CAL.prog.lu)))}). Pointillés : prévu, placé sur les vraies séances à venir. Trait rouge : aujourd'hui. Hachures grises : vacances. Touchez une classe pour le détail.</p></div>`;
+}
+function progVueClasse(id, now){
+  const C = CAL.prog && CAL.prog.classes[id]; if (!C) return "";
+  let h = `<div class="pg-box"><h3>Progression annuelle</h3>${progAxe()}`, tab = "";
+  C.pistes.forEach(p => { const F = progFrise(id, p, now, false), R = F.R;
+    h += `<div class="pg-row"><span class="pg-lab">${esc(p.nom)}</span>${F.html}</div>`;
+    const lignes = [];
+    R.ordre.filter(t => !R.items.some(x => x.t === t)).forEach(t => { const d = R.D[t];
+      lignes.push(`<tr><td><span class="pg-pt" style="background:${R.coul[t]}"></span>${esc(t)}</td><td><span class="pg-et f">fait</span></td><td>${calH(d.h)}</td><td>–</td><td>${esc(pgCourt(d.deb))} → ${esc(pgCourt(d.fin))}</td></tr>`); });
+    R.items.forEach(x => { const e = R.etat(x), fait = x.fait + (x.depuis || 0), fut = x.segs.filter(s => !s.passe), r = R.reste(x);
+      const per = e === "m" && !fut.length ? `<b style="color:#C55A11">ne rentre pas : ${calH(r)} manquantes</b>`
+        : `${x.deb ? esc(pgCourt(x.deb)) : "–"} → ${fut.length ? esc(pgCourt(fut[fut.length - 1].fin)) + (r > 1e-6 && !x.clos ? ` <b style="color:#C55A11">(${calH(r)} manquantes)</b>` : "") : x.finF ? esc(pgCourt(x.finF)) : "–"}`;
+      lignes.push(`<tr><td><span class="pg-pt" style="background:${x.c}"></span>${esc(x.t)}${x.note ? `<br><small style="color:#5A6577">${esc(x.note)}</small>` : ""}</td>`
+        + `<td><span class="pg-et ${e}">${{ f: "fait", c: "en cours", a: "à venir", m: "ne rentre pas" }[e]}</span></td>`
+        + `<td>${calH(fait)}</td><td>${calH(x.h)}${x.estime ? " <small>(estimé)</small>" : ""}</td><td>${per}</td></tr>`); });
+    const der = R.items.filter(x => x.segs.length).slice(-1)[0], derFin = der && der.segs.length ? der.segs[der.segs.length - 1].fin : null;
+    tab += `${C.pistes.length > 1 ? `<h3 style="margin-top:12px">${esc(p.nom)}</h3>` : ""}<table class="pg-tab"><tr><th>Dossier</th><th>État</th><th>Fait</th><th>Prévu</th><th>Période</th></tr>${lignes.join("")}</table>`
+      + (R.manque > 0.25 ? `<p class="pg-bilan ko">Au rythme prévu, il manque <b>${calH(R.manque)}</b> avant ${CAL_FIN[id] ? "les examens (14 mai)" : "la fin de l'année"} : il faudra alléger ou supprimer un dossier.</p>`
+        : `<p class="pg-bilan ok">Tout rentre : dernier dossier fini vers le <b>${derFin ? esc(calLong(derFin)) : "–"}</b>${R.libre > 0.5 ? `, puis ${calH(R.libre)} libres avant ${CAL_FIN[id] ? "les examens" : "la fin de l'année"}` : ""}.</p>`);
+  });
+  return h + tab + `<p class="cal-leg">Fait : d'après le cahier de textes Pronote (lu le ${esc(calLong(pgD(CAL.prog.lu).getTime()))}) ; une séance non renseignée n'est pas comptée. Depuis, chaque séance tenue de l'emploi du temps fait avancer le dossier en cours, et un dossier débloqué sur le site devient le dossier en cours. Prévu : durée du rythme du site + 1 h d'évaluation (sinon estimée), placée sur les séances à venir. Pour recaler sur ce qui a vraiment été fait, demandez à Claude de relire le cahier de textes.</p></div>`;
+}
 async function renderCalendrier(view){
   const head = document.createElement("div"); head.className = "classhead";
   head.innerHTML = `<h2>Calendrier</h2><span class="status is-open">Visible par vous seul</span>`;
@@ -2287,12 +2411,14 @@ async function renderCalendrier(view){
           + `<td>${ev ? esc(calJour(new Date(ev.evalT))) + `<br><small>${esc(ev.ch.titre)}${ev.fixe ? "" : " (prévue)"}</small>` : "–"}</td>`
           + `<td>${esc(new Date(s.fin + "T12:00").toLocaleDateString("fr-FR", { day: "numeric", month: "short" }))}${CAL_FIN[id] ? "<br><small>examens</small>" : ""}</td></tr>`; }).join("") + `</table>`
       + `<p class="cal-leg">Heures comptées à partir du ${esc(du)}, d'après Pronote (lu le ${esc(maj)}). Un cours annulé ou une classe absente ne compte pas ; un cours déplacé compte à sa nouvelle place. 2e année : plus de séances après le 14 mai (examens). « Prévue » : date calculée depuis le déblocage du dossier, tant que vous n'avez pas saisi la vraie date dans l'appli. Touchez une classe pour son calendrier.</p>`;
+    h += progVueEnsemble(cls, now);
   } else {
     const id = CAL_SEL, s = calStats(id, now), dos = dossiersCal(id);
     h += `<div class="cal-kpi"><div><b>${calH(s.hFait)}</b><span>faites depuis le ${esc(du)}</span></div>`
       + `<div><b>${calH(s.hReste)}</b><span>restantes jusqu'au ${esc(new Date(s.fin + "T12:00").toLocaleDateString("fr-FR", { day: "numeric", month: "short" }))}${s.aTp ? ` (cours ${calH(s.hResteCours)}, TP ${calH(s.hResteTp)})` : ""}</span></div>`
       + `<div><b>${s.reste.length}</b><span>séances restantes${s.annules ? ` · ${s.annules} annulée${s.annules > 1 ? "s" : ""} à venir` : ""}</span></div>`
       + `<div><b>${s.prochaine ? esc(calJour(s.prochaine.d)) : "–"}</b><span>${s.prochaine ? "prochaine séance, " + esc(calHeure(s.prochaine)) + " (" + s.prochaine.h + " h" + (s.prochaine.type === "tp" ? ", TP" : "") + ")" : "plus de séance prévue"}</span></div></div>`;
+    h += progVueClasse(id, now);
     if (!dos.length) h += `<div class="cal-box"><p>Aucun dossier de la nouvelle méthode ouvert pour cette classe : le prévisionnel apparaîtra dès que vous débloquerez le prochain.</p></div>`;
     if (CAL_RY.illisible) h += `<div class="cal-box"><p>Les séances cochées « J'ai cours » et la date d'évaluation saisie s'affichent avec le compte « prof » de l'appli. Ici, les dates sont seulement prévisionnelles.</p></div>`;
     dos.forEach((x, i) => {
