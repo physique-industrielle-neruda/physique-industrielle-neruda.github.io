@@ -39,118 +39,118 @@
       texte: "Cette visite vous montre le site <b>comme un étudiant le voit</b>, puis <b>l'appli que j'utilise en classe</b>. Elle dure environ <b>15 minutes</b>. Le profil de l'élève fictif se règle tout seul à chaque étape : vous n'avez qu'à suivre les consignes en orange. Rien n'est enregistré et aucune donnée d'élève n'est accessible.",
       consigne: "Cliquez sur « Commencer »." , bouton: "Commencer" },
 
-    { partie: "Côté étudiant", titre: "Avant le dossier : le test d'entrée", profil: P("moyen", "test"), page: "accueil",
+    { page: "accueil", partie: "Côté étudiant", titre: "Avant le dossier : le test d'entrée", profil: P("moyen", "test"),
       texte: "L'élève arrive sur sa classe. Le dossier « Sources, conversions et stockage de l'énergie » est encore <b>sous cadenas</b> : seul le <b>test d'entrée</b> est ouvert. Il vérifie les prérequis en 15 minutes.",
       consigne: "Cliquez sur la carte du dossier entourée en orange.",
       cible: function () { return parTexte(".nv-carte-d", "Sources"); }, attendre: "clic" },
 
-    { titre: "Le test d'entrée",
+    { page: "dossier", titre: "Le test d'entrée",
       texte: "Le dossier ne s'ouvrira qu'après le test. Vous pouvez le passer pour de vrai : dix questions courtes, sans correction visible. Les réponses ne sont envoyées nulle part.",
       consigne: "Regardez le test d'entrée, puis cliquez sur « Suivant ».",
       cible: function () { return $("ol.nv-parcours"); } },
 
-    { titre: "Les fiches de révision", profil: P("fragile", "debut"), page: "accueil",
+    { page: "accueil", titre: "Les fiches de révision", profil: P("fragile", "debut"),
       texte: "Le test est fait. Pour cet élève <b>fragile</b>, il a révélé des prérequis manquants : des <b>fiches de révision ciblées</b> se sont ouvertes toutes seules, sans intervention du professeur.",
       consigne: "Cliquez sur l'onglet « Mes révisions ».",
       cible: function () { return nav("Mes révisions"); }, attendre: "clic" },
 
-    { titre: "Les fiches de révision",
+    { page: "revisions", titre: "Les fiches de révision",
       texte: "Chaque fiche correspond à une compétence ratée au test : un rappel, une méthode, un exemple, puis un petit entraînement avec un indice après la première erreur. Le professeur reçoit les résultats sur son téléphone.",
       consigne: "Regardez les fiches ouvertes, puis cliquez sur « Suivant ».",
       cible: function () { return $(".rv-intro") || $("#view"); }, cadre: function () { var x = $$(".rv"); return x.length ? x[0] : null; } },
 
-    { titre: "L'accueil de l'étudiant", profil: P("moyen", "activites"), page: "accueil",
+    { page: "accueil", titre: "L'accueil de l'étudiant", profil: P("moyen", "activites"),
       texte: "Cet élève est maintenant <b>au milieu du dossier</b>. En haut, il voit tout de suite son avancement, son <b>rythme</b> (« Dans les temps »), le travail qui lui reste et la <b>date d'évaluation prévue</b>. Il n'a jamais à chercher où il en est.",
       consigne: "Cliquez sur le bouton orange « Reprendre ».",
       cible: function () { return $(".nv-hero a.nv-reprendre"); }, cadre: function () { return $(".nv-hero"); }, attendre: "clic" },
 
-    { titre: "La jauge et le travail à la maison",
+    { page: "dossier", titre: "La jauge et le travail à la maison",
       texte: "La <b>jauge</b> compare le travail fait au temps écoulé : en avance, à jour, léger retard ou retard important. Juste dessous, <b>« Mon travail à faire »</b> : un devoir d'environ 15 minutes, calculé pour lui seul à la fin de chaque séance, d'après l'endroit où il s'est arrêté.",
       consigne: "Regardez la jauge, puis cliquez sur « Suivant ».",
       cible: function () { return $(".nv-cote") || $(".rythme"); } },
 
-    { titre: "Le parcours du dossier",
+    { page: "dossier", titre: "Le parcours du dossier",
       texte: "Le dossier se suit étape par étape, dans l'ordre des boucles : activité, point de cours, partie du cours et exemples, exercice. <b>Vert</b> : le corrigé est débloqué. <b>Bleu</b> : l'étape en cours, avec l'énoncé et les coups de pouce ; son corrigé reste verrouillé jusqu'à ce que le professeur ait vérifié le travail.",
       consigne: "Regardez le parcours, puis cliquez sur « Suivant ».",
       cible: function () { return $("ol.nv-parcours"); } },
 
-    { titre: "Les coups de pouce",
+    { page: "dossier", titre: "Les coups de pouce",
       texte: "Quand l'élève bloque, il ouvre lui-même une aide, en <b>trois niveaux</b> : un rappel, la méthode, puis le début du calcul. Les coups de pouce ne sont jamais notés : ils servent à construire son profil de compétences.",
       consigne: "Dans l'étape en cours, cliquez sur « Ouvrir » en face du coup de pouce.",
       cible: function () { var a = etapeActuelle(); var li = a && ($("li.pouce", a) || null); if (!li) li = $("li.pouce"); return li && $("button.open", li); },
       avant: function () { var a = etapeActuelle(); var d = a && $("details", a); if (d && !d.open) d.open = true; },
       attendre: function () { return !!$(".fiche-ov"); } },
 
-    { titre: "Les coups de pouce en cascade",
+    { page: "dossier", titre: "Les coups de pouce en cascade",
       texte: "Rien n'est visible au départ. L'élève clique sur « voir le coup de pouce 1 » en face de la question qui le bloque. S'il bloque encore, le niveau suivant n'apparaît qu'après <b>un compte à rebours de 2 minutes</b>, pour l'inciter à chercher encore avec la première aide. L'étiquette violette indique la compétence travaillée.",
       consigne: "Essayez un coup de pouce si vous le souhaitez, puis cliquez sur « Suivant » (la fiche se fermera).",
       cible: function () { return $(".fiche-ov"); }, apres: function () { fermerFiche(); } },
 
-    { titre: "Un corrigé débloqué",
+    { page: "dossier", titre: "Un corrigé débloqué",
       texte: "Dans une étape <b>verte</b>, le corrigé est ouvert : le professeur a vérifié le travail sur le papier et l'a coché sur son téléphone. L'élève se corrige seul (encadrés « Erreurs fréquentes »), puis construit en ligne le <b>point de cours</b> de l'activité, phrase par phrase.",
       consigne: "Regardez l'étape entourée (vous pouvez ouvrir le corrigé), puis cliquez sur « Suivant ».",
       avant: function () { fermerFiche(); var li = etapeCorrigee(); var d = li && $("details", li); if (d && !d.open) d.open = true; },
       cible: function () { return etapeCorrigee(); } },
 
-    { titre: "Un élève fragile", profil: P("fragile", "activites"), page: "accueil",
+    { page: "accueil", titre: "Un élève fragile", profil: P("fragile", "activites"),
       texte: "Même dossier, même moment, mais un élève <b>fragile</b> : sa jauge affiche un <b>retard important</b> et le travail qui lui reste. C'est lui que mon appli me signale en priorité, et pour qui j'ouvre si besoin le « chemin essentiel ».",
       consigne: "Regardez son état, puis cliquez sur « Suivant ».",
       cible: function () { return $(".nv-hero"); } },
 
-    { titre: "Un élève à l'aise", profil: P("aise", "activites"), page: "accueil",
+    { page: "accueil", titre: "Un élève à l'aise", profil: P("aise", "activites"),
       texte: "Un élève <b>à l'aise</b> est <b>en avance</b>. Au-delà d'une heure d'avance, la suite du dossier est <b>freinée</b> jusqu'à la séance suivante : il est orienté vers les questions « Côté terrain ★ », les cartes de révision ou l'aide à un camarade. Même dossier, même document papier : seuls le rythme et l'aide changent.",
       consigne: "Regardez son état, puis cliquez sur « Suivant ».",
       cible: function () { return $(".nv-hero"); } },
 
-    { titre: "Le profil de compétences", profil: P("moyen", "fini"), page: "accueil",
+    { page: "accueil", titre: "Le profil de compétences", profil: P("moyen", "fini"),
       texte: "Le dossier est terminé et l'évaluation corrigée. L'élève consulte son <b>profil de compétences</b>.",
       consigne: "Cliquez sur l'onglet « Mes compétences ».",
       cible: function () { return nav("Mes compétences"); }, attendre: "clic" },
 
-    { titre: "Le profil de compétences",
+    { page: "competences", titre: "Le profil de compétences",
       texte: "Pour les cinq compétences de la démarche scientifique (S'approprier, Analyser, Réaliser, Valider, Communiquer), la barre montre son <b>autonomie</b> (d'après les coups de pouce et l'animation) et le losange sa <b>réussite à l'évaluation</b>. Il n'y a <b>ni note ni classement</b> : le profil sert à l'élève pour se situer.",
       consigne: "Parcourez la page, puis cliquez sur « Suivant ».",
       cible: function () { return $(".cpf") || $("#view"); } },
 
-    { partie: "Côté professeur", titre: "Passer côté professeur", profil: P("moyen", "activites"), page: "accueil",
+    { page: "accueil", partie: "Côté professeur", titre: "Passer côté professeur", profil: P("moyen", "activites"),
       texte: "Voyons maintenant ce que je vois en classe, sur mon téléphone. L'appli est remplie avec des <b>classes fictives</b> ; l'élève de démonstration fait partie de la classe de BTS ET 2e année.",
       consigne: "Cliquez sur « Côté professeur », dans le bandeau jaune.",
       cible: function () { return $('.demo-band button[data-c="prof"]'); }, attendre: "clic" },
 
-    { titre: "L'appli professeur",
+    { page: "prof", titre: "L'appli professeur",
       texte: "Voici l'appli telle qu'elle s'affiche sur mon téléphone. Elle peut mettre quelques secondes à préparer les classes fictives.",
       consigne: "Dans le téléphone, touchez la classe « BTS ET – 2e année (classe fictive) ».",
       cible: function () { return dansProf(function (d) { return parTexte(".card .row", "BTS ET", d); }) || iframeProf(); },
       attendre: function () { var d = docProf(); return !!(d && $(".tabs", d)); } },
 
-    { titre: "Le tableau de bord de la séance",
+    { page: "prof", titre: "Le tableau de bord de la séance",
       texte: "En arrivant en cours, l'onglet <b>« Aujourd'hui »</b> rassemble tout ce qui demande mon attention, du plus urgent au moins urgent : les élèves qui attendent une vérification, les mini-oraux, les élèves en retard, ceux qui peuvent aider un camarade.",
       consigne: "En face de « Élève de démonstration », touchez le bouton vert « Fait → débloquer ».",
       cible: function () { return dansProf(function (d) { var l = ligneDemo(d); return l && parTexte("button", "Fait", l); }) || iframeProf(); },
       avant: function () { var d = docProf(); var b = d && parTexte(".tabs button", "Aujourd", d); if (b && b.getAttribute("aria-selected") !== "true") b.click(); MEMO.deb = nbDeblocages(); },
       attendre: function () { return nbDeblocages() > (MEMO.deb || 0); } },
 
-    { titre: "Le rythme de la classe",
+    { page: "prof", titre: "Le rythme de la classe",
       texte: "Le corrigé est débloqué. L'onglet <b>« Rythme »</b> aligne les jauges de toute la classe sur la même échelle : en un coup d'œil, je vois qui est en avance, à jour ou en retard. C'est avec cette vue que je décide d'un moment collectif ou d'un tutorat.",
       consigne: "Dans le téléphone, touchez l'onglet « Rythme », puis cliquez sur « Suivant ».",
       cible: function () { return dansProf(function (d) { var b = parTexte(".tabs button", "Rythme", d); return b && b.getAttribute("aria-selected") !== "true" ? b : $("#pane", d); }) || iframeProf(); } },
 
-    { titre: "Le calendrier",
+    { page: "prof", titre: "Le calendrier",
       texte: "Le <b>calendrier</b> est le vrai : celui de mes classes, d'après mon emploi du temps Pronote. Il ne contient aucune donnée d'élève.",
       consigne: "Cliquez sur l'onglet « Calendrier ».",
       cible: function () { return nav("Calendrier"); }, attendre: "clic" },
 
-    { titre: "La progression de l'année",
+    { page: "calendrier", titre: "La progression de l'année",
       texte: "En haut, les heures faites et restantes de chaque classe, la prochaine séance et la prochaine évaluation. Plus bas, la <b>progression annuelle</b> : ce qui a été fait (en plein), les dossiers qui restent, placés sur les vraies séances à venir (en pointillés), et en orange ce qui ne tiendrait plus avant la fin de l'année. Je vois tout de suite si une classe tiendra le calendrier.",
       consigne: "Parcourez la page, puis cliquez sur « Suivant ».",
       cible: function () { return $(".pg-box") || $(".cal-tab") || $("#view"); } },
 
-    { partie: "Retour côté étudiant", titre: "L'effet chez l'élève",
+    { page: "calendrier", partie: "Retour côté étudiant", titre: "L'effet chez l'élève",
       texte: "Revenons chez l'élève de démonstration, à qui vous venez de débloquer un corrigé depuis l'appli.",
       consigne: "Cliquez sur « Côté étudiant », dans le bandeau jaune.",
       cible: function () { return $('.demo-band button[data-c="eleve"]'); }, attendre: "clic" },
 
-    { titre: "Le corrigé est arrivé",
+    { page: "accueil", titre: "Le corrigé est arrivé",
       texte: "Un message a annoncé le corrigé, qui est maintenant <b>ouvert dans son dossier</b> : c'est exactement ce qui se passe en classe, dans la seconde où je touche sa case. L'élève se corrige seul et passe à la suite.",
       consigne: "Ouvrez le dossier avec « Reprendre » si vous voulez le vérifier, puis cliquez sur « Suivant ».",
       cible: function () { return $(".nv-hero") || $("ol.nv-parcours"); } },
@@ -185,7 +185,18 @@
       return attendre(function () { return location.hash !== "#demo" && memeCfg(cfgActuel(), p) && $(".nv-hero, .nv-dos-head"); }, 30000).then(function (r) { return !!r; });
     });
   }
-  function allerAccueil(p) { var h = "#" + siteDe(p.groupe); if (location.hash !== h) location.hash = h; return attendre(function () { return $(".nv-hero") || $(".nv-carte-d"); }); }
+  /* Page attendue par l'étape (utile quand on reprend la visite au milieu) */
+  function allerPage(page, p) {
+    var site = siteDe(p.groupe);
+    var H = { accueil: "#" + site, dossier: "#" + site + "/" + encodeURIComponent(p.dossier), revisions: "#revisions", competences: "#mes-competences", prof: "#demo-appli", calendrier: "#demo-calendrier" };
+    var OK = { accueil: function () { return $(".nv-hero") || $(".nv-carte-d"); }, dossier: function () { return $(".nv-dos-head"); }, revisions: function () { return $(".rv, .rv-intro"); },
+      competences: function () { return $(".cpf"); }, prof: function () { return iframeProf(); }, calendrier: function () { return $(".cal-tab, .pg-box"); } };
+    var h = H[page]; if (!h) return Promise.resolve();
+    var cur = location.hash; try { cur = decodeURIComponent(cur); } catch (x) {}
+    var vise = h; try { vise = decodeURIComponent(h); } catch (x) {}
+    if (cur !== vise) location.hash = h.slice(1);
+    return attendre(OK[page], 15000);
+  }
 
   /* ---------- Affichage ---------- */
   var CSS = ".vg-panel{position:fixed;left:50%;bottom:12px;transform:translateX(-50%);width:min(620px,calc(100vw - 20px));z-index:2147483000;background:#fff;color:#18212F;border-radius:14px;box-shadow:0 10px 36px rgba(16,30,60,.35);font:15px/1.45 Arial,Helvetica,sans-serif;overflow:hidden;border:1px solid #c9d3e2}"
@@ -269,7 +280,8 @@
     /* profil de l'étape (ou le dernier profil défini avant, quand on reprend la visite) */
     var p = null; for (var k = i; k >= 0; k--) if (ETAPES[k].profil) { p = ETAPES[k].profil; break; }
     var prep = Promise.resolve();
-    if (e.profil || (p && !memeCfg(cfgActuel(), p))) prep = appliquerProfil(p).then(function () { if (e.page === "accueil" || e.profil) return allerAccueil(p); });
+    if (e.profil || (p && !memeCfg(cfgActuel(), p))) prep = appliquerProfil(p);
+    prep = prep.then(function () { if (g === gen && e.page && p) return allerPage(e.page, p); });
     prep.then(function () {
       if (g !== gen) return;
       rendre(e);
