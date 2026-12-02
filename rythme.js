@@ -20,14 +20,15 @@ export const BAREME = { corriges: 10, cours: 2, anim: 3, regularite: 5 };
 /* 25/11/2026 : dossier avec points de cours en ligne → corrigés 7, cours 3 (exemples + points de cours) */
 export const BAREME_PDC = { corriges: 9, cours: 3, anim: 3, regularite: 5 };
 /* 27/11/2026 : dossier avec travail à la maison (rythme.devoirs) → critère « Maison » /2, pris sur la régularité (5 → 3).
-   Apprentis (classes et1a, et2a, élèves inscrits dans deux classes, ou cochés « apprenti » dans l'appli) : même devoir, hors note. */
+   02/12/2026 : les alternants sont notés comme les autres (maison sur 2, régularité sur 3). Seul un élève coché « hors note »
+   dans l'appli (cas particulier, réglage du professeur) a son travail à la maison hors note, régularité sur 5. */
 export const baremeDe = (ch, sansMaison) => { const b = ch && ch.rythme && ch.rythme.items.some(x => x.pdc) ? BAREME_PDC : BAREME;
   return ch && ch.rythme && ch.rythme.devoirs && !sansMaison ? { ...b, regularite: b.regularite - 2, maison: 2 } : b; };
-export const CLASSES_APPRENTIS = ["et1a", "et2a"];
+export const CLASSES_APPRENTIS = [];   // 02/12/2026 : plus d'exception par classe
 export function estApprenti(ch, classe, login, r){
   if (r && r.apprenti != null) return !!r.apprenti;   // réglage du professeur, élève par élève
   const R = (ch && ch.rythme) || {};
-  return CLASSES_APPRENTIS.includes(classe) || (R.aussi || []).includes(login);
+  return CLASSES_APPRENTIS.includes(classe);   // 02/12/2026 : plus d'exception pour les alternants ni pour les élèves des deux classes
 }
 export const devoirId = chapId => "devoir:" + chapId;
 /* Absences (27/11/2026) : r.absences = { <séance t>: true }, posé par le professeur après « J'ai cours »
