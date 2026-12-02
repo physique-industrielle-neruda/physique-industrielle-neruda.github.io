@@ -290,12 +290,23 @@ async function loadAll(){
    on le retrouve par l'identifiant pour qu'ils reçoivent aussi les corrigés et évaluations de l'autre classe. */
 /* Résumé des chapitres ouverts (24/11/2026) : date du 1er déblocage de chaque chapitre pour un vrai élève,
    enregistrée dans prive/cles pour que le compte « professeur » du site range aussi les dossiers. */
-let OUVERT_ENR = null;
+let OUVERT_ENR = null, RESUME_ENR = null;
 async function syncOuvertures(snap){
   const ids = new Set(); (CAT.classes || []).forEach(k => k.chapitres.forEach(ch => ch.verrou && ids.add(ch.verrou.id)));
   const o = {};
   snap.forEach(x => { const v = x.data(); if (!ids.has(v.doc) || v.classe === "invites" || !(v.at && v.at.toMillis)) return;
     const t = v.at.toMillis(); if (!o[v.doc] || t < o[v.doc]) o[v.doc] = t; });
+  /* 02/12/2026 : résumé par classe (dates d'ouverture des dossiers, séances « J'ai cours », date d'évaluation saisie),
+     sans aucun nom ni donnée d'élève, pour le vrai Calendrier montré par le compte de démonstration */
+  const unl = {}, ry = {};
+  snap.forEach(x => { const v = x.data(); if (!v.classe || v.classe === "invites" || !v.doc) return;
+    if (String(v.doc).startsWith("rythme:")) { const k = v.classe + "|" + v.doc.slice(7), sc = (v.seances || []).map(y => ({ t: y.t, h: y.h, ...(y.tp ? { tp: true } : {}) }));
+      if (!ry[k] || sc.length > ry[k].seances.length || (v.evalDate && !ry[k].evalDate)) ry[k] = { seances: sc, evalDate: v.evalDate || "" }; return; }
+    if (!ids.has(v.doc) || !(v.at && v.at.toMillis)) return;
+    const t = v.at.toMillis(), k = v.classe + "|" + v.doc; if (!unl[k] || t < unl[k]) unl[k] = t; });
+  const jr = JSON.stringify([Object.keys(unl).sort().map(k => [k, unl[k]]), Object.keys(ry).sort().map(k => [k, ry[k]])]);
+  if (jr !== RESUME_ENR) { RESUME_ENR = jr;
+    updateDoc(doc(db, "prive", "cles"), { calendrierResume: { unl, ry, maj: Date.now() } }).catch(() => { RESUME_ENR = null; }); }
   const js = JSON.stringify(Object.keys(o).sort().map(k => [k, o[k]]));
   if (js === OUVERT_ENR) return; OUVERT_ENR = js;
   try { await updateDoc(doc(db, "prive", "cles"), { ouvertures: o }); }

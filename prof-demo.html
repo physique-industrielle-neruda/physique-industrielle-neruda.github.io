@@ -1,0 +1,1860 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta name="robots" content="noindex">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Démo – Corrigés – Prof</title>
+<meta name="robots" content="noindex">
+<meta name="theme-color" content="#1F3864">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Corrigés">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<link rel="manifest" href="prof.webmanifest">
+<link rel="apple-touch-icon" href="prof-icone.png">
+<link rel="icon" href="prof-icone.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:wght@400;700&family=Barlow+Condensed:wght@500;600;700&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#F4F6F9; --surface:#FFFFFF; --ink:#1F3864; --text:#18212F; --muted:#5A6577;
+  --grid:#D8E0EA; --accent:#C55A11; --accent-soft:#FBEDE3; --ok:#3F7A3A; --ok-soft:#E6F1E3;
+  --focus:#C55A11; --bar:#1F3864; --barText:#FFFFFF;
+}
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]){
+    --bg:#101826; --surface:#172234; --ink:#AFC4EA; --text:#E4EAF3; --muted:#9AA7BC;
+    --grid:#2A3850; --accent:#F08A4B; --accent-soft:#3A2618; --ok:#8CC784; --ok-soft:#1F3320;
+    --focus:#F08A4B; --bar:#0B1220; --barText:#E4EAF3;
+  }
+}
+:root[data-theme="dark"]{
+  --bg:#101826; --surface:#172234; --ink:#AFC4EA; --text:#E4EAF3; --muted:#9AA7BC;
+  --grid:#2A3850; --accent:#F08A4B; --accent-soft:#3A2618; --ok:#8CC784; --ok-soft:#1F3320;
+  --focus:#F08A4B; --bar:#0B1220; --barText:#E4EAF3;
+}
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--bg);color:var(--text);font:17px/1.45 "Atkinson Hyperlegible",system-ui,-apple-system,"Segoe UI",sans-serif;
+  padding-bottom:calc(24px + env(safe-area-inset-bottom))}
+h1,h2,h3{font-family:"Barlow Condensed","Arial Narrow",sans-serif;line-height:1.1;margin:0}
+button{font:inherit;color:inherit}
+:focus-visible{outline:3px solid var(--focus);outline-offset:2px;border-radius:6px}
+.bar{position:sticky;top:0;z-index:5;background:var(--bar);color:var(--barText);
+  padding:calc(10px + env(safe-area-inset-top)) 16px 12px;display:flex;align-items:center;gap:10px;min-height:56px}
+.bar h1{flex:1;min-width:0;font-size:1.55rem;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.bar .sub{display:block;font-family:"Atkinson Hyperlegible",system-ui,sans-serif;font-size:.8rem;font-weight:400;opacity:.8}
+.iconbtn{flex:none;background:none;border:0;color:inherit;width:40px;height:40px;border-radius:10px;display:grid;place-items:center;cursor:pointer}
+.iconbtn:active{background:rgba(255,255,255,.15)}
+.iconbtn svg{width:22px;height:22px}
+.wrap{max-width:640px;margin:0 auto;padding:0 16px}
+.card{background:var(--surface);border:1px solid var(--grid);border-radius:12px;margin:12px 0;overflow:hidden}
+.row{display:flex;align-items:center;gap:12px;padding:14px 16px;border-top:1px solid var(--grid);min-height:58px;width:100%;
+  background:none;border-left:0;border-right:0;border-bottom:0;text-align:left;cursor:pointer}
+.row:first-child{border-top:0}
+button.row:active{background:var(--bg)}
+.row .main{flex:1;min-width:0}
+.row .t{display:block;font-weight:700}
+.row .m{display:block;font-size:.85rem;color:var(--muted)}
+.fold{flex:none;font-size:1.5rem;line-height:1}
+.chev{flex:none;width:9px;height:9px;border-right:2px solid var(--muted);border-bottom:2px solid var(--muted);transform:rotate(-45deg)}
+.count{flex:none;font-variant-numeric:tabular-nums;font-weight:700;font-size:.95rem;color:var(--ink);background:var(--bg);border:1px solid var(--grid);border-radius:20px;padding:2px 10px}
+.count.full{color:var(--ok);border-color:currentColor;background:var(--ok-soft)}
+.niveau{display:flex;align-items:center;gap:10px;margin:14px 0 4px;font-weight:700}
+.niveau select{flex:1;font:inherit;font-weight:600;padding:10px 12px;border:1px solid var(--grid);border-radius:12px;background:var(--surface);color:var(--ink)}
+.niv-titre{font-weight:700;font-size:1.05rem;margin:18px 0 0}
+details.annee{margin:14px 0}
+details.annee>summary{cursor:pointer;list-style:none;font-weight:700;font-size:1.05rem;padding:12px 16px;background:var(--surface);border:1px solid var(--grid);border-radius:12px;display:flex;align-items:center;gap:8px}
+details.annee>summary::-webkit-details-marker{display:none}
+details.annee>summary::before{content:"▸";color:var(--muted);transition:transform .15s}
+details.annee[open]>summary::before{transform:rotate(90deg)}
+details.annee[open]>summary{margin-bottom:4px}
+/* 30/11/2026 : le tableau défile dans son propre cadre (hauteur de l'écran) : titres et prénoms figés par le navigateur, sans JavaScript */
+.grille{overflow:auto;-webkit-overflow-scrolling:touch;padding:0;max-height:calc(100dvh - var(--barH,64px) - 20px)}
+.saut{display:inline-flex;align-items:center;gap:6px;margin:4px 0 2px;padding:8px 14px;border:1px solid var(--grid);border-radius:20px;background:var(--surface);color:var(--ink);font:inherit;font-weight:600;font-size:.9rem;cursor:pointer}
+#cpTab{scroll-margin-top:calc(80px + env(safe-area-inset-top))}
+/* En-tête des tableaux figé en haut quand on fait défiler les élèves */
+.grille tr:first-child th{position:sticky;top:0;z-index:2;background:var(--surface);box-shadow:inset 0 -2px 0 var(--grid)}
+.grille tr:first-child th.lk{background:linear-gradient(var(--accent-soft),var(--accent-soft)),var(--surface)}
+.grille tr:first-child th.nom{z-index:3}
+/* En-tête flottant (27/11/2026) : reste sous la barre quand c'est la page qui défile */
+.flottant{position:fixed;z-index:4;overflow:hidden;display:none;background:var(--surface);box-shadow:0 2px 6px rgba(0,0,0,.18);border-radius:0 0 8px 8px}
+.flottant table{border-collapse:collapse;table-layout:fixed;font-size:.9rem}
+.flottant th{padding:10px 4px;text-align:center;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;background:var(--surface);box-shadow:inset 0 -2px 0 var(--grid)}
+.flottant th.col,.flottant th.col-e{font-size:.8rem;color:var(--muted);cursor:pointer}
+.flottant th.lk{background:linear-gradient(var(--accent-soft),var(--accent-soft)),var(--surface);color:var(--accent)}
+.flottant th.nom{text-align:left;padding-left:14px;font-weight:700;position:relative;z-index:1}
+.flottant th.sep{border-right:2px solid var(--grid)}
+.grille table{border-collapse:collapse;width:100%;font-size:.9rem}
+.grille th,.grille td{padding:10px 4px;text-align:center;border-top:1px solid var(--grid);white-space:nowrap}
+.grille tr:first-child th{border-top:0}
+.grille .nom{text-align:left;padding-left:14px;position:sticky;left:0;background:var(--surface);max-width:130px;overflow:hidden;text-overflow:ellipsis;font-weight:700}
+.grille th.col{font-size:.8rem;color:var(--muted);cursor:pointer;min-width:44px}
+.grille td.c{cursor:pointer;font-size:1.05rem;min-width:44px}
+.grille td.c.busy{opacity:.35}
+.grille th.lk,.grille td.lk{background:var(--accent-soft)}
+.grille th.lk{color:var(--accent)}
+.grille .sep{border-right:2px solid var(--grid)}
+.grille tr.tot td{font-size:.75rem;color:var(--muted);font-weight:700}
+.grille th.tcol{white-space:normal;min-width:96px;max-width:130px;line-height:1.2}
+.grille small.tsc{display:block;font-size:.72rem;color:var(--muted);margin-top:2px}
+.dot{display:inline-block;width:15px;height:15px;border-radius:50%;vertical-align:middle}
+.cpg td{font-size:.78rem;white-space:normal;line-height:1.35;min-width:52px}
+.cp{display:inline-block;border-radius:9px;padding:0 6px;margin:1px;font-weight:700;font-size:.75rem}
+.cp.n1{background:#EFE7FA;color:#7A4FB5}.cp.n2{background:#D9C6F3;color:#4B2A80}.cp.n3{background:#7A4FB5;color:#fff}
+.cp.vu{background:none;color:var(--muted);font-weight:400}
+.dot.non{background:#B4B2A9}.dot.cours{background:#EF9F27}.dot.fini{background:#639922}
+.sec{font-size:.8rem;font-weight:700;text-transform:uppercase;letter-spacing:.06em;color:var(--muted);margin:22px 4px 0}
+.tabs{display:flex;gap:6px;margin:14px 0 4px;background:var(--surface);border:1px solid var(--grid);border-radius:10px;padding:4px}
+.tabs button{flex:1;border:0;background:none;padding:9px;border-radius:7px;font-weight:700;color:var(--muted);cursor:pointer}
+.tabs button[aria-selected="true"]{background:var(--ink);color:var(--surface)}
+/* Interrupteur */
+.sw{flex:none;position:relative;width:52px;height:32px}
+.sw input{position:absolute;inset:0;opacity:0;margin:0;cursor:pointer}
+.sw span{position:absolute;inset:0;border-radius:16px;background:var(--grid);transition:background .15s}
+.sw span::after{content:"";position:absolute;top:3px;left:3px;width:26px;height:26px;border-radius:50%;background:#fff;box-shadow:0 1px 2px rgba(0,0,0,.25);transition:transform .15s}
+.sw input:checked + span{background:var(--ok)}
+.sw input:checked + span::after{transform:translateX(20px)}
+.sw input:focus-visible + span{outline:3px solid var(--focus);outline-offset:2px}
+.sw input:disabled + span{opacity:.5}
+@media (prefers-reduced-motion: reduce){.sw span,.sw span::after{transition:none}}
+.btn{display:block;width:100%;border:0;border-radius:10px;padding:13px 16px;font-weight:700;cursor:pointer;background:var(--ink);color:var(--surface);margin:10px 0}
+.btn.ghost{background:var(--surface);color:var(--ink);border:1px solid var(--ink)}
+.btn.ok{background:var(--ok);color:#fff}
+.btn[disabled]{opacity:.5;cursor:default}
+.btns{display:flex;gap:10px}
+.btns .btn{flex:1}
+input[type=text],input[type=password]{width:100%;font:inherit;padding:12px;border:1px solid var(--grid);border-radius:10px;background:var(--surface);color:var(--text);margin:6px 0}
+label.f{display:block;font-size:.9rem;color:var(--muted);margin-top:10px}
+.note{color:var(--muted);font-size:.92rem;margin:8px 4px}
+.ry .btns{padding:0 12px}.ry .note{padding:0 12px}.ry-date{display:block;padding-bottom:12px}.ry-date input{font:inherit;margin-left:6px}
+.linkbtn{border:0;background:none;color:var(--accent);text-decoration:underline;cursor:pointer;padding:0;font-size:inherit}
+.ry-ex{display:inline-flex;gap:2px}.ry-ex i{font-style:normal;font-size:.7rem;width:16px;height:16px;line-height:16px;border-radius:50%;background:var(--grid);color:var(--muted)}.ry-ex i.on{background:var(--ok);color:#fff}
+.ry-fige{color:#2E75B6;font-weight:700}
+.ry-alerte{border-left:5px solid #C55A11;background:#FBE5D6;padding:10px 14px;margin:10px 0}.ry-alerte p{margin:6px 0}.ry-ess{font-size:.78rem}
+.ry-pill{display:inline-block;font-weight:700;font-size:.78rem;padding:2px 8px;border-radius:999px}
+.ry-ctl{white-space:nowrap}.ry-ctl button{border:1px solid var(--grid);background:var(--surface);border-radius:6px;width:26px;height:26px;margin:0 4px;cursor:pointer;font-weight:700}
+
+.err{color:var(--accent);font-weight:700;min-height:1.3em;margin:6px 0}
+.pill{display:inline-block;font-size:.78rem;font-weight:700;border-radius:20px;padding:1px 8px;border:1px solid currentColor}
+.pill.ok{color:var(--ok)}.pill.no{color:var(--accent)}
+.mono{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:.92rem}
+.toast{position:fixed;left:50%;bottom:calc(18px + env(safe-area-inset-bottom));transform:translateX(-50%);background:var(--ink);color:var(--surface);
+  padding:10px 16px;border-radius:10px;font-size:.95rem;display:none;max-width:calc(100% - 32px);z-index:9}
+.empty{color:var(--muted);text-align:center;padding:24px 16px}
+.progress{height:6px;background:var(--grid);border-radius:3px;overflow:hidden;margin:8px 0}
+.progress i{display:block;height:100%;background:var(--ok);width:0}
+#print{display:none}
+@media print{
+  body{background:#fff;padding:0}
+  .bar,#app,.toast{display:none!important}
+  #print{display:block;font:11pt Arial,sans-serif;color:#000}
+  .fiche{display:grid;grid-template-columns:1fr 1fr;gap:0}
+  .carte{border:1px dashed #888;padding:12px 14px;height:46mm;break-inside:avoid}
+  .carte b{font-size:13pt}
+  .carte .l{margin-top:6px}
+  .carte .u{font-size:9pt;margin-top:8px;color:#333}
+}
+[hidden]{display:none!important}
+/* Tests d'entrée */
+.notif{background:#FFF7E0;border:1px solid #E8C35A;border-radius:12px;padding:12px 14px;margin:14px 0}
+.notif h2{font-size:1.05rem;margin:0 0 6px}
+.notif .it{display:flex;gap:10px;align-items:center;padding:8px 0;border-top:1px solid #EBD9A3}
+.notif .it:first-of-type{border-top:0}
+.notif .it span{flex:1}
+.notif .it small{display:block;color:var(--muted)}
+.ry-gr{margin:6px 0}.ry-gr>summary{cursor:pointer;font-size:.9rem;color:var(--muted);font-weight:700;padding:4px 0}.ry-gr .btns{margin-top:4px}.ry-gr .mini{min-width:64px}
+.mini{font:inherit;font-size:.85rem;font-weight:700;border:1px solid var(--ink);background:none;color:var(--ink);border-radius:8px;padding:5px 10px;cursor:pointer}
+.st-ok{color:#1f7a3f;font-weight:700}.st-cours{color:#b45309;font-weight:700}.st-non{color:var(--muted)}
+.qrow{display:flex;gap:10px;padding:8px 14px;border-top:1px solid var(--grid)}
+.qrow:first-child{border-top:0}
+.qrow .r{flex:none;width:22px;font-weight:700}
+.qrow .r.ok{color:#1f7a3f}.qrow .r.ko{color:#b4372b}
+.qrow span.x{flex:1}
+.qrow small{display:block;color:var(--muted)}
+/* Cadenas dessinés (24/11/2026) : fermé rouge, anse baissée ; ouvert vert, anse levée et pivotée */
+.lk{display:inline-block;width:1.25em;height:1.25em;vertical-align:-.25em}
+</style>
+</head>
+<body>
+<div id="demoBand" style="background:#FFF2CC;border-bottom:1px solid #E7C96B;color:#5A4500;font:600 13px/1.35 Arial,sans-serif;padding:7px 12px;text-align:center">🎭 Démonstration · classes et élèves fictifs · rien n'est enregistré</div>
+<div class="bar">
+  <button class="iconbtn" id="back" aria-label="Retour" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg></button>
+  <h1 id="title">Corrigés<span class="sub" id="subtitle"></span></h1>
+  <button class="iconbtn" id="menu" aria-label="Réglages" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M4.2 4.2l2.1 2.1M17.7 17.7l2.1 2.1M2 12h3M19 12h3M4.2 19.8l2.1-2.1M17.7 6.3l2.1-2.1"/></svg></button>
+</div>
+<main class="wrap" id="app"><p class="empty">Chargement…</p></main>
+<div id="print"></div>
+<div class="toast" id="toast" role="status"></div>
+
+<script type="module">
+import { browserLocalPersistence, collection, createUserWithEmailAndPassword, deleteDoc, doc, getAuth, getDoc, getDocs, getFirestore, initializeApp, onAuthStateChanged, onSnapshot, query, serverTimestamp, setDoc, setPersistence, signInWithEmailAndPassword, signOut, updateDoc, where, writeBatch } from "./demo-store.js?v=1";
+import { profil as calcProfil, profilHtml, synthese, PROFIL_CSS, COMPS, LIBS as CLIBS, NIVEAUX, niveauDe, pointsAnim, bilanAnnee, anneeHtml, ANNEE_CSS } from "./competences.js";
+import { etat as etatRythme, STATUTS, heures, baremeDe, rythmeDoc, rythmeDocId, oralActs, oralCible, comDe, ORAL_NIVEAUX, estApprenti, MAISON, absentA, traceDansSeance, devoirId } from "./rythme.js?v=20261127f";
+import { texteTache } from "./devoirs.js?v=20261127f";
+/* 02/12/2026 : caméra mise de côté (tournee.js conservé, non chargé) ; tournée = liste manuelle fait / non fait */
+/* Documents « rythme » de chaque élève (mini-oral, tutorats) pour le profil de compétences (25/11/2026) */
+const RYD = {};
+const noterRyd = v => { if (v && v.uid && String(v.doc || "").startsWith("rythme:")) RYD[v.uid + "|" + v.doc] = v; };
+
+const FB = {"apiKey":"AIzaSyDH32Ma0shVbsIHR0xNJbahb5MO0RKHRS0","authDomain":"physique-neruda.firebaseapp.com","projectId":"physique-neruda","storageBucket":"physique-neruda.firebasestorage.app","messagingSenderId":"62730174289","appId":"1:62730174289:web:588c846aadd4eec2109d70"};
+const DOMAINE = "@physique-neruda.firebaseapp.com";
+const PROF = "prof" + DOMAINE;
+const app = initializeApp(FB), auth = getAuth(app), db = getFirestore(app);
+const BASE = /\/essai\/[^/]*$/.test(location.pathname) ? "../" : "";
+const SITE_URL = location.origin + location.pathname.replace(/[^/]*$/, "");
+
+const $ = s => document.querySelector(s);
+const esc = s => String(s ?? "").replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+const b64 = s => Uint8Array.from(atob(s), c => c.charCodeAt(0));
+const tob64 = buf => btoa(String.fromCharCode(...new Uint8Array(buf)));
+const enc = new TextEncoder();
+function toast(m){ const t = $("#toast"); t.textContent = m; t.style.display = "block"; clearTimeout(toast.t); toast.t = setTimeout(() => t.style.display = "none", 3500); }
+
+let CAT = null, CLASSES = [], MAITRE = null, EVK = null, unsub = null, EVAL = { evaluations: [] };
+let REV = { tests: [], fiches: {} }, SITES = {}, KOUT = null;   // tests d'entrée (revisions.json) et clés des BTS
+let stack = [];   // pile d'écrans pour le bouton retour
+
+function setBar(title, sub, canBack){
+  $("#title").innerHTML = esc(title) + (sub ? `<span class="sub">${esc(sub)}</span>` : "");
+  $("#back").hidden = !canBack; $("#menu").hidden = !auth.currentUser;
+}
+function stopLive(){ if (unsub) { unsub(); unsub = null; } }
+function go(fn, ...args){ stack.push([fn, args]); stopLive(); fn(...args); window.scrollTo(0, 0); }
+$("#back").onclick = () => { stack.pop(); const [fn, args] = stack[stack.length - 1] || [home, []]; stopLive(); fn(...args); };
+$("#menu").onclick = () => go(settings);
+
+/* ---------- Connexion ---------- */
+function loginScreen(){
+  stack = []; setBar("Corrigés", "Espace professeur", false);
+  $("#app").innerHTML = `<div class="card" style="padding:16px">
+    <h2 style="font-size:1.5rem">Connexion professeur</h2>
+    <label class="f" for="pw">Mot de passe professeur</label>
+    <input type="password" id="pw" autocomplete="current-password">
+    <p class="err" id="err"></p>
+    <button class="btn" id="go">Se connecter</button>
+    <button class="btn ghost" id="first">Première utilisation : créer le compte professeur</button>
+  </div>
+  <p class="note">Sur iPhone : touchez le bouton Partager de Safari, puis « Sur l'écran d'accueil » pour installer l'appli.</p>`;
+  const err = $("#err");
+  $("#go").onclick = async () => {
+    err.textContent = "";
+    try { await setPersistence(auth, browserLocalPersistence); await signInWithEmailAndPassword(auth, PROF, $("#pw").value); }
+    catch(e){ err.textContent = e.code === "auth/too-many-requests" ? "Trop d'essais, patientez." : "Mot de passe incorrect."; }
+  };
+  $("#pw").onkeydown = e => { if (e.key === "Enter") $("#go").click(); };
+  $("#first").onclick = () => {
+    $("#app").innerHTML = `<div class="card" style="padding:16px">
+      <h2 style="font-size:1.5rem">Créer le compte professeur</h2>
+      <p class="note">Choisissez un mot de passe d'au moins 10 caractères. Il protège l'accès à tous les corrigés et aux comptes des élèves.</p>
+      <label class="f" for="p1">Mot de passe</label><input type="password" id="p1" autocomplete="new-password">
+      <label class="f" for="p2">Confirmer</label><input type="password" id="p2" autocomplete="new-password">
+      <p class="err" id="err"></p>
+      <button class="btn" id="create">Créer le compte</button>
+      <button class="btn ghost" id="cancel">Annuler</button></div>`;
+    $("#cancel").onclick = loginScreen;
+    $("#create").onclick = async () => {
+      const e2 = $("#err"), a = $("#p1").value, b = $("#p2").value;
+      if (a.length < 10) { e2.textContent = "10 caractères minimum."; return; }
+      if (a !== b) { e2.textContent = "Les deux mots de passe sont différents."; return; }
+      try { await setPersistence(auth, browserLocalPersistence); await createUserWithEmailAndPassword(auth, PROF, a); toast("Compte professeur créé."); }
+      catch(x){ e2.textContent = x.code === "auth/email-already-in-use" ? "Le compte professeur existe déjà : connectez-vous." : "Création impossible (" + (x.code || "erreur") + ")."; }
+    };
+  };
+}
+
+/* ---------- Données ---------- */
+/* 02/12/2026 : pièces « facultatif » (catalogue) : facultatives pour toute la classe, hors jauge, hors régularité et hors note ;
+   elles restent dans le dossier (papier et site) et sont listées à part dans la jauge (ch.rythme.facultatifs). */
+function normFacultatifs(){ (CAT.classes || []).forEach(k => (k.chapitres || []).forEach(ch => { const R = ch.rythme; if (!R || R.facultatifs) return;
+  const f = R.items.filter(x => x.facultatif); if (f.length) { R.facultatifs = f; R.items = R.items.filter(x => !x.facultatif); } })); }
+async function loadAll(){
+  CAT = await fetch(BASE + "catalogue-v2.json", {cache:"no-cache"}).then(r => r.json()); normFacultatifs();
+  REV = await fetch(BASE + "revisions.json", {cache:"no-cache"}).then(r => r.ok ? r.json() : REV).catch(() => REV);
+  EVAL = await fetch(BASE + "evaluations.json", {cache:"no-cache"}).then(r => r.ok ? r.json() : { evaluations: [] }).catch(() => ({ evaluations: [] }));
+  const snap = await getDocs(collection(db, "classes"));
+  CLASSES = []; snap.forEach(d => CLASSES.push({ id:d.id, ...d.data() }));
+  CLASSES.sort((a, b) => (a.ordre ?? 99) - (b.ordre ?? 99));
+  const p = await getDoc(doc(db, "prive", "cles"));
+  SITES = p.exists() ? (p.data().sites || {}) : {};
+  if (p.exists()) { const o = p.data().ouvertures || {}; OUVERT_ENR = JSON.stringify(Object.keys(o).sort().map(k => [k, o[k]])); }
+  getDocs(collection(db, "deblocages")).then(syncOuvertures).catch(() => {});
+  MAITRE = p.exists() && p.data().corriges ? await crypto.subtle.importKey("raw", b64(p.data().corriges), "AES-GCM", false, ["decrypt"]) : null;
+  /* 26/11/2026 : clé propre aux évaluations (copies nominatives), distincte de la clé maître donnée aux invités premium */
+  try { const pe = await getDoc(doc(db, "prive", "evaluations"));
+    EVK = pe.exists() && pe.data().cle ? await crypto.subtle.importKey("raw", b64(pe.data().cle), "AES-GCM", false, ["decrypt"]) : null; } catch(_) { EVK = null; }
+}
+/* Élèves inscrits dans deux classes (ex. 2ET / 2ETA) : leur compte (uid) n'est enregistré que dans une classe ;
+   on le retrouve par l'identifiant pour qu'ils reçoivent aussi les corrigés et évaluations de l'autre classe. */
+/* Résumé des chapitres ouverts (24/11/2026) : date du 1er déblocage de chaque chapitre pour un vrai élève,
+   enregistrée dans prive/cles pour que le compte « professeur » du site range aussi les dossiers. */
+let OUVERT_ENR = null, RESUME_ENR = null;
+async function syncOuvertures(snap){
+  const ids = new Set(); (CAT.classes || []).forEach(k => k.chapitres.forEach(ch => ch.verrou && ids.add(ch.verrou.id)));
+  const o = {};
+  snap.forEach(x => { const v = x.data(); if (!ids.has(v.doc) || v.classe === "invites" || !(v.at && v.at.toMillis)) return;
+    const t = v.at.toMillis(); if (!o[v.doc] || t < o[v.doc]) o[v.doc] = t; });
+  /* 02/12/2026 : résumé par classe (dates d'ouverture des dossiers, séances « J'ai cours », date d'évaluation saisie),
+     sans aucun nom ni donnée d'élève, pour le vrai Calendrier montré par le compte de démonstration */
+  const unl = {}, ry = {};
+  snap.forEach(x => { const v = x.data(); if (!v.classe || v.classe === "invites" || !v.doc) return;
+    if (String(v.doc).startsWith("rythme:")) { const k = v.classe + "|" + v.doc.slice(7), sc = (v.seances || []).map(y => ({ t: y.t, h: y.h, ...(y.tp ? { tp: true } : {}) }));
+      if (!ry[k] || sc.length > ry[k].seances.length || (v.evalDate && !ry[k].evalDate)) ry[k] = { seances: sc, evalDate: v.evalDate || "" }; return; }
+    if (!ids.has(v.doc) || !(v.at && v.at.toMillis)) return;
+    const t = v.at.toMillis(), k = v.classe + "|" + v.doc; if (!unl[k] || t < unl[k]) unl[k] = t; });
+  const jr = JSON.stringify([Object.keys(unl).sort().map(k => [k, unl[k]]), Object.keys(ry).sort().map(k => [k, ry[k]])]);
+  if (jr !== RESUME_ENR) { RESUME_ENR = jr;
+    updateDoc(doc(db, "prive", "cles"), { calendrierResume: { unl, ry, maj: Date.now() } }).catch(() => { RESUME_ENR = null; }); }
+  const js = JSON.stringify(Object.keys(o).sort().map(k => [k, o[k]]));
+  if (js === OUVERT_ENR) return; OUVERT_ENR = js;
+  try { await updateDoc(doc(db, "prive", "cles"), { ouvertures: o }); }
+  catch(e){ OUVERT_ENR = null; toast("Ordre des dossiers du site non enregistré (" + (e.code || "erreur") + ")."); }
+}
+function elevesDe(c){
+  const uidDe = {}; CLASSES.forEach(k => (k.eleves || []).forEach(e => { if (e.uid) uidDe[e.login] = e.uid; }));
+  return (c.eleves || []).map(e => e.uid ? e : (uidDe[e.login] ? { ...e, uid: uidDe[e.login] } : e)).filter(e => e.uid);
+}
+function corriges(site, cid){
+  // 25/11/2026 : parcours d'un profil réservé à d'autres classes (Chaînes de mesure : 2ETA seulement) → pas de colonne
+  const horsProfil = (ch, d) => d.format === "parcours" && cid && ch.competences && ch.competences.groupes && !ch.competences.groupes.includes(cid);
+  const c = CAT.classes.find(x => x.id === site); if (!c) return [];
+  // Un chapitre verrouillé apparaît en tête de sa liste, comme un corrigé : « Ouvrir le chapitre » = transmettre sa clé
+  // Test d'entrée sous son propre cadenas (19/11/2026) : à ouvrir avant le chapitre
+  const testDe = ch => ch.verrou && (REV.tests || []).find(t => t.site === site && t.verrou && t.verrou.chap === ch.verrou.id);
+  return c.chapitres.map(ch => { const t = testDe(ch);
+    return { ch, docs: (t ? [{ titre: "🔒 Accès au test d'entrée", chapitre: true, test: true, corrige: t.verrou }] : [])
+      .concat(ch.verrou ? [{ titre: "🔒 Accès au chapitre (dossier verrouillé)", chapitre: true, corrige: ch.verrou }] : []).concat(ch.docs.filter(d => d.corrige && d.type !== "Point de cours" && !horsProfil(ch, d)).map(d => { const p = ch.docs.find(p => p.type === "Point de cours" && p.corrige.id === d.corrige.id); return p ? { ...d, avecPdc: true, pdc: p.pdc } : d; })) }; }).filter(x => x.docs.length);
+}
+async function unwrapEv(d){
+  if (!EVK) throw new Error("cles");
+  const w = b64(d.corrige.wk);
+  return tob64(await crypto.subtle.decrypt({name:"AES-GCM", iv:w.slice(0,12), additionalData:enc.encode(d.corrige.id)}, EVK, w.slice(12)));
+}
+async function unwrap(d){
+  const w = b64(d.corrige.wk);
+  const raw = await crypto.subtle.decrypt({name:"AES-GCM", iv:w.slice(0,12), additionalData:enc.encode(d.corrige.id)}, MAITRE, w.slice(12));
+  return tob64(raw);
+}
+
+/* ---------- Accueil : les classes ---------- */
+function home(){
+  stack = [[home, []]]; setBar("Corrigés", "Mes classes", false);
+  if (!CLASSES.length) {
+    $("#app").innerHTML = `<div class="card" style="padding:16px"><h2 style="font-size:1.4rem">Bienvenue</h2>
+      <p>Pour commencer, importez le fichier « Fichier pour l'appli professeur.json » (dossier « Site - contenu » de votre Mac). C'est à faire une seule fois, depuis le Mac.</p>
+      <button class="btn" id="imp">Importer le fichier</button></div>`;
+    $("#imp").onclick = () => go(settings); return;
+  }
+  const html = CLASSES.map(c => {
+    const n = (c.eleves || []).length, nc = corriges(c.site, c.id).reduce((a, x) => a + x.docs.filter(d => !d.chapitre).length, 0);
+    return `<button class="row" data-id="${esc(c.id)}"><span class="main"><span class="t">${esc(c.nom)}</span><span class="m">${n} élève${n>1?"s":""} · ${nc} corrigé${nc>1?"s":""}</span></span><span class="chev"></span></button>`;
+  }).join("");
+  $("#app").innerHTML = `<div id="notif"></div><div class="card">${html}</div>`;
+  $("#app").querySelectorAll(".card .row").forEach(b => b.onclick = () => { const k = CLASSES.find(x => x.id === b.dataset.id); go(classe, b.dataset.id, k && chapsJour(k).length ? "jour" : "corriges"); });
+  if ((REV.tests || []).length) suivreTests(etat => afficherNotif(etat));
+}
+
+/* ---------- Une classe ---------- */
+function classe(id, tab){
+  const c = CLASSES.find(x => x.id === id); if (!c) return home();
+  setBar(c.nom, tab === "jour" ? "Tableau de bord de la séance" : tab === "rythme" ? "Jauges de la classe" : tab === "corriges" ? "Corrigés à débloquer" : tab === "evaluations" ? "Évaluations corrigées" : tab === "tests" ? "Tests d'entrée" : tab === "pdc" ? "Points de cours" : tab === "competences" ? "Profils de compétences" : "Élèves et comptes", true);
+  const tabs = `<div class="tabs" role="tablist">${chapsJour(c).length ? `<button role="tab" aria-selected="${tab==="jour"}" data-t="jour">Aujourd'hui</button><button role="tab" aria-selected="${tab==="rythme"}" data-t="rythme">Rythme</button>` : ""}<button role="tab" aria-selected="${tab==="corriges"}" data-t="corriges">Corrigés</button><button role="tab" aria-selected="${tab==="evaluations"}" data-t="evaluations">Évaluations</button>${testsClasse(c).length ? `<button role="tab" aria-selected="${tab==="tests"}" data-t="tests">Tests</button>` : ""}${chapsCompetences(c).length ? `<button role="tab" aria-selected="${tab==="competences"}" data-t="competences">Compétences</button>` : ""}<button role="tab" aria-selected="${tab==="eleves"}" data-t="eleves">Élèves</button></div>`;
+  $("#app").innerHTML = tabs + `<div id="pane"></div>`;
+  $("#app").querySelectorAll(".tabs button").forEach(b => b.onclick = () => { stack[stack.length-1] = [classe, [id, b.dataset.t]]; stopLive(); classe(id, b.dataset.t); });
+  if (tab === "jour") paneJour(c); else if (tab === "rythme") paneRythme(c); else if (tab === "corriges") paneCorriges(c); else if (tab === "evaluations") paneEvals(c); else if (tab === "tests") paneTests(c); else if (tab === "pdc") panePdc(c); else if (tab === "competences") paneCompetences(c); else paneEleves(c);
+}
+
+/* Rubrique d'un corrigé (Activités, TP, Exercices) : celle du catalogue, sinon devinée d'après le titre */
+const RUB_ORDRE = ["Activités et TP", "Activités", "TP", "Exercices", "Autres"];
+function rubriqueDe(d){
+  if (d.rubrique) return d.rubrique;
+  const t = (d.titre || "").toLowerCase();
+  if (/exercice/.test(t)) return "Exercices";
+  if (/\btp\s*\d|\btp\b/.test(t)) return "TP";
+  if (/activit/.test(t)) return "Activités";
+  return "Autres";
+}
+const plur = (n, s) => n + " " + s + (n > 1 ? "s" : "");
+function libDoc(d, n, total){
+  if (d.test) return n === total && total ? "Test ouvert à toute la classe" : n ? "Test ouvert pour " + plur(n, "élève") : "Test fermé aux élèves";
+  if (d.chapitre) return n === total && total ? "Chapitre ouvert à toute la classe" : n ? "Ouvert pour " + plur(n, "élève") : "Chapitre fermé aux élèves";
+  return (n === total && total ? "Débloqué pour toute la classe" : n ? plur(n, "élève") + " débloqué" + (n > 1 ? "s" : "") : "Personne pour l'instant") + (d.avecPdc ? " · avec le point de cours" : "");
+}
+/* Comptage en direct des déblocages des élèves de la classe */
+function suivreDeblocages(c, cb){
+  const mesUid = new Set(elevesDe(c).map(e => e.uid));
+  unsub = onSnapshot(collection(db, "deblocages"), snap => {
+    syncOuvertures(snap);
+    const counts = {}, prem = {}; snap.forEach(x => { const v = x.data(); if (mesUid.has(v.uid)) { counts[v.doc] = (counts[v.doc] || 0) + 1;
+      const t = v.at && v.at.toMillis ? v.at.toMillis() : Date.now(); if (!prem[v.doc] || t < prem[v.doc]) prem[v.doc] = t; } }); cb(counts, prem);
+  }, e => toast("Lecture impossible : " + e.code));
+}
+
+/* Onglet Corrigés : un dossier par chapitre, comme sur le site */
+function paneCorriges(c){
+  const groups = corriges(c.site, c.id), total = elevesDe(c).length;
+  const ma = /(\d)\s*(?:re|ère|e|ème)\s+ann[ée]e/i.exec(c.nom || ""), monAn = ma ? +ma[1] : null;
+  if (!groups.length) { $("#pane").innerHTML = `<p class="empty">Aucun corrigé élève pour ce BTS pour l'instant.</p>`; return; }
+  let choix = paneCorriges.niv[c.id] ?? null, last = {};
+  const dossier = g => {
+    const docs = g.docs.filter(d => !d.chapitre), lock = g.docs.find(d => d.chapitre && !d.test), tlock = g.docs.find(d => d.test);
+    const full = docs.filter(d => total && (last[d.corrige.id] || 0) === total).length;
+    const part = docs.filter(d => (last[d.corrige.id] || 0) > 0 && (last[d.corrige.id] || 0) < total).length;
+    let etat = "";
+    if (tlock) { const n = last[tlock.corrige.id] || 0; etat = n === total && total ? "Test 🔓 · " : n ? "Test 🔓 " + n + " · " : "Test 🔒 · "; }
+    if (lock) { const n = last[lock.corrige.id] || 0; etat += n === total && total ? "🔓 Ouvert · " : n ? "🔓 Ouvert pour " + n + " · " : "🔒 Fermé · "; }
+    const m = etat + plur(docs.length, "corrigé") + (part ? " · " + part + " en cours" : "");
+    return `<button class="row" data-ch="${esc(g.ch.titre)}"><span class="fold" aria-hidden="true">📁</span><span class="main"><span class="t">${esc(g.ch.titre)}</span><span class="m">${m}</span></span>`
+      + (docs.length ? `<span class="count${full === docs.length && full ? " full" : ""}" title="Corrigés débloqués pour toute la classe">${full}/${docs.length}</span>` : "") + `<span class="chev"></span></button>`;
+  };
+  /* Ordre des dossiers (24/11/2026), comme sur le site : le plus récemment ouvert à la classe en haut,
+     puis les plus anciens ; les chapitres encore fermés à toute la classe en bas. */
+  const idx = new Map(groups.map((g, i) => [g, i]));
+  const ordonner = (counts, prem) => {
+    const lockDe = g => g.docs.find(d => d.chapitre && !d.test);
+    const etat = g => { const l = lockDe(g); return !l ? 1 : (counts[l.corrige.id] || 0) > 0 ? 0 : 2; };
+    const date = g => prem[lockDe(g).corrige.id] || 0;
+    groups.sort((a, b) => { const ea = etat(a), eb = etat(b);
+      if (ea !== eb) return ea - eb;
+      if (ea === 0 && date(a) !== date(b)) return date(b) - date(a);
+      if (ea === 2) return idx.get(a) - idx.get(b);
+      const na = parseFloat(a.ch.num), nb = parseFloat(b.ch.num);
+      if (!isNaN(na) && !isNaN(nb) && na !== nb) return nb - na;
+      return idx.get(b) - idx.get(a); });
+  };
+  const render = (counts, prem = {}) => {
+    last = counts; ordonner(counts, prem);
+    const annees = [...new Set(groups.map(g => g.ch.annee).filter(Boolean))].sort();
+    const nomAn = a => a === 1 ? "1re année" : a + "e année";
+    let html;
+    if (!annees.length) html = `<div class="card">${groups.map(dossier).join("")}</div>`;
+    else {
+      if (choix === null) choix = annees.includes(monAn) ? monAn : annees[0];
+      const opts = annees.map(a => `<option value="${a}"${choix === a ? " selected" : ""}>${nomAn(a)}${a === monAn ? " (ma classe)" : ""}</option>`).join("")
+        + `<option value="0"${choix === 0 ? " selected" : ""}>Tous les niveaux</option>`;
+      const vus = choix === 0 ? annees : [choix];
+      html = `<label class="niveau">Niveau <select id="niv">${opts}</select></label>`
+        + vus.map(a => { const gs = groups.filter(g => g.ch.annee === a); return gs.length ? (choix === 0 ? `<p class="niv-titre">${nomAn(a)}</p>` : "") + `<div class="card">${gs.map(dossier).join("")}</div>` : ""; }).join("");
+      const sans = groups.filter(g => !g.ch.annee); if (sans.length) html += `<div class="card">${sans.map(dossier).join("")}</div>`;
+    }
+    $("#pane").innerHTML = html + `<p class="note">Touchez un chapitre pour voir ses corrigés. Le nombre à droite indique les corrigés débloqués pour toute la classe.</p>`
+      + (total ? "" : `<p class="note">Aucun compte élève n'est encore créé : onglet « Élèves et comptes ».</p>`);
+    const niv = $("#niv"); if (niv) niv.onchange = () => { choix = +niv.value; paneCorriges.niv[c.id] = choix; render(last, lastPrem); };
+    $("#pane").querySelectorAll(".row").forEach(b => b.onclick = () => go(chapitreCorriges, c.id, b.dataset.ch));
+  };
+  let lastPrem = {};
+  render({});
+  suivreDeblocages(c, (counts, prem) => { lastPrem = prem; render(counts, prem); });
+}
+paneCorriges.niv = {};   // niveau choisi, gardé au retour
+
+/* Un chapitre ouvert : accès au chapitre puis corrigés rangés par Activités / TP / Exercices */
+function chapitreCorriges(cid, titre){
+  const c = CLASSES.find(x => x.id === cid); if (!c) return home();
+  const g = corriges(c.site, c.id).find(x => x.ch.titre === titre); if (!g) return classe(cid, "corriges");
+  setBar(titre, c.nom, true);
+  return chapitreGrille(c, g);   // tous les dossiers en tableau (24/11/2026)
+  const total = elevesDe(c).length;
+  const ligne = (d, counts) => { const n = counts[d.corrige.id] || 0;
+    return `<button class="row" data-doc="${esc(d.corrige.id)}"><span class="main"><span class="t">${esc(d.titre)}</span><span class="m">${libDoc(d, n, total)}</span></span><span class="count${n === total && total ? " full" : ""}">${n}/${total}</span><span class="chev"></span></button>`; };
+  const render = counts => {
+    const locks = g.docs.filter(d => d.chapitre), docs = g.docs.filter(d => !d.chapitre);
+    const rubs = RUB_ORDRE.concat([...new Set(docs.map(rubriqueDe))].filter(r => !RUB_ORDRE.includes(r)));
+    let html = locks.length ? `<p class="sec">Accès au chapitre</p><div class="card">${locks.map(d => ligne(d, counts)).join("")}</div>` : "";
+    rubs.forEach(r => { const ds = docs.filter(d => rubriqueDe(d) === r); if (ds.length) html += `<p class="sec">${esc(r)}</p><div class="card">${ds.map(d => ligne(d, counts)).join("")}</div>`; });
+    $("#app").innerHTML = html || `<p class="empty">Aucun corrigé dans ce chapitre.</p>`;
+    $("#app").querySelectorAll(".row").forEach(b => b.onclick = () => go(docEleves, c.id, g.docs.find(x => x.corrige.id === b.dataset.doc)));
+  };
+  render({});
+  suivreDeblocages(c, render);
+}
+
+/* ---------- Chapitre en tableau (22/11/2026) : élèves en lignes, corrigés en colonnes ----------
+   Une case = débloquer / reverrouiller le corrigé de cet élève (et son point de cours).
+   Pastille : gris pas commencé, orange en cours, vert terminé. Titre de colonne = toute la classe. */
+const courtDe = d => { const t = d.titre || ""; let m, b;
+  if ((m = /plus\s+loin\s*(\d+)\.(\d+)/i.exec(t))) return "★" + m[1] + "." + m[2];   // « Pour aller plus loin » (27/11/2026)
+  if (/points de cours/i.test(t)) return "PdC";   // 01/12/2026 : cadenas commun des points de cours (moteur asynchrone)
+  if ((m = /activit[ée]\s*(\d+)/i.exec(t))) b = "A" + m[1];
+  else if ((m = /\btp\s*(\d+)/i.exec(t))) b = "TP" + m[1];
+  else if ((m = /exercice\s*(\d+)/i.exec(t))) b = "Ex" + m[1];
+  else if (/annale/i.test(t)) return "Annale";
+  else if (/parcours/i.test(t)) return "Parcours";
+  else return t.replace(/^corrig[ée]\s*/i, "").slice(0, 6);
+  if (/r[ée]sultat/i.test(t)) return b + " rés.";
+  if (/pr[ée]paration/i.test(t)) return b + " prép.";
+  if (/compte\s*rendu/i.test(t)) return b + " CR";
+  return b; };
+/* Ordre des colonnes : activités et TP dans l'ordre du dossier, puis exercices (annale en dernier) ; pour un même TP : préparation, compte rendu, résultats */
+const rangDe = d => { const b = baseDe(d); return /^Ex/.test(b) ? 1 : b === "Annale" ? 2 : b === "Parcours" ? 3 : /^★/.test(b) ? 4 : 0; };
+const baseDe = d => courtDe(d).split(" ")[0];
+const subDe = d => /pr[ée]paration/i.test(d.titre) ? 0 : /r[ée]sultat/i.test(d.titre) ? 2 : 1;
+const ordonner = ds => { const first = {}; ds.forEach((d, i) => { const b = baseDe(d); if (!(b in first)) first[b] = i; });
+  return ds.map((d, i) => [d, i]).sort((a, b) => rangDe(a[0]) - rangDe(b[0]) || first[baseDe(a[0])] - first[baseDe(b[0])] || subDe(a[0]) - subDe(b[0]) || a[1] - b[1]).map(x => x[0]); };
+function chapitreGrille(c, g){
+  setBar(g.ch.titre, c.nom, true);
+  const el = elevesDe(c), mesUid = new Set(el.map(e => e.uid));
+  /* Cadenas du test d'entrée et du dossier en premières colonnes (24/11/2026) */
+  const locks = g.docs.filter(d => d.chapitre), docs = ordonner(g.docs.filter(d => !d.chapitre)), cols = locks.concat(docs);
+  if (!el.length) { $("#app").innerHTML = `<p class="empty">Créez d'abord les comptes des élèves (onglet « Élèves et comptes »).</p>`; return; }
+  let D = new Set(), P = {}, counts = {}, busy = new Set();
+  const cles = {};
+  const key = async d => { if (!cles[d.corrige.id]) { if (!MAITRE) throw new Error("cles"); cles[d.corrige.id] = await unwrap(d); } return cles[d.corrige.id]; };
+  const ref = (d, uid) => doc(db, "deblocages", d.corrige.id + "_" + uid);
+  /* Coups de pouce en cascade (24/11/2026) : niveaux atteints par question, Firestore « pointsdecours » (pdc = "pouce:<corrigé>") */
+  const pouceDe = (d, uid) => { const v = P[uid + "__pouce:" + d.corrige.id]; if (!v) return "–";
+    const q = Object.entries(v.niveaux || {}).filter(([, n]) => n >= 1);
+    return q.length ? q.map(([k, n]) => `<span class="cp n${n}">${esc(k)} ${n}</span>`).join("") : `<span class="cp vu">lu</span>`; };
+  /* Tableau des coups de pouce affiché dès que le dossier a des fiches en cascade, même si personne ne les a encore ouvertes (24/11/2026) */
+  const pouceIds = new Set((g.ch.docs || []).filter(x => x.pouce).map(x => x.pouce));
+  const aPouceBase = docs.some(d => d.corrige && pouceIds.has("pouce:" + d.corrige.id));
+  let aPouce = aPouceBase;
+  const caseDe = (d, uid) => {
+    if (!D.has(d.corrige.id + "_" + uid)) { const ci = RY.aOral && RY.cibleDe ? RY.cibleDe(uid) : null;
+      return ci && !ci.fait && ci.corrige === d.corrige.id ? `<span title="Mini-oral à faire à cette activité">🔒🎤</span>` : "🔒"; }
+    if (d.chapitre) return `<span title="${d.test ? "Test ouvert" : "Dossier ouvert"}">🔓</span>`;
+    if (!d.avecPdc) return `<span style="color:var(--ok);font-weight:700">✓</span>`;
+    const v = P[uid + "__" + d.pdc];
+    return v && v.termine ? `<span class="dot fini" title="Point de cours terminé"></span>` : v ? `<span class="dot cours" title="Point de cours en cours"></span>` : `<span class="dot non" title="Point de cours pas commencé"></span>`;
+  };
+  const render = () => {
+    const sep = j => j === locks.length - 1 && docs.length ? " sep" : "";
+    let html = (aPouce ? `<button class="saut" type="button" onclick="document.getElementById('cpTab').scrollIntoView({behavior:'smooth'})">↓ Coups de pouce utilisés</button>` : "") + `<div class="card grille"><table><tr><th class="nom">Élève</th>${cols.map((d, j) => `<th class="col${d.chapitre ? " lk" : ""}${sep(j)}" data-j="${j}" title="${esc(d.titre)}">${d.chapitre ? (d.test ? "Test" : "Dossier") : esc(courtDe(d))}</th>`).join("")}</tr>`
+      + el.map(e => `<tr><td class="nom">${esc(e.nom)}</td>${cols.map((d, j) => `<td class="c${d.chapitre ? " lk" : ""}${sep(j)}${busy.has(d.corrige.id + "_" + e.uid) ? " busy" : ""}" data-j="${j}" data-uid="${esc(e.uid)}">${caseDe(d, e.uid)}</td>`).join("")}</tr>`).join("")
+      + `<tr class="tot"><td class="nom">Ouverts</td>${cols.map((d, j) => `<td class="${sep(j)}">${counts[d.corrige.id] || 0}/${el.length}</td>`).join("")}</tr></table></div>`
+      + `<p class="note">Touche une case pour ouvrir à l'élève ; touche-la à nouveau pour refermer (une confirmation est demandée pour refermer le dossier ou le test). Touche le titre d'une colonne pour toute la classe.${locks.length ? " Les premières colonnes sont les cadenas du " + (locks.some(d => d.test) ? "test d'entrée et du " : "") + "dossier." : ""}<br>🔓 dossier ou test ouvert · 🔒 verrouillé · <span class="dot non"></span> point de cours pas commencé · <span class="dot cours"></span> en cours · <span class="dot fini"></span> terminé · ✓ corrigé ouvert (sans point de cours)${docs.some(d => /^★/.test(courtDe(d))) ? "<br>★1.1, ★1.2… : exercices « Pour aller plus loin » (2 par boucle), visibles seulement pour les élèves freinés qui ont fini la boucle. Facultatifs : hors jauge, hors note, hors profil." : ""}</p>`
+      + (aPouce ? `<p class="sec" id="cpTab">Coups de pouce utilisés <button class="saut" type="button" style="margin-left:8px" onclick="window.scrollTo({top:0,behavior:'smooth'})">↑ Haut</button></p><div class="card grille cpg"><table><tr><th class="nom">Élève</th>${docs.map(d => `<th title="${esc(d.titre)}">${esc(courtDe(d))}</th>`).join("")}</tr>`
+        + el.map(e => `<tr><td class="nom">${esc(e.nom)}</td>${docs.map(d => `<td>${pouceDe(d, e.uid)}</td>`).join("")}</tr>`).join("")
+        + `</table></div><p class="note">Pour chaque élève, les questions où il a débloqué un coup de pouce supplémentaire : <span class="cp n2">B5 2</span> niveau 2 · <span class="cp n3">B5 3</span> niveau 3. <span class="cp vu">lu</span> fiche ouverte, niveau 1 seulement · – fiche jamais ouverte.</p>` : "");
+    const sx = $(".grille") ? $(".grille").scrollLeft : 0, sy = $(".grille") ? $(".grille").scrollTop : 0;
+    $("#app").innerHTML = html + (g.ch.rythme ? RY.html() : ""); if ($(".grille")) { $(".grille").scrollLeft = sx; $(".grille").scrollTop = sy; }
+    if (g.ch.rythme) RY.bind();
+    $("#app").querySelectorAll("td.c").forEach(td => td.onclick = async () => {
+      const d = cols[+td.dataset.j], uid = td.dataset.uid, id = d.corrige.id + "_" + uid; if (busy.has(id)) return;
+      const val = !D.has(id);
+      /* Mini-oral (25/11/2026) : l'élève l'a à cette activité → choisir son niveau avant de débloquer le corrigé */
+      if (val && !d.chapitre && RY.aOral) { const ci = RY.cibleDe(uid);
+        if (ci && !ci.fait && ci.corrige === d.corrige.id) { const n = await new Promise(ok => choisirOral((el.find(e => e.uid === uid) || {}).nom, ci.num, ok, true));
+          if (n === null) return; if (n) await RY.noterOral(uid, n, ci.num); } }
+      if (!val && d.chapitre && !confirm((d.test ? "Refermer le test d'entrée pour " : "Refermer le dossier pour ") + (el.find(e => e.uid === uid) || {}).nom + " ?")) return; busy.add(id); render();
+      try { if (val) await setDoc(ref(d, uid), { uid, doc:d.corrige.id, classe:c.id, cle: await key(d), at: serverTimestamp() }); else await deleteDoc(ref(d, uid)); }
+      catch(e){ toast(e.message === "cles" ? "Clés absentes : importez le fichier dans Réglages." : "Échec, vérifiez la connexion."); }
+      busy.delete(id); render();
+    });
+    $("#app").querySelectorAll("th.col").forEach(th => th.onclick = async () => {
+      const d = cols[+th.dataset.j], tous = el.every(e => D.has(d.corrige.id + "_" + e.uid));
+      const quoi = d.chapitre ? (d.test ? "le test d'entrée" : "le dossier « " + g.ch.titre + " »") : "« " + d.titre + " »";
+      if (!confirm((tous ? (d.chapitre ? "Refermer " : "Reverrouiller ") : (d.chapitre ? "Ouvrir " : "Débloquer ")) + quoi + " pour toute la classe ?")) return;
+      try { const k = tous ? null : await key(d), batch = writeBatch(db);
+        el.forEach(e => { if (tous) batch.delete(ref(d, e.uid)); else batch.set(ref(d, e.uid), { uid:e.uid, doc:d.corrige.id, classe:c.id, cle:k, at:serverTimestamp() }); });
+        await batch.commit(); toast(d.chapitre ? (tous ? "Refermé pour toute la classe." : "Ouvert à toute la classe.") : tous ? "Corrigé reverrouillé pour toute la classe." : "Corrigé débloqué pour toute la classe."); }
+      catch(e){ toast(e.message === "cles" ? "Clés absentes : importez le fichier dans Réglages." : "Échec, vérifiez la connexion."); }
+    });
+  };
+  /* Rythme du dossier et note d'investissement (25/11/2026) : séances « J'ai cours », jauge par élève, note /20 */
+  const RY = rythmePanel(c, g, el, () => P, () => render());
+  render();
+  const a = onSnapshot(collection(db, "deblocages"), snap => {
+    D = new Set(); counts = {};
+    snap.forEach(x => { const v = x.data(); if (mesUid.has(v.uid)) { D.add(v.doc + "_" + v.uid); counts[v.doc] = (counts[v.doc] || 0) + 1; } }); render();
+  }, e => toast("Lecture impossible : " + e.code));
+  const b = onSnapshot(collection(db, "pointsdecours"), snap => {
+    P = {}; aPouce = aPouceBase;
+    snap.forEach(x => { const v = x.data(); if (mesUid.has(v.uid)) { P[v.uid + "__" + v.pdc] = v; if (v.type === "pouce" && docs.some(d => "pouce:" + d.corrige.id === v.pdc)) aPouce = true; } }); render();
+  }, () => {});
+  unsub = () => { a(); b(); RY.stop(); };
+}
+
+/* Choix du niveau du mini-oral (25/11/2026) : Clair / Partiel / À reprendre ; « Plus tard » débloque sans noter */
+function choisirOral(nom, act, fini, avecDeblocage){
+  const ov = document.createElement("div"); ov.className = "or-ov";
+  ov.innerHTML = `<div class="or-box"><b>🎤 Mini-oral – ${esc(nom || "")}</b><p>${act ? esc(act) + " : " : ""}il t'explique en une minute ce qu'il a fait. Son niveau :</p>
+    <div class="or-btns">${Object.entries(ORAL_NIVEAUX).map(([k, x]) => `<button class="btn or-${k}" data-n="${k}">${esc(x.lib)}</button>`).join("")}</div>
+    <p class="note">Clair : démarche expliquée avec le bon vocabulaire et une conclusion sur la situation. Partiel : le calcul sans le lien avec le problème, ou un vocabulaire hésitant. À reprendre : il ne sait pas expliquer ce qu'il a écrit.</p>
+    <div class="or-btns">${avecDeblocage ? `<button class="btn ghost" data-n="">Plus tard (débloquer sans noter)</button>` : ""}<button class="btn ghost" data-n="x">Annuler</button></div></div>`;
+  document.body.appendChild(ov);
+  ov.querySelectorAll("button").forEach(b => b.onclick = () => { ov.remove(); fini(b.dataset.n === "x" ? null : b.dataset.n); });
+}
+(() => { const st = document.createElement("style");
+  st.textContent = ".or-ov{position:fixed;inset:0;background:rgba(15,25,40,.45);display:flex;align-items:center;justify-content:center;z-index:99;padding:16px}"
+  + ".or-box{background:var(--surface,#fff);border-radius:10px;padding:16px;max-width:460px;width:100%}.or-box p{margin:8px 0}"
+  + ".or-btns{display:flex;flex-wrap:wrap;gap:8px;margin:8px 0}.btn.or-clair,.or-clair{background:#E2EFDA;color:#3F7A3A}.btn.or-partiel,.or-partiel{background:#FBE5D6;color:#C55A11}"
+  + ".btn.or-reprendre,.or-reprendre{background:#FBE5E1;color:#C0392B}.ry-or{white-space:nowrap;font-size:.82rem}.ry-dv{font-size:.82rem;min-width:130px;line-height:1.5}.ry-dv .ry-pill{font-size:.75rem}";
+  document.head.appendChild(st); })();
+/* Absents à une séance (27/11/2026) : « absent ? » pré-coché pour les élèves sans aucune trace de travail sur le site
+   pendant la séance (corrigé débloqué, coup de pouce, point de cours, exemple, animation, test…). Le professeur confirme. */
+/* 27/11/2026 : durée réelle d'un créneau Pronote de x h (1 h → 50 min, 2 h → 1 h 50) et grille de 15 min à 2 h */
+const reel = x => (x * 60 - 10) / 60;
+/* 27/11/2026 : ce que l'élève a indiqué en fin de cours (« Où t'es-tu arrêté ? ») */
+const arretLib = s => { const a = s && s.arret; if (!a) return "";
+  return a.attente ? "a fini, attend la vérification" : a.q ? (a.q === "fini" ? a.num + " finie" : a.num + " · reprend à " + a.q) : a.num + " · " + ({ pas: "pas commencé", commence: "commencé", fini: "fini" }[a.etat] || ""); };
+const arretTxt = s => { if (!s || !s.arret) return `<br><small class="tsc">📍 pas encore de réponse</small>`;
+  const quand = s.arretAt ? new Date(s.arretAt).toLocaleString("fr-FR", { weekday: "short", hour: "2-digit", minute: "2-digit" }) : "";
+  return `<br><small class="tsc" title="Réponse à « Où t'es-tu arrêté ? »${quand ? " (" + quand + ")" : ""}">📍 ${esc(arretLib(s))}</small>`; };
+const GRILLE_H = [15, 30, 45, 60, 75, 90, 105, 120].map(m => m / 60);
+const grilleHtml = (ouverte, b) => `<details class="ry-gr"${ouverte ? " open" : ""}><summary>${ouverte ? "Premier cours du dossier : temps réellement passé dessus" : "Autre durée (cours partiel)"}</summary><div class="btns">${GRILLE_H.map(b).join("")}</div></details>`;
+function choisirDuree(titre, pleins, fini){
+  const ov = document.createElement("div"); ov.className = "or-ov";
+  ov.innerHTML = `<div class="or-box"><b>${esc(titre)}</b><p class="note">Temps réellement passé sur le dossier :</p>
+    <div class="btns">${pleins.map((p, i) => `<button class="btn ok" data-p="${i}">${esc(p.lib)}</button>`).join("")}</div>
+    <div class="btns">${GRILLE_H.map((h, i) => `<button class="mini" data-g="${i}">${heures(h)}</button>`).join("")}</div>
+    <div class="btns"><button class="btn" data-x="1">Annuler</button></div></div>`;
+  const fin = h => { ov.remove(); fini(h); };
+  ov.querySelectorAll("[data-p]").forEach(b => b.onclick = () => fin(pleins[+b.dataset.p].h));
+  ov.querySelectorAll("[data-g]").forEach(b => b.onclick = () => fin(GRILLE_H[+b.dataset.g]));
+  ov.querySelector("[data-x]").onclick = () => fin(null);
+  ov.onclick = e => { if (e.target === ov) fin(null); };
+  document.body.appendChild(ov);
+}
+function choisirAbsents(lignes, quand, fini){
+  const ov = document.createElement("div"); ov.className = "or-ov";
+  const tri = lignes.slice().sort((a, b) => (b.suspect - a.suspect) || a.e.nom.localeCompare(b.e.nom));
+  const nS = lignes.filter(x => x.suspect).length;
+  ov.innerHTML = `<div class="or-box ab-box"><b>Absents – séance du ${esc(quand)}</b>
+    <p class="note">${nS ? "Pré-cochés : aucune trace de travail sur le site pendant la séance." : "Tout le monde a laissé une trace de travail sur le site pendant la séance. Coche un élève s'il était absent."} <b>Laisse cette fenêtre ouverte une minute</b> : chaque élève qui répond en classe à « Où t'es-tu arrêté ? » se décoche tout seul. Décoche toi-même ceux qui étaient là sans répondre.</p>
+    <div class="ab-list">${tri.map(x => `<label class="ab-l${x.suspect ? " ab-s" : ""}"><input type="checkbox" data-i="${lignes.indexOf(x)}"${x.coche ? " checked" : ""}> ${esc(x.e.nom)} <small class="tsc ab-t" data-t="${lignes.indexOf(x)}">${x.suspect ? "aucune trace" : ""}</small></label>`).join("")}</div>
+    <p class="note">Un absent : la séance ne compte pas dans sa régularité, sa jauge continue, et le site lui donne un rattrapage d'environ 15 min (non noté).</p>
+    <div class="or-btns"><button class="btn ok" data-v="1">Valider</button><button class="btn ghost" data-v="0">Plus tard</button></div></div>`;
+  document.body.appendChild(ov);
+  /* Mise à jour en direct (27/11/2026) : un élève qui répond en classe se décoche tout seul, sauf si le professeur a déjà touché sa case */
+  const touche = new Set();
+  ov.querySelectorAll("input[data-i]").forEach(x => x.onchange = () => touche.add(x.dataset.i));
+  let ouvert = true;
+  const maj = repondu => { if (!ouvert) return;
+    lignes.forEach((x, i) => { if (!repondu(x.e.uid)) return;
+      const cb = ov.querySelector(`input[data-i="${i}"]`), tg = ov.querySelector(`.ab-t[data-t="${i}"]`);
+      if (tg) { tg.textContent = "✓ a répondu"; tg.style.color = "#3F7A3A"; }
+      if (cb && cb.checked && !touche.has(String(i))) { cb.checked = false; cb.closest("label").classList.remove("ab-s"); } }); };
+  ov.querySelectorAll("button").forEach(b => b.onclick = () => {
+    const abs = b.dataset.v === "1" ? [...ov.querySelectorAll("input[data-i]")].filter(x => x.checked).map(x => lignes[+x.dataset.i].e.uid) : null;
+    ouvert = false; ov.remove(); fini(abs); });
+  return { maj, ouvert: () => ouvert };
+}
+(() => { const st = document.createElement("style");
+  st.textContent = ".ab-box{max-height:90dvh;overflow:auto}.ab-list{display:flex;flex-direction:column;gap:2px;margin:8px 0}.ab-l{display:flex;gap:8px;align-items:center;padding:6px 8px;border-radius:8px;cursor:pointer}"
+  + ".ab-l.ab-s{background:#FBE5D6}.ab-l input{width:18px;height:18px}.ry-abs{font-size:.75rem;color:#5A6577;background:#EEF1F5}";
+  document.head.appendChild(st); })();
+function rythmePanel(c, g, el, getP, rerender){
+  const ch = g.ch, R = ch.rythme, BAREME_C = baremeDe(ch);
+  if (!R) return { html: () => "", bind: () => {}, stop: () => {} };
+  /* 25/11/2026 (ET « Les chaînes de mesure ») : rythme réservé à certaines classes (R.groupes) ; ailleurs, simple rappel */
+  if (R.groupes && !R.groupes.includes(c.id)) {
+    const noms = R.groupes.map(id => (CLASSES.find(k => k.id === id) || {}).nom || id).join(", ");
+    const doubles = el.filter(e => (R.aussi || []).includes(e.login)).map(e => esc(e.nom));
+    return { html: () => `<p class="sec">Rythme du dossier et note d'investissement</p><div class="card ry"><p class="note">Pas de rythme ni de note d'investissement dans ce dossier pour cette classe : ils sont suivis seulement avec la classe <b>${esc(noms)}</b>.${doubles.length ? ` ${doubles.join(" et ")} ${doubles.length > 1 ? "ont" : "a"} le cours avec la classe ${esc(noms)} : ${doubles.length > 1 ? "leur rythme et leur note sont suivis" : "son rythme et sa note sont suivis"} là-bas (pas ici).` : ""}</p></div>`, bind: () => {}, stop: () => {} };
+  }
+  const chapId = ch.verrou ? ch.verrou.id : ch.titre, docId = rythmeDoc(chapId);
+  /* 25/11/2026 (ET « Sources… ») : un élève inscrit dans deux classes (2ET/2ETA) suit les séances de la classe où il a cours (R.classeCours) */
+  const kc = R.classeCours && R.classeCours !== c.id ? CLASSES.find(k => k.id === R.classeCours) : null;
+  const ailleurs = kc ? el.filter(e => (kc.eleves || []).some(x => x.login === e.login)) : [];
+  el = el.filter(e => !ailleurs.includes(e));
+  const aTP = R.items.some(x => x.tp), aEss = R.items.some(x => x.horsEss);   // chemin essentiel (25/11/2026)
+  const aOral = oralActs(ch).length > 0 && !(R.groupes && !R.groupes.includes(c.id));   // mini-oral et tutorat (25/11/2026)
+  let AT = {}, DOCS = {}, busy = false, charge = false;
+  const ref = uid => doc(db, "deblocages", rythmeDocId(chapId, uid));
+  const stop = onSnapshot(collection(db, "deblocages"), snap => {
+    AT = {}; DOCS = {}; charge = true;
+    snap.forEach(x => { const v = x.data(); if (!el.some(e => e.uid === v.uid)) return;
+      if (v.doc === docId) { DOCS[v.uid] = v; noterRyd(v); return; }
+      (AT[v.uid] = AT[v.uid] || {})[v.doc] = v.at && v.at.toMillis ? v.at.toMillis() : Date.now(); });
+    rerender();
+  }, e => toast("Lecture du rythme impossible : " + e.code));
+  const mpDe = uid => { const P = getP(), o = {}; for (const k in P) if (k.startsWith(uid + "__")) o[P[k].pdc] = P[k]; return o; };
+  const etatDe = e => etatRythme(ch, { corrAt: AT[e.uid] || {}, mp: mpDe(e.uid), r: DOCS[e.uid] || {}, apprenti: estApprenti(ch, c.id, e.login, DOCS[e.uid]) });
+  /* Travail à la maison (27/11/2026) : dernier devoir, statut des précédents (clic : fait → en partie → pas fait → automatique), alternant hors note */
+  const aDev = !!R.devoirs;
+  const jourC = t => new Date(t).toLocaleDateString("fr-FR", { day: "numeric", month: "numeric" });
+  const maisonCellule = (e, s, fige) => {
+    const lst = s.maison || [], lr = lst.filter(x => !x.sansReponse), der = lr[lr.length - 1], v = DOCS[e.uid] || {}, kser = commun().seances.filter(x => !x.tp);
+    const derS = kser.length ? kser[kser.length - 1].t : 0;
+    let h = "";
+    if (der && der.t >= derS) h += `<button class="linkbtn" data-dvedit="${esc(e.uid)}" data-t="${der.t}" title="${esc((der.taches || []).map(texteTache).join(" · "))}">📝 ≈ ${der.min} min${der.taches && der.taches.some(x => x.prof) ? " (toi)" : ""}</button>`;
+    else if (derS) h += `<span class="tsc" title="L'élève n'a pas encore dit où il s'est arrêté">📝 en attente</span> <button class="linkbtn" data-dvedit="${esc(e.uid)}" data-t="${derS}">✎</button>`;
+    const vus = lst.filter(x => x.evaluable && x.suiv).slice(-3);
+    if (vus.length) h += "<br>" + vus.map(x => { const m = MAISON[x.statut] || MAISON.verifier;
+      return fige ? `<span class="ry-pill" style="color:${m.couleur};background:${m.fond}">${jourC(x.t)} ${esc(m.lib)}</span>`
+        : `<button class="ry-pill dv-cyc" data-dvst="${esc(e.uid)}" data-t="${x.t}" style="color:${m.couleur};background:${m.fond};border:0;cursor:pointer" title="${esc((x.taches || []).map(texteTache).join(" · "))} — clic : fait / en partie / pas fait / automatique${v.maison && v.maison[x.t] ? " (choisi par toi)" : " (automatique)"}">${jourC(x.t)} ${esc(m.lib)}</button>`; }).join(" ");
+    h += `<br><button class="linkbtn" data-dvapp="${esc(e.uid)}" title="Alternant : même devoir, mais hors note (régularité sur 5)">${s.apprenti ? "alternant · hors note" : "+ alternant ?"}</button>`;
+    return h;
+  };
+  const commun = () => { const v = Object.values(DOCS)[0] || {}; return { seances: v.seances || [], evalDate: v.evalDate || "" }; };
+  const figee = () => { const f = Object.values(DOCS).map(v => v.fige).find(Boolean); return f || null; };
+  const ecrireTous = async (data, msg, parEleve) => {
+    if (busy) return; busy = true;
+    try { const batch = writeBatch(db);
+      el.forEach(e => batch.set(ref(e.uid), { uid: e.uid, doc: docId, classe: c.id, ...data, ...(parEleve ? parEleve(e) : {}), maj: serverTimestamp() }, { merge: true }));
+      await batch.commit(); if (msg) toast(msg); busy = false; return true; }
+    catch(x){ toast("Échec (" + (x.code || x.message) + ") : vérifiez la connexion ou les règles Firestore."); }
+    busy = false; return false;
+  };
+  /* Absences (27/11/2026) : traces de travail de l'élève (dates), pour proposer « absent ? » après « J'ai cours » */
+  const ms = x => x == null ? null : typeof x === "number" ? x : x.toMillis ? x.toMillis() : null;
+  const traces = uid => { const out = Object.values(AT[uid] || {});
+    Object.values(mpDe(uid)).forEach(v => { out.push(ms(v.date)); if (v.vus) Object.values(v.vus).forEach(y => out.push(ms(y))); });
+    return out.filter(Boolean); };
+  const absentsDe = t => el.filter(e => absentA(DOCS[e.uid], t));
+  let absLive = null;   // fenêtre « Absents » ouverte : rafraîchie à chaque nouvelle donnée
+  const quandS = t => new Date(t).toLocaleString("fr-FR", { weekday: "long", day: "numeric", month: "long", hour: "2-digit", minute: "2-digit" });
+  const noterAbsences = (t, h, premier) => {
+    const lignes = el.map(e => { const suspect = !traceDansSeance(t, h, traces(e.uid));
+      return { e, suspect, coche: premier ? suspect : absentA(DOCS[e.uid], t) }; });
+    /* Réponse à « Où t'es-tu arrêté ? » donnée dans les 30 min qui suivent la coche (en classe) : l'élève était là */
+    const repondu = uid => { const v = mpDe(uid)[devoirId(chapId)], x = v && v.liste && v.liste[t];
+      return !!x && (!x.at || x.at <= t + 30 * 60e3); };
+    const fen = choisirAbsents(lignes, quandS(t), async abs => {
+      absLive = null;
+      if (!abs) { if (premier) toast("Absents à noter plus tard : lien sous les boutons de séance."); return; }
+      try { const batch = writeBatch(db);
+        el.forEach(e => { const a = abs.includes(e.uid); if (a || absentA(DOCS[e.uid], t))
+          batch.set(ref(e.uid), { uid: e.uid, doc: docId, classe: c.id, absences: { [t]: a }, maj: serverTimestamp() }, { merge: true }); });
+        await batch.commit(); toast(abs.length ? abs.length + " absent" + (abs.length > 1 ? "s notés." : " noté.") : "Tout le monde présent."); }
+      catch(x){ toast("Échec (" + (x.code || x.message) + ")."); }
+    });
+    absLive = () => fen.maj(repondu); absLive();
+  };
+  /* Séance de cours cochée : enregistrement puis choix des absents (pas pour les TP, hors jauge) */
+  const cocher = async (h, tp) => {
+    const t = Date.now(), k = commun();
+    const ok = await ecrireTous({ seances: k.seances.concat([{ t, h, ...(tp ? { tp: true } : {}) }]) }, (tp ? "Séance de TP" : "Séance de " + h + " h") + " enregistrée.");
+    if (ok && !tp) noterAbsences(t, h, true);
+  };
+  /* 27/11/2026 : durées de cours. Créneau complet Pronote de x h = x h − 10 min réelles (1 h → 50 min, 2 h → 1 h 50) ;
+     grille de 15 min à 2 h (pas de 15 min) pour un cours partiel, surtout le premier cours du dossier. */
+  const modifierDerniere = () => { const k = commun(), i = k.seances.map(x => !x.tp).lastIndexOf(true); if (i < 0) return;
+    const der = k.seances[i];
+    choisirDuree("Corriger le cours du " + jour(der.t) + " (compté " + heures(+der.h) + ")", sc_().map(x => ({ lib: "Créneau complet : " + x + " h", h: reel(x) })), h => {
+      if (h != null && Math.abs(h - der.h) > 1e-6) ecrireTous({ seances: k.seances.map((x, j) => j === i ? { ...x, h } : x) }, "Cours corrigé : " + heures(h) + "."); }); };
+  const sc_ = () => Array.isArray(R.seances) ? R.seances : ((R.seances || {})[c.id] || [1, 2]);
+  const absHtml = () => { const k = commun(), der = k.seances.filter(x => !x.tp).slice(-1)[0]; if (!der) return "";
+    const a = absentsDe(der.t);
+    return `<p class="note">Absents à la dernière séance de cours : ${a.length ? a.map(e => `<span class="ry-pill ry-abs">${esc(e.nom)}</span>`).join(" ") : "<b>aucun</b>"} · <button class="linkbtn" data-abs="${der.t}" data-absh="${der.h}">${a.length ? "modifier" : "noter des absents"}</button></p>`; };
+  const bindAbs = () => document.querySelectorAll("[data-abs]").forEach(b => b.onclick = () => noterAbsences(+b.dataset.abs, +b.dataset.absh, false));
+  const f1 = x => (Math.round(x * 10) / 10).toLocaleString("fr-FR");
+  const tpH = Math.max(2, ...R.items.filter(x => x.tp).map(x => x.duree));
+  const jour = t => new Date(t).toLocaleString("fr-FR", { weekday: "short", day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" });
+  /* Valeurs affichées : figées si le professeur a figé les notes, sinon calculées en direct */
+  const valeurs = e => { const v = DOCS[e.uid] || {}, s = etatDe(e);
+    return v.fige ? { s, pts: v.fige.pts, note: v.fige.note, fige: true } : { s, pts: s.pts, note: s.note, fige: false }; };
+  /* Exemples du cours : une pastille par exemple, verte quand l'élève a ouvert sa correction (date au survol) */
+  const nEx = R.items.filter(x => x.exemple).map(x => x.exemple);
+  const exDe = e => { const v = mpDe(e.uid)["exemples:" + chapId], vus = (v && v.vus) || {};
+    const pd = R.items.filter(x => x.pdc).map((x, i) => { const v = mpDe(e.uid)[x.pdc], ok = v && v.termine;
+      return ok ? `<i class="on" title="${esc(x.titre)} : terminé${v.date ? " le " + esc(jour(v.date.toMillis ? v.date.toMillis() : v.date)) : ""}">P${i + 1}</i>` : `<i title="${esc(x.titre)} : pas encore terminé">P${i + 1}</i>`; });
+    return `<span class="ry-ex">${nEx.map(n => vus[n] ? `<i class="on" title="Exemple ${n} : correction ouverte le ${esc(jour(vus[n]))}">${n}</i>` : `<i title="Exemple ${n} : pas encore ouvert">${n}</i>`).join("")}${pd.join("")}</span>`; };
+  const html = () => {
+    if (absLive) setTimeout(() => absLive && absLive(), 0);
+    const actif = Object.keys(DOCS).length > 0, k = commun(), fg = figee();
+    /* 25/11/2026 : garde-fou — tant que le dossier est verrouillé pour toute la classe, pas de démarrage ni de séance cochée */
+    const dosOuvert = !ch.verrou || el.some(e => (AT[e.uid] || {})[ch.verrou.id]);
+    const bloque = dosOuvert ? "" : ' disabled title="Ouvre d\'abord le dossier"';
+    const msgBloque = dosOuvert ? "" : `<p class="note" style="color:#C55A11"><b>🔒 Ouvre d'abord le dossier</b> (onglet Corrigés, colonne « Accès au chapitre ») : tant qu'il est verrouillé, les séances ne sont pas comptées.</p>`;
+    const contenu = R.items.reduce((s, x) => s + (x.tp ? 0 : x.duree), 0), marge = R.marge ?? 1;
+    let h = `<p class="sec">Rythme du dossier et note d'investissement</p><div class="card ry">`;
+    if (!actif) return h + `<p class="note">Travail en autonomie prévu : ${heures(contenu)} + ${heures(marge)} de marge = <b>${heures(contenu + marge)}</b>${aTP ? " (les TP, faits en classe tous ensemble, sont hors jauge)" : ""}. Le suivi n'est pas encore démarré : les élèves ne voient pas encore la jauge.</p>
+      ${msgBloque}<button class="btn" id="ryStart"${bloque}>Démarrer le suivi du rythme pour la classe</button></div>`;
+    const auto = k.seances.filter(x => !x.tp), tps = k.seances.filter(x => x.tp);
+    const ecoule = auto.reduce((s, x) => s + (+x.h || 0), 0), der = k.seances[k.seances.length - 1];
+    const sc = sc_();
+    h += `<p class="note">Travail en autonomie prévu : ${heures(contenu)} + ${heures(marge)} de marge = <b>${heures(contenu + marge)}</b> · Cours écoulés : <b>${heures(ecoule)}</b> (${auto.length} séance${auto.length > 1 ? "s" : ""})${tps.length ? ` · TP faits : ${tps.length}` : ""}</p>
+      <div class="btns">${sc.map(x => `<button class="btn ok" data-h="${reel(x)}"${bloque}>Créneau complet : ${x} h</button>`).join("")}${aTP ? `<button class="btn ok" data-h="${tpH}" data-tp="1"${bloque}>J'ai TP : ${tpH} h</button>` : ""}</div>${grilleHtml(!auto.length, x => `<button class="mini" data-h="${x}"${bloque}>${heures(x)}</button>`)}${msgBloque}
+      <p class="note">Coche la séance <b>en fin de cours</b>. « Créneau complet » compte le temps réel (1 h → 50 min, 2 h → 1 h 50).${aDev ? " Chaque élève voit alors la fenêtre « Où t'es-tu arrêté ? » et reçoit son travail à la maison (environ 15 min), visible dans la colonne « Maison »." : ""}${aTP ? " Une séance de TP ne fait pas avancer la jauge." : ""}${ailleurs.length ? ` ${ailleurs.map(e => esc(e.nom)).join(", ")} : suivi${ailleurs.length > 1 ? "s" : ""} avec la classe ${esc(kc.nom)} (séances cochées là-bas).` : ""} ${der ? `Dernière : ${jour(der.t)} (${der.tp ? "TP, " : ""}${heures(+der.h)}) · ${auto.length ? `<button class="linkbtn" id="ryDuree">corriger la durée du dernier cours</button> · ` : ""}<button class="linkbtn" id="ryUndo">annuler la dernière séance</button>` : ""}</p>${absHtml()}
+      <label class="note ry-date">Date de l'évaluation (la note est arrêtée ce jour-là) : <input type="date" id="ryEval" value="${esc(k.evalDate)}"></label></div>`;
+    const lignes = el.map(e => ({ e, ...valeurs(e), v: DOCS[e.uid] || {} }));
+    /* 25/11/2026 : alerte aux deux tiers du dossier (chemin essentiel + 20 min de reprise avec le professeur) */
+    if (aEss && !fg && ecoule >= (2 / 3) * (contenu + marge) - 1e-6) {
+      const enRetard = lignes.filter(x => x.s.statut === "orange" || x.s.statut === "rouge" || x.s.ess);
+      h += `<div class="card ry-alerte"><b>⚠ Deux tiers du dossier écoulés</b>${enRetard.length
+        ? `<p>En retard : ${enRetard.map(x => `${esc(x.e.nom)} <span class="ry-pill" style="color:${STATUTS[x.s.statut].couleur};background:${STATUTS[x.s.statut].fond}">${x.s.ess ? "essentiel · " : ""}${STATUTS[x.s.statut].lib.toLowerCase()}</span>`).join(" · ")}.</p>
+        <p>1. Ouvre-leur le <b>chemin essentiel</b> (bouton sous leur rythme dans le tableau).<br>2. Pendant le <b>parcours avant l'évaluation</b>, prends-les <b>20 min</b> au tableau${(R.notions || []).length ? " sur : " + R.notions.map(n => "<b>" + esc(n) + "</b>").join(" ; ") : " sur les 2 ou 3 notions clés du dossier"}. Les autres font leur parcours en autonomie.</p>`
+        : `<p>Personne n'est en retard pour l'instant.</p>`}</div>`;
+    }
+    h += `${fg ? `<p class="note ry-fige">🔒 Notes figées le ${esc(jour(fg.date))} : elles ne bougent plus. <button class="linkbtn" id="ryDefige">Défiger</button></p>` : ""}
+      <div class="card grille ryg"><table><tr><th class="nom">Élève</th><th>Rythme</th><th>Corrigés<small class="tsc">/${BAREME_C.corriges}</small></th><th>Cours<small class="tsc">/${BAREME_C.cours}</small></th><th>Anim.<small class="tsc">/${BAREME_C.anim}</small></th><th>Régul.<small class="tsc">/${BAREME_C.regularite}</small></th>${aDev ? `<th title="Travail à la maison : devoirs vérifiés à la séance suivante (alternants : hors note, régularité sur 5)">Maison<small class="tsc">/${BAREME_C.maison}</small></th>` : ""}<th>Ajust.</th><th>Note<small class="tsc">/20</small></th>${aOral ? `<th title="Mini-oral (une fois par dossier) et tutorats : compétence Communiquer, hors note">Oral · tutorat</th>` : ""}</tr>`
+      + lignes.map(({ e, s, pts, note, fige, v }) => { const st = STATUTS[s.statut];
+        const pill = s.statut === "avance" ? "+" + heures(s.avance) : heures(s.fait) + " / " + heures(Math.min(s.ecoule, s.contenu));
+        const decl = (s.declare > 1e-6 ? `<br><small class="tsc" title="Indiqué par l'élève en fin de cours, pas encore vérifié">dont ${heures(s.declare)} déclarées</small>` : "") + arretTxt(s);
+        const ctl = (attr, val, lib) => fige ? "" : `<button ${attr}="${val}" data-uid="${esc(e.uid)}" aria-label="${lib}">${val > 0 ? "+" : "−"}</button>`;
+        const autre = (R.aussi || []).includes(e.login) ? CLASSES.filter(k => k.id !== c.id && (k.eleves || []).some(x => x.login === e.login)).map(k => k.nom).join(", ") : "";
+        return `<tr><td class="nom">${esc(e.nom)}${autre ? `<br><small class="tsc" title="Cours avec cette classe, TP avec ${esc(autre)}">cours ici · TP avec ${esc(autre.replace(/^BTS ET – /, ""))}</small>` : ""}</td>
+        <td><span class="ry-pill" style="color:${st.couleur};background:${st.fond}" title="${st.lib} : ${heures(s.fait)} faites pour ${heures(s.ecoule)} de cours">${pill}</span>${decl}${s.frein ? ' <span title="Frein : plus d\'1 h d\'avance, la suite attend la prochaine séance">🔒</span>' : ""}${aEss && (s.ess || s.statut === "orange" || s.statut === "rouge") && !fige ? `<br><button class="linkbtn ry-ess" data-ess="${esc(e.uid)}" title="${s.ess ? "Revenir au dossier complet" : "Ouvrir le chemin essentiel : les pièces facultatives sortent de sa jauge"}">${s.ess ? "✓ chemin essentiel" : "→ chemin essentiel"}</button>` : s.ess ? '<br><small class="tsc">chemin essentiel</small>' : ""}</td>
+        <td>${f1(pts.corriges)}</td><td>${exDe(e)}<br>${f1(pts.cours)}</td><td>${f1(pts.anim)}</td><td>${f1(pts.regularite)}${s.apprenti && aDev ? '<small class="tsc">/' + s.bareme.regularite + '</small>' : ""}</td>${aDev ? `<td class="ry-dv">${s.apprenti ? "–" : f1(pts.maison || 0)}<br>${maisonCellule(e, s, fige)}</td>` : ""}
+        <td class="ry-ctl">${ctl("data-aj", -0.5, "Ajustement moins")}${(+v.ajust || 0) > 0 ? "+" : ""}${f1(+v.ajust || 0)}${ctl("data-aj", 0.5, "Ajustement plus")}</td>
+        <td><b>${f1(note)}</b></td>${aOral ? `<td class="ry-or">${oralCellule(e)}</td>` : ""}</tr>`; }).join("")
+      + `</table></div>
+      <div class="btns">${fg ? "" : `<button class="btn" id="ryFige">Figer les notes et enregistrer le PDF</button>`}<button class="btn ghost" id="ryPdf">${fg ? "Enregistrer le PDF des notes figées" : "Aperçu PDF (sans figer)"}</button></div>
+      <button class="btn ghost" id="ryCopy">Copier les notes pour Pronote</button>
+      <p class="note">Rythme (travail en autonomie, hors TP) : <span class="ry-pill" style="color:${STATUTS.avance.couleur};background:${STATUTS.avance.fond}">+1 h</span> en avance · <span class="ry-pill" style="color:${STATUTS.vert.couleur};background:${STATUTS.vert.fond}">à jour</span> · <span class="ry-pill" style="color:${STATUTS.orange.couleur};background:${STATUTS.orange.fond}">jusqu'à 1 h de retard</span> · <span class="ry-pill" style="color:${STATUTS.rouge.couleur};background:${STATUTS.rouge.fond}">plus d'1 h</span> · 🔒 frein : plus d'1 h d'avance, la suite attend la prochaine séance.<br>
+      Corrigés : activités, TP et exercices dont tu as débloqué le corrigé avant la fin du jour de l'évaluation. Cours : corrections des exemples ouvertes par l'élève lui-même, sans demande${R.items.some(x => x.pdc) ? ", et points de cours en ligne terminés (pastilles P1, P2…)" : ""} ; pastille verte = fait, date au survol ou en appui long. Animation : part des questions traitées.
+      Régularité : à chaque séance cochée (hors TP), l'élève est-il à jour avant la séance suivante (à jour ou en avance 1, orange ½, rouge 0) ? ${aDev ? "Maison : 📝 = devoir donné à la dernière séance (survol : le détail, clic : le remplacer par le tien) ; pastilles = devoirs précédents, vérifiés automatiquement quand le site suit la pièce entière, sinon « À vérifier » : clique pour choisir fait / en partie / pas fait (fait 1, en partie ½, pas fait 0). Alternants : même devoir, hors note. " : ""}Ajust. : ta correction manuelle de la note. La note ne porte que sur le travail : les coups de pouce et le comportement ne comptent jamais.${aEss ? "<br>Chemin essentiel : pour un élève en retard, les pièces facultatives (" + esc(R.items.filter(x => x.horsEss).map(x => x.titre).join(", ")) + ") sortent de sa jauge et de sa régularité à partir du jour où tu l'ouvres. Sa note d'investissement compte toujours tout le dossier." : ""}
+      « Figer » enregistre les notes du jour : elles ne changent plus, même si un élève continue l'animation.</p>`;
+    return h;
+  };
+  const imprimer = () => {
+    const k = commun(), fg = figee(), w = window.open("", "_blank");
+    if (!w) return toast("Autorise l'ouverture des fenêtres pour enregistrer le PDF.");
+    const L = ["corriges", "cours", "anim", "regularite"].concat(aDev ? ["maison"] : []), T = { corriges: "Corrigés", cours: "Cours", anim: "Animation", regularite: "Régularité", maison: "Maison" };
+    const rows = el.map(e => { const x = valeurs(e), v = DOCS[e.uid] || {};
+      return `<tr><td class="n">${esc(e.nom)}</td>${L.map(l => `<td>${x.pts[l] == null ? "–" : f1(x.pts[l])}</td>`).join("")}<td>${(+v.ajust || 0) > 0 ? "+" : ""}${f1(+v.ajust || 0)}</td><td class="b">${f1(x.note)}</td></tr>`; }).join("");
+    w.document.write(`<!doctype html><html lang="fr"><head><meta charset="utf-8"><title>Note d'investissement – ${esc(ch.titre)} – ${esc(c.nom)}</title>
+      <style>body{font:11pt Arial,Helvetica,sans-serif;color:#18212F;margin:1.27cm}h1{background:#1F3864;color:#fff;font-size:15pt;padding:8px 12px;margin:0 0 6px}
+      p{margin:4px 0;font-size:10pt;color:#5A6577}table{border-collapse:collapse;width:100%;margin-top:12px}th{background:#1F3864;color:#fff;padding:6px;font-size:10pt}
+      td{border:1px solid #D8E0EA;padding:6px;text-align:center}td.n{text-align:left}td.b{font-weight:bold}@page{margin:1.27cm}</style></head><body>
+      <h1>Note d'investissement – ${esc(ch.titre)}</h1>
+      <p><b>${esc(c.nom)}</b> · ${fg ? "notes figées le " + esc(jour(fg.date)) : "aperçu du " + esc(jour(Date.now())) + " (non figé)"}${k.evalDate ? " · évaluation le " + esc(new Date(k.evalDate + "T12:00:00").toLocaleDateString("fr-FR")) : ""}</p>
+      <table><tr><th>Élève</th>${L.map(l => `<th>${T[l]} /${BAREME_C[l]}</th>`).join("")}<th>Ajust.</th><th>Note /20</th></tr>${rows}</table>
+      <p style="margin-top:10px">Corrigés : corrigés débloqués (activités, TP, exercices) · Cours : corrections des exemples ouvertes${R.items.some(x => x.pdc) ? " et points de cours terminés" : ""} · Animation : questions traitées · Régularité : élève à jour à chaque séance (hors TP).${aDev ? " Maison : devoirs vérifiés à la séance suivante (alternants : hors note, régularité sur 5)." : ""} La note ne porte que sur le travail. Note arrondie au demi-point.</p>
+      <script>window.onload = () => setTimeout(() => window.print(), 300);<\/script></body></html>`);
+    w.document.close();
+  };
+  const bind = () => {
+    const st = $("#ryStart"); if (st) st.onclick = () => { if (confirm("Démarrer le suivi du rythme pour toute la classe ? Les élèves verront la jauge dans le dossier.")) ecrireTous({ seances: [], evalDate: "" }, "Suivi démarré."); };
+    document.querySelectorAll(".ry [data-h]").forEach(b => b.onclick = () => {
+      const h = +b.dataset.h, tp = !!b.dataset.tp, k = commun();
+      if (!confirm("Enregistrer une séance " + (tp ? "de TP " : "de cours ") + "de " + heures(h) + " pour la classe ?")) return;
+      cocher(h, tp);
+    });
+    bindAbs();
+    const rd = $("#ryDuree"); if (rd) rd.onclick = modifierDerniere;
+    const u = $("#ryUndo"); if (u) u.onclick = () => { const k = commun(); if (!k.seances.length || !confirm("Annuler la dernière séance cochée ?")) return; ecrireTous({ seances: k.seances.slice(0, -1) }, "Dernière séance annulée."); };
+    const d = $("#ryEval"); if (d) d.onchange = () => ecrireTous({ evalDate: d.value || "" }, d.value ? "Date de l'évaluation enregistrée." : "Date de l'évaluation effacée.");
+    document.querySelectorAll(".ryg [data-ess]").forEach(b => b.onclick = async () => {
+      const uid = b.dataset.ess, v = DOCS[uid] || {}, nom = (el.find(e => e.uid === uid) || {}).nom || "";
+      if (!confirm(v.essentiel ? "Remettre " + nom + " sur le dossier complet ?" : "Ouvrir le chemin essentiel à " + nom + " ? Les pièces facultatives sortent de sa jauge.")) return;
+      try { await setDoc(ref(uid), { uid, doc: docId, classe: c.id, essentiel: v.essentiel ? null : Date.now(), maj: serverTimestamp() }, { merge: true }); toast(v.essentiel ? "Dossier complet rétabli." : "Chemin essentiel ouvert."); }
+      catch(x){ toast("Échec (" + (x.code || x.message) + ")."); }
+    });
+    document.querySelectorAll(".ryg [data-aj]").forEach(b => b.onclick = async () => {
+      const uid = b.dataset.uid, v = DOCS[uid] || {};
+      const data = { ajust: Math.max(-10, Math.min(10, (+v.ajust || 0) + +b.dataset.aj)) };
+      try { await setDoc(ref(uid), { uid, doc: docId, classe: c.id, ...data, maj: serverTimestamp() }, { merge: true }); }
+      catch(x){ toast("Échec (" + (x.code || x.message) + ")."); }
+    });
+    /* Travail à la maison (27/11/2026) */
+    const ecrire1 = async (uid, data, msg) => { try { await setDoc(ref(uid), { uid, doc: docId, classe: c.id, ...data, maj: serverTimestamp() }, { merge: true }); if (msg) toast(msg); } catch(x){ toast("Échec (" + (x.code || x.message) + ")."); } };
+    const ORDRE = ["fait", "partiel", "non", null];
+    document.querySelectorAll(".ryg [data-dvst]").forEach(b => b.onclick = () => {
+      const uid = b.dataset.dvst, t = b.dataset.t, v = DOCS[uid] || {}, m = { ...(v.maison || {}) }, cur = m[t] || null;
+      const nx = ORDRE[(ORDRE.indexOf(cur) + 1) % ORDRE.length]; if (nx) m[t] = nx; else delete m[t];
+      ecrire1(uid, { maison: m }, nx ? "Devoir : " + MAISON[nx].lib.toLowerCase() + "." : "Devoir : statut automatique.");
+    });
+    document.querySelectorAll(".ryg [data-dvedit]").forEach(b => b.onclick = () => {
+      const uid = b.dataset.dvedit, t = b.dataset.t, v = DOCS[uid] || {}, nom = (el.find(e => e.uid === uid) || {}).nom || "";
+      const perso = (v.devoirProf || {})[t];
+      const txt = prompt("Travail à la maison de " + nom + " (remplace celui calculé par le site).\nLaisse vide pour revenir au devoir calculé.", perso ? perso.quoi : "");
+      if (txt === null) return;
+      const dp = { ...(v.devoirProf || {}) };
+      if (!txt.trim()) { delete dp[t]; return ecrire1(uid, { devoirProf: dp }, "Devoir calculé par le site rétabli."); }
+      const mn = parseInt(prompt("Durée prévue (en minutes) :", perso ? perso.min : 15), 10) || 15;
+      dp[t] = { quoi: txt.trim(), min: Math.max(5, Math.min(60, mn)) };
+      ecrire1(uid, { devoirProf: dp }, "Devoir de " + nom + " modifié.");
+    });
+    document.querySelectorAll(".ryg [data-dvapp]").forEach(b => b.onclick = () => {
+      const uid = b.dataset.dvapp, e = el.find(x => x.uid === uid) || {}, a = estApprenti(ch, c.id, e.login, DOCS[uid]);
+      if (!confirm(a ? "Compter le travail à la maison dans la note de " + e.nom + " (non alternant) ?" : e.nom + " est alternant : même devoir, mais hors note ?")) return;
+      ecrire1(uid, { apprenti: !a }, a ? "Travail à la maison compté." : "Alternant : travail à la maison hors note.");
+    });
+    const fgb = $("#ryFige"); if (fgb) fgb.onclick = async () => {
+      if (!confirm("Figer les notes d'aujourd'hui ? Elles ne changeront plus (tu pourras défiger si besoin).")) return;
+      const date = Date.now();
+      await ecrireTous({}, "Notes figées.", e => { const s = etatDe(e); return { fige: { date, note: s.note, pts: s.pts } }; });
+      imprimer();
+    };
+    const df = $("#ryDefige"); if (df) df.onclick = () => { if (confirm("Défiger les notes ? Elles seront recalculées en direct.")) ecrireTous({ fige: null }, "Notes défigées."); };
+    const pdf = $("#ryPdf"); if (pdf) pdf.onclick = imprimer;
+    const cp = $("#ryCopy"); if (cp) cp.onclick = async () => {
+      const txt = el.map(e => e.nom + "\t" + String(valeurs(e).note).replace(".", ",")).join("\n");
+      try { await navigator.clipboard.writeText(txt); toast("Notes copiées."); } catch(_) { prompt("Copie ces notes :", txt); }
+    };
+  };
+  /* Mini-oral et tutorat (25/11/2026) */
+  const cibleDe = uid => oralCible(ch, DOCS[uid] || {}, AT[uid] || {});
+  const oralCellule = e => { const v = DOCS[e.uid] || {}, ci = cibleDe(e.uid), nt = (v.tutorats || []).length;
+    const or = !ci ? "–" : ci.fait ? `<span class="ry-pill or-${esc(ci.niveau)}">🎤 ${esc(ORAL_NIVEAUX[ci.niveau].lib)}</span>${ci.act ? `<br><small class="tsc">${esc(ci.act)}</small>` : ""}`
+      : `<button class="linkbtn" data-oral="${esc(e.uid)}">🎤 ${ci.libre ? "à faire" : esc(ci.num)}${ci.report ? " (reporté)" : ""}</button>`;
+    return `${or}<br><button class="linkbtn" data-tut="${esc(e.uid)}" title="Ajouter un tutorat : il a expliqué une notion à un camarade">🤝 ${nt ? nt + " tutorat" + (nt > 1 ? "s" : "") : "+ tutorat"}</button>`; };
+  /* Répartition automatique des mini-oraux sur les activités (une fois, dès que le suivi est démarré) */
+  let repartiFait = false;
+  const repartir = async () => {
+    const acts = oralActs(ch); if (!acts.length || repartiFait || !Object.keys(DOCS).length) return;
+    const sans = el.filter(e => (DOCS[e.uid] || {}).oralIdx == null); if (!sans.length) { repartiFait = true; return; }
+    repartiFait = true;
+    const cpt = acts.map((_, i) => el.filter(e => (DOCS[e.uid] || {}).oralIdx === i).length);
+    try { const batch = writeBatch(db);
+      sans.forEach(e => { const i = cpt.indexOf(Math.min(...cpt)); cpt[i]++;
+        batch.set(ref(e.uid), { uid: e.uid, doc: docId, classe: c.id, oralIdx: i, maj: serverTimestamp() }, { merge: true }); });
+      await batch.commit(); } catch(x){ repartiFait = false; }
+  };
+  const noterOral = async (uid, niveau, act) => {
+    try { await setDoc(ref(uid), { uid, doc: docId, classe: c.id, oral: niveau ? { niveau, act: act || "", date: Date.now() } : null, maj: serverTimestamp() }, { merge: true }); toast(niveau ? "Mini-oral noté : " + ORAL_NIVEAUX[niveau].lib + "." : "Mini-oral effacé."); }
+    catch(x){ toast("Échec (" + (x.code || x.message) + ")."); }
+  };
+  const bindOral = () => {
+    repartir();
+    document.querySelectorAll(".ryg [data-oral]").forEach(b => b.onclick = () => { const uid = b.dataset.oral, ci = cibleDe(uid) || {};
+      choisirOral((el.find(e => e.uid === uid) || {}).nom, ci.num || "", n => n && noterOral(uid, n, ci.num || "")); });
+    document.querySelectorAll(".ryg [data-tut]").forEach(b => b.onclick = async () => { const uid = b.dataset.tut, v = DOCS[uid] || {}, nom = (el.find(e => e.uid === uid) || {}).nom || "";
+      const nt = (v.tutorats || []).length;
+      const ch2 = prompt(nom + " : " + nt + " tutorat" + (nt > 1 ? "s" : "") + " noté" + (nt > 1 ? "s" : "") + ".\nTape + pour en ajouter un, - pour retirer le dernier.", "+");
+      if (ch2 !== "+" && ch2 !== "-") return;
+      const t = ch2 === "+" ? (v.tutorats || []).concat([Date.now()]) : (v.tutorats || []).slice(0, -1);
+      try { await setDoc(ref(uid), { uid, doc: docId, classe: c.id, tutorats: t, maj: serverTimestamp() }, { merge: true }); toast(ch2 === "+" ? "Tutorat noté." : "Dernier tutorat retiré."); }
+      catch(x){ toast("Échec (" + (x.code || x.message) + ")."); } });
+  };
+  /* Accès pour l'onglet « Aujourd'hui » (25/11/2026) : mêmes données et mêmes écritures que ce tableau */
+  const api = { charge: () => charge, el: () => el, docs: () => DOCS, etatDe, commun, ecrireTous, ref, docId, tpH, aTP, aEss, ailleurs, kc, cocher, modifierDerniere, absHtml, bindAbs, live: () => absLive && absLive(), sc: sc_ };
+  return { html, bind: () => { bind(); if (aOral) bindOral(); }, stop, cibleDe, noterOral, aOral, api };
+}
+
+/* ================= Onglet « Aujourd'hui » (25/11/2026) : tableau de bord de la séance, par classe =================
+   Ne remplace aucun onglet. Pour le dossier en cours de la classe (nouvelle méthode, avec rythme) :
+   déblocages (test, dossier, parcours), séance, prochain corrigé de chacun, mini-oraux, élèves en alerte,
+   en avance / freinés (tutorat), signal pour la classe (coups de pouce niveau 3), fiches non faites, liens. */
+const chapsJour = c => { const k = CAT.classes.find(x => x.id === c.site); if (!k) return [];
+  return k.chapitres.filter(ch => ch.rythme && ch.verrou && (!ch.rythme.groupes || ch.rythme.groupes.includes(c.id))); };
+(() => { const st = document.createElement("style");
+  st.textContent = ".jr{display:flex;gap:8px;align-items:center;flex-wrap:wrap;padding:10px 14px;border-top:1px solid var(--grid)}.jr:first-child{border-top:0}"
+  + ".jr .n{flex:1;min-width:130px}.jr .n small{display:block;color:var(--muted);font-weight:400}.jr .mini{white-space:nowrap}"
+  + ".j-now{color:#C55A11;font-weight:700}.j-dos{display:flex;gap:8px;align-items:center;margin:12px 0 0;font-weight:700}"
+  + ".j-dos select{flex:1;font:inherit;font-weight:600;padding:9px 12px;border:1px solid var(--grid);border-radius:10px;background:var(--surface);color:var(--ink)}"
+  + ".j-deb{background:#FFF7E0;border-color:#E8C35A}.j-ok{color:var(--ok);font-weight:700}.j-n{font-weight:400;color:var(--muted)}"
+  + ".j-sea .btns{padding:0 12px}.j-sea .note{padding:0 12px}"
+  + ".j-dv{background:#FFF2CC;border-color:#E8C35A}.j-dv .jr{border-top-color:#F0DC9A}.j-dv .ry-pill{border:0;cursor:pointer;font:inherit;font-weight:700;font-size:.78rem}.j-dv .ry-pill[aria-pressed=true]{outline:2px solid currentColor}";
+  document.head.appendChild(st); })();
+const JOUR = {};   // dossier choisi à la main, par classe (gardé au retour)
+/* 01/12/2026 : pages du dossier papier par pièce (tournée de vérification caméra), fichier scan-pages.json */
+let SCANP = null;
+function paneJour(c){
+  const el = elevesDe(c), mesUid = new Set(el.map(e => e.uid)), an = anDeClasse(c), chs = chapsJour(c);
+  if (!el.length) { $("#pane").innerHTML = `<p class="empty">Créez d'abord les comptes des élèves (onglet « Élèves et comptes »).</p>`; return; }
+  if (!chs.length) { $("#pane").innerHTML = `<p class="empty">Pas encore de dossier de la nouvelle méthode pour cette classe.</p>`; return; }
+  $("#pane").innerHTML = `<p class="empty">Chargement…</p>`;
+  if (SCANP === null) { SCANP = {}; fetch(BASE + "scan-pages.json", { cache: "no-cache" }).then(r => r.ok ? r.json() : {}).then(j => { SCANP = j || {}; render(); }).catch(() => {}); }
+  let D = new Set(), PREM = {}, P = {}, TE = [], T = null, F = null, RY = null, chCur = null, g = null, pret = false;
+  const busy = new Set(), cles = {};
+  const key = async d => { if (!cles[d.corrige.id]) { if (!MAITRE) throw new Error("cles"); cles[d.corrige.id] = await unwrap(d); } return cles[d.corrige.id]; };
+  const refD = (d, uid) => doc(db, "deblocages", d.corrige.id + "_" + uid);
+  const erreur = e => toast(e && e.message === "cles" ? "Clés absentes : importez le fichier dans Réglages." : "Échec, vérifiez la connexion.");
+  const nomDe = uid => (el.find(e => e.uid === uid) || {}).nom || "";
+  const ouverts = () => chs.filter(ch => PREM[ch.verrou.id]).sort((a, b) => PREM[b.verrou.id] - PREM[a.verrou.id]);
+  const choisir = () => {
+    const o = ouverts(), pref = chs.find(ch => ch.titre === JOUR[c.id]);
+    if (pref) return pref;
+    return o[0] || chs.find(ch => !ch.annee || !an || ch.annee === an) || null;
+  };
+  const installer = ch => {
+    if (RY) RY.stop();
+    chCur = ch; g = corriges(c.site, c.id).find(x => x.ch.titre === ch.titre) || { ch, docs: [] };
+    RY = rythmePanel(c, g, el, () => P, () => render());
+  };
+  const debloquerUn = async (d, uid) => {
+    const id = d.corrige.id + "_" + uid; if (busy.has(id)) return;
+    /* Mini-oral prévu à cette activité : choisir le niveau avant de débloquer (comme dans le tableau du dossier) */
+    if (!d.chapitre && RY && RY.aOral) { const ci = RY.cibleDe(uid);
+      if (ci && !ci.fait && ci.corrige === d.corrige.id) { const n = await new Promise(ok => choisirOral(nomDe(uid), ci.num, ok, true));
+        if (n === null) return; if (n) await RY.noterOral(uid, n, ci.num); } }
+    busy.add(id); render();
+    try { await setDoc(refD(d, uid), { uid, doc: d.corrige.id, classe: c.id, cle: await key(d), at: serverTimestamp() }); toast("Débloqué pour " + nomDe(uid) + "."); }
+    catch(e){ erreur(e); }
+    busy.delete(id); render();
+  };
+  const debloquerClasse = async (d, quoi) => {
+    const manque = el.filter(e => !D.has(d.corrige.id + "_" + e.uid)); if (!manque.length) return;
+    if (!confirm("Ouvrir " + quoi + " pour toute la classe (" + plur(manque.length, "élève") + " de plus) ?")) return;
+    try { const k = await key(d), batch = writeBatch(db);
+      manque.forEach(e => batch.set(refD(d, e.uid), { uid: e.uid, doc: d.corrige.id, classe: c.id, cle: k, at: serverTimestamp() }));
+      await batch.commit(); toast("Ouvert à toute la classe."); }
+    catch(e){ erreur(e); }
+  };
+  const ecrireR = async (uid, data, msg) => { const A = RY.api;
+    try { await setDoc(A.ref(uid), { uid, doc: A.docId, classe: c.id, ...data, maj: serverTimestamp() }, { merge: true }); if (msg) toast(msg); }
+    catch(x){ toast("Échec (" + (x.code || x.message) + ")."); } };
+  const pill = s => { const st = STATUTS[s.statut];
+    return `<span class="ry-pill" style="color:${st.couleur};background:${st.fond}">${s.statut === "avance" ? "+" + heures(s.avance) : s.statut === "vert" ? "à jour" : "−" + heures(s.retard)}</span>`; };
+  const court = t => String(t || "").replace(/\s*[–-]\s*coups de pouce$/i, "");
+
+  const render = () => {
+    if (!pret) return;
+    const ch = choisir();
+    if (!ch) { $("#pane").innerHTML = `<p class="empty">Pas encore de dossier de la nouvelle méthode pour cette classe.</p>`; return; }
+    if (ch !== chCur) installer(ch);
+    const A = RY.api, R = ch.rythme, items = R.items, acts = [];
+    const btn = (lib, fn, cls = "mini", dis = false) => { acts.push(fn); return `<button class="${cls}" data-act="${acts.length - 1}"${dis ? " disabled" : ""}>${lib}</button>`; };
+    const nOpen = d => el.filter(e => D.has(d.corrige.id + "_" + e.uid)).length;
+    const lockT = g.docs.find(d => d.test), lockD = g.docs.find(d => d.chapitre && !d.test), parcD = g.docs.find(d => d.format === "parcours");
+    const docDe = id => g.docs.find(d => d.corrige && d.corrige.id === id);
+    const DOCS = A.docs(), elR = A.el(), lance = Object.keys(DOCS).length > 0, k = A.commun();
+    const dosOuvert = lockD ? nOpen(lockD) > 0 : true;
+    const S = lance ? elR.map(e => ({ e, s: A.etatDe(e), r: DOCS[e.uid] || {} })) : [];
+    let h = "", tourM = [];
+
+    /* Choix du dossier (si plusieurs dossiers de la nouvelle méthode sont ouverts) */
+    const opts = [...new Set(ouverts().concat([ch]))];
+    if (opts.length > 1) h += `<label class="j-dos">Dossier <select id="jdos">${opts.map((x, i) => `<option value="${i}"${x === ch ? " selected" : ""}>${esc(x.titre)}${PREM[x.verrou.id] ? "" : " (fermé)"}</option>`).join("")}</select></label>`;
+    else h += `<p class="sec" style="margin-top:14px">Dossier en cours</p><p class="note" style="margin-top:2px"><b style="color:var(--ink)">${esc(ch.titre)}</b></p>`;
+    h += "%%TOURNEE%%";
+
+    /* 0. Travail à la maison (30/11/2026) : en tête du tableau de bord, en jaune.
+       Devoirs à vérifier sur papier (morceaux d'activité) : ceux de la dernière séance (encore « en attente » tant que la séance
+       du jour n'est pas cochée) et ceux déjà « À vérifier ». Le choix fait / en partie / pas fait s'enregistre tout de suite
+       (même champ « maison » que la colonne Maison du tableau du rythme) et reste valable après la coche. */
+    if (R.devoirs && lance && !Object.values(DOCS).some(v => v.fige)) {
+      const MJ = [["fait", "Fait"], ["partiel", "En partie"], ["non", "Pas fait"]];
+      const kser = k.seances.filter(x => !x.tp), derS = kser.length ? kser[kser.length - 1].t : 0;
+      const papier = x => (x.taches || []).some(y => !y.num || !y.complet);
+      /* Séance déjà cochée aujourd'hui (fin d'heure) : le devoir qu'elle vient de donner est pour la prochaine fois, on ne l'affiche pas. */
+      const cocheeAuj = derS && new Date(derS).toDateString() === new Date().toDateString();
+      const lignes = [], sansRep = [], auto = [];
+      S.forEach(({ e, s, r }) => { (s.maison || []).forEach(x => {
+        if (!x.evaluable || x.sansReponse || (cocheeAuj && x.t >= derS)) return;
+        const choisi = (r.maison || {})[x.t];
+        if (x.statut === "verifier" || (papier(x) && (x.statut === "attente" || (choisi && (!x.suiv || x.suiv >= derS)))))
+          lignes.push({ e, x, choisi, apprenti: s.apprenti });
+        else if (x.statut === "attente" && !papier(x)) auto.push(e.nom);
+      });
+        const der = (s.maison || []).filter(x => !x.sansReponse).pop();
+        if (derS && !cocheeAuj && !(der && der.t >= derS) && !absentA(r, derS) && !(r.devoirProf || {})[derS]) sansRep.push(e.nom); });
+      tourM = lignes.filter(l => !l.choisi);
+      if (lignes.length || sansRep.length || auto.length) {
+        const nv = lignes.filter(l => !l.choisi).length;
+        h += `<p class="sec">Travail à la maison${nv ? ` <span class="j-n">· ${nv} à vérifier</span>` : ""}</p><div class="card j-dv">`
+          + lignes.map(({ e, x, choisi, apprenti }) => `<div class="jr"><span class="n"><b>${esc(e.nom)}</b><small>${esc((x.taches || []).map(texteTache).join(" · "))} · donné le ${new Date(x.t).toLocaleDateString("fr-FR", { weekday: "short", day: "numeric", month: "numeric" })}${apprenti ? " · alternant, hors note" : ""}</small></span>`
+            + MJ.map(([st, lib]) => { const m = MAISON[st]; acts.push(() => { const mm = { ...((DOCS[e.uid] || {}).maison || {}) };
+                if (mm[x.t] === st) delete mm[x.t]; else mm[x.t] = st;
+                ecrireR(e.uid, { maison: mm }, mm[x.t] ? e.nom + " : " + lib.toLowerCase() + "." : e.nom + " : statut automatique."); });
+              return `<button class="ry-pill" data-act="${acts.length - 1}" aria-pressed="${choisi === st}" style="color:${m.couleur};background:${choisi === st ? m.fond : "#fff"}">${lib}</button>`; }).join(" ") + `</div>`).join("")
+          + (auto.length ? `<div class="jr"><span class="n"><small>Se valideront tout seuls (corrigé, point de cours ou exemple suivis par le site) : ${esc(auto.join(", "))}</small></span></div>` : "")
+          + (sansRep.length ? `<div class="jr"><span class="n"><small><b style="color:#C0392B">N'ont pas dit où ils s'étaient arrêtés</b> à la dernière séance : ${esc(sansRep.join(", "))}. S'ils ne répondent pas avant ta coche de fin d'heure, leur devoir compte « pas fait (sans réponse) ».</small></span></div>` : "")
+          + `</div><p class="note">Coup d'œil au papier quand tu passes voir l'élève. Touche à nouveau un choix pour revenir au statut automatique.</p>`;
+      }
+    }
+
+    /* 1. Déblocages : test d'entrée, dossier, parcours avant l'évaluation */
+    const debs = [[lockT, "Test d'entrée", "le test d'entrée"], [lockD, "Dossier", "le dossier « " + ch.titre + " »"], [parcD, "Parcours avant l'évaluation", "le parcours avant l'évaluation"]].filter(x => x[0]);
+    const aOuvrir = debs.filter(([d]) => nOpen(d) < el.length);
+    h += `<p class="sec">Déblocages</p><div class="card j-deb">` + (aOuvrir.length ? aOuvrir.map(([d, lib, quoi]) => { const n = nOpen(d);
+        return `<div class="jr"><span class="n"><b>🔒 ${esc(lib)}</b><small>${n ? "ouvert pour " + n + "/" + el.length : "fermé pour toute la classe"}${d === parcD ? " · séance d'1 h en fin de dossier" : ""}</small></span>${btn("Ouvrir à la classe", () => debloquerClasse(d, quoi))}</div>`; }).join("")
+      : `<div class="jr"><span class="n j-ok">🔓 Test, dossier et parcours ouverts à toute la classe</span></div>`)
+      + `<div class="jr"><span class="n"><small>Élève par élève : tableau du dossier</small></span>${btn("Ouvrir le tableau", () => go(chapitreCorriges, c.id, ch.titre))}</div></div>`;
+
+    /* 2. Séance : « J'ai cours » / « J'ai TP » */
+    h += `<p class="sec">Séance</p><div class="card ry j-sea">`;
+    if (!A.charge()) h += `<p class="note">Chargement du rythme…</p>`;
+    else if (!lance) h += `<p class="note">Le suivi du rythme n'est pas encore démarré : les élèves ne voient pas encore la jauge.</p>`
+      + `<div class="btns">${btn("Démarrer le suivi du rythme", () => { if (confirm("Démarrer le suivi du rythme pour toute la classe ? Les élèves verront la jauge dans le dossier.")) A.ecrireTous({ seances: [], evalDate: "" }, "Suivi démarré."); }, "btn", !dosOuvert)}</div>`;
+    else {
+      const auto = k.seances.filter(x => !x.tp), ecoule = auto.reduce((s, x) => s + (+x.h || 0), 0), der = k.seances[k.seances.length - 1];
+      const seance = (hh, tp) => { if (!confirm("Enregistrer une séance " + (tp ? "de TP " : "de cours ") + "de " + heures(hh) + " pour la classe ?")) return;
+        A.cocher(hh, tp); };
+      h += `<div class="btns">${A.sc().map(x => btn("Créneau complet : " + x + " h", () => seance(reel(x), false), "btn ok", !dosOuvert)).join("")}${A.aTP ? btn("J'ai TP : " + A.tpH + " h", () => seance(A.tpH, true), "btn ok", !dosOuvert) : ""}</div>`
+        + grilleHtml(!auto.length, x => btn(heures(x), () => seance(x, false), "mini", !dosOuvert))
+        + `<p class="note">Coche la séance <b>en fin de cours</b>. « Créneau complet » compte le temps réel (1 h → 50 min, 2 h → 1 h 50). Cours écoulés : <b>${heures(ecoule)}</b>${der ? ` · dernière : ${new Date(der.t).toLocaleString("fr-FR", { weekday: "short", day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" })} (${der.tp ? "TP, " : ""}${heures(+der.h)})` : ""}.${auto.length ? " " + btn("Corriger la durée du dernier cours", () => A.modifierDerniere(), "linkbtn") : ""}${A.ailleurs.length ? " " + A.ailleurs.map(e => esc(e.nom)).join(", ") + " : séances cochées avec la classe " + esc(A.kc.nom) + "." : ""}</p>${A.absHtml()}`;
+    }
+    if (!dosOuvert) h += `<p class="note" style="color:#C55A11"><b>🔒 Ouvre d'abord le dossier</b> (Déblocages ci-dessus) : tant qu'il est verrouillé, les séances ne sont pas comptées.</p>`;
+    h += `</div>`;
+
+    /* 3. Corrigés à vérifier : prochain corrigé de chaque élève, dans l'ordre du dossier */
+    const essDe = uid => !!(DOCS[uid] || {}).essentiel;
+    const prochain = e => items.find(it => it.corrige && !it.tp && !(essDe(e.uid) && it.horsEss) && !D.has(it.corrige + "_" + e.uid));
+    const etatE = uid => (S.find(x => x.e.uid === uid) || {}).s;
+    const lignesC = el.filter(e => !lockD || D.has(lockD.corrige.id + "_" + e.uid)).map(e => ({ e, it: prochain(e) })).filter(x => x.it);
+    const finis = el.filter(e => (!lockD || D.has(lockD.corrige.id + "_" + e.uid)) && !prochain(e)).length;
+    const tpSeances = k.seances.filter(x => x.tp).length;
+    const tps = items.filter(it => it.tp && it.corrige).slice(0, tpSeances).filter(it => el.some(e => !D.has(it.corrige + "_" + e.uid)));
+    if (lignesC.length || tps.length) {
+      h += `<p class="sec">Corrigés à vérifier</p><div class="card">`
+        + tps.map(it => { const d = docDe(it.corrige), n = el.filter(e => D.has(it.corrige + "_" + e.uid)).length;
+            return d ? `<div class="jr"><span class="n"><b>Corrigé du ${esc(it.num)}</b><small>TP fait en classe · ${n}/${el.length} débloqués</small></span>${btn("Débloquer pour la classe", () => debloquerClasse(d, "le corrigé du " + it.num))}</div>` : ""; }).join("")
+        + lignesC.map(({ e, it }) => { const d = docDe(it.corrige), s = etatE(e.uid), ci = RY.aOral ? RY.cibleDe(e.uid) : null;
+            const oral = ci && !ci.fait && ci.corrige === it.corrige;
+            return `<div class="jr"><span class="n"><b>${esc(e.nom)}</b><small>${esc(it.titre || it.num)}${oral ? ' · <span class="j-now">🎤 mini-oral à cette activité</span>' : ""}</small></span>${s ? pill(s) + (s.frein ? ' <span title="Frein : plus d\'1 h d\'avance">🔒</span>' : "") : ""}`
+              + (d ? btn(busy.has(it.corrige + "_" + e.uid) ? "…" : "Débloquer", () => debloquerUn(d, e.uid)) : "") + `</div>`; }).join("")
+        + `</div><p class="note">L'appli ne sait pas si l'élève a fini : débloque quand tu as vérifié son travail.${finis ? " " + plur(finis, "élève") + (finis > 1 ? " ont" : " a") + " déjà tout débloqué." : ""}</p>`;
+    }
+
+    /* 3 bis. Tournée de vérification (01/12/2026) : caméra ouverte, élèves à voir par urgence, pages à montrer.
+       Urgence : 1) a fini la pièce (« Où t'es-tu arrêté ? ») et attend la vérification ; 2) devoir papier à vérifier ;
+       3) prochain corrigé pas encore signalé fini. La caméra propose fait / en partie / pas fait, le professeur valide. */
+    {
+      const PG = (SCANP && SCANP[ch.verrou.id]) || null;
+      const pagesDe = nums => { const p = new Set(); nums.forEach(n => { const r = PG && PG.pages && PG.pages[n]; if (r) for (let q = r[0]; q <= r[1]; q++) p.add(q); }); return [...p].sort((a, b) => a - b); };
+      const iNum = n => items.findIndex(it => it.num === n);
+      const attend = (s, it) => { const a = s && s.arret; if (!a) return false; if (a.attente) return true;
+        if (iNum(a.num) > iNum(it.num)) return true; return a.num === it.num && (a.etat === "fini" || a.q === "fini"); };
+      const ecrireM = (e, x, st, lib) => { const mm = { ...((RY.api.docs()[e.uid] || {}).maison || {}) }; mm[x.t] = st;
+        return ecrireR(e.uid, { maison: mm }, e.nom + " : " + lib.toLowerCase() + "."); };
+      const papierNums = x => (x.taches || []).filter(y => y.num && items.some(it => it.num === y.num && it.corrige && !it.tp)).map(y => y.num);
+      const MJ3 = [["fait", "Fait", "fait"], ["partiel", "En partie", "part"], ["non", "Pas fait", "non"]];
+      const URG = ["a fini, attend la vérification", "devoir à vérifier", "pas encore signalé fini"], CLS = ["attend", "devoir", "autre"];
+      const tour = [], pris = new Set();
+      lignesC.forEach(({ e, it }) => { const s = etatE(e.uid), d = docDe(it.corrige); if (!d) return;
+        const dv = tourM.find(l => l.e.uid === e.uid && papierNums(l.x).includes(it.num)); if (dv) pris.add(dv);
+        const u = attend(s, it) ? 0 : dv ? 1 : 2;
+        const boutons = dv ? [
+            { lib: "Fait → débloquer", cls: "fait", statut: "fait", fn: async () => { await debloquerUn(d, e.uid); await ecrireM(e, dv.x, "fait", "Fait"); } },
+            { lib: "En partie", cls: "part", statut: "partiel", fn: () => ecrireM(e, dv.x, "partiel", "En partie") },
+            { lib: "Pas fait", cls: "non", statut: "non", fn: () => ecrireM(e, dv.x, "non", "Pas fait") }]
+          : [{ lib: "Fait → débloquer le corrigé", cls: "fait", statut: "fait", fn: () => debloquerUn(d, e.uid) },
+             { lib: "Pas fini : corrigé fermé", cls: "part", statut: "partiel", statuts: ["non"], fn: async () => {} }];
+        tour.push({ u, t: u === 0 ? ((s && s.arretAt) || 0) : 0, nom: e.nom, quoi: it.titre || it.num, pages: pagesDe([it.num]), urg: CLS[u], urgLib: URG[u] + (dv && u === 0 ? " · devoir aussi" : ""), boutons }); });
+      tourM.filter(l => !pris.has(l)).forEach(({ e, x, apprenti }) => tour.push({ u: 1, t: x.t, nom: e.nom,
+        quoi: "Devoir : " + (x.taches || []).map(texteTache).join(" · "), pages: pagesDe(papierNums(x)), urg: CLS[1], urgLib: URG[1] + (apprenti ? " (alternant, hors note)" : ""),
+        boutons: MJ3.map(([st, lib, cls]) => ({ lib, cls, statut: st, fn: () => ecrireM(e, x, st, lib) })) }));
+      tour.sort((a, b) => a.u - b.u || a.t - b.t);
+      const nU = tour.filter(x => x.u === 0).length, nD = tour.filter(x => x.u === 1).length;
+      /* 02/12/2026 : plus de caméra. Liste des élèves à aller voir, par urgence, cochée à la main (fait / non fait).
+         « Non fait » masque la ligne jusqu'au rechargement de l'appli (le corrigé reste fermé). */
+      const TV = (window.__tourVus ||= new Set());
+      const cle = x => x.nom + "|" + x.quoi;
+      const vis = tour.filter(x => !TV.has(cle(x)));
+      const plage = p => !p.length ? "" : " · " + (p.length > 1 ? "p. " + p[0] + " à " + p[p.length - 1] : "p. " + p[0]);
+      const coul = { attend: "#C55A11", devoir: "#B58A00", autre: "#5A6577" };
+      const ST = { fait: "background:#3F7A3A;color:#fff", part: "background:#FBE5D6;color:#C55A11", non: "background:#FBE5E1;color:#C0392B" };
+      const bt = (x, b) => btn(esc(b.lib), async () => { try { await b.fn(); } catch (e) {} if (b.masque) TV.add(cle(x)); render(); }, "mini")
+        .replace("<button ", `<button style="${ST[b.cls] || ""};border:0;border-radius:8px;padding:6px 10px;font-weight:700" `);
+      /* Activité sans devoir : deux boutons seulement, Fait (débloque) / Non fait (masque la ligne, corrigé fermé) */
+      vis.forEach(x => { if (x.boutons.length === 2) x.boutons = [{ ...x.boutons[0], lib: "Fait → débloquer" }, { lib: "Non fait", cls: "non", statut: "non", masque: true, fn: async () => {} }]; });
+      h = h.replace("%%TOURNEE%%", !vis.length ? "" : `<p class="sec">Élèves à aller voir (dossier papier), par ordre de priorité</p><div class="card" style="border-color:#3F7A3A">`
+        + vis.map((x, k) => `<div class="jr"><span class="n"><b>${k + 1}. ${esc(x.nom)}</b><small>${esc(x.quoi)}${esc(plage(x.pages))} · <span style="color:${coul[x.urg]};font-weight:700">${esc(x.urgLib)}</span></small></span>`
+          + x.boutons.map(b => bt(x, b)).join(" ") + `</div>`).join("")
+        + `</div><p class="note">${plur(vis.length, "élève")} à voir${nU ? " · " + nU + " attend" + (nU > 1 ? "ent" : "") + " la vérification" : ""}${nD ? " · " + plur(nD, "devoir") : ""}. Tu vérifies et tu coches : « Fait » débloque le corrigé, « Non fait » le laisse fermé.${TV.size ? " (" + TV.size + " masqué" + (TV.size > 1 ? "s" : "") + " pour cette séance.)" : ""}</p>`);
+    }
+
+    /* 4. Mini-oraux à faire */
+    if (RY.aOral && lance) {
+      const oraux = elR.map(e => ({ e, ci: RY.cibleDe(e.uid), it: prochain(e) })).filter(x => x.ci && !x.ci.fait)
+        .map(x => ({ ...x, now: x.ci.libre || (x.it && x.it.corrige === x.ci.corrige) })).sort((a, b) => b.now - a.now);
+      if (oraux.length) h += `<p class="sec">Mini-oraux à faire</p><div class="card">` + oraux.map(({ e, ci, now }) =>
+        `<div class="jr"><span class="n"><b>${esc(e.nom)}</b><small>${ci.libre ? "toutes ses activités sont corrigées : à faire avant l'évaluation" : "à la fin de " + esc(ci.num) + (ci.report ? " (reporté)" : "")}${now ? ' · <span class="j-now">maintenant</span>' : ""}</small></span>`
+        + btn("🎤 Noter", () => choisirOral(e.nom, ci.num || "", n => n && RY.noterOral(e.uid, n, ci.num || ""))) + `</div>`).join("") + `</div>`;
+    }
+
+    /* 5. Élèves en alerte : retard, chemin essentiel, reprise de 20 min, parcours raté */
+    const retards = S.filter(x => x.s.statut === "orange" || x.s.statut === "rouge" || x.s.ess).sort((a, b) => b.s.retard - a.s.retard);
+    const deuxTiers = S.some(x => x.s.deuxTiers);
+    const parcK = parcD ? el.map(e => ({ e, p: etatParcours(P[e.uid + "__parcours:" + parcD.corrige.id]) })).filter(x => x.p.rates) : [];
+    if (retards.length || parcK.length) {
+      h += `<p class="sec">Élèves en alerte</p>`;
+      if (deuxTiers && retards.length) h += `<div class="card ry-alerte"><b>⚠ Deux tiers du dossier écoulés</b><p>Ouvre le chemin essentiel aux élèves en retard, puis prends-les <b>20 min</b> pendant le parcours avant l'évaluation${(R.notions || []).length ? " sur : " + R.notions.map(n => "<b>" + esc(n) + "</b>").join(" ; ") : ""}.</p></div>`;
+      h += `<div class="card">` + retards.map(({ e, s, r }) => `<div class="jr"><span class="n"><b>${esc(e.nom)}</b><small>${esc(STATUTS[s.statut].lib)}${s.ess ? " · chemin essentiel" : ""}${r.reprise ? " · reprise faite" : ""}</small></span>${pill(s)}`
+          + (A.aEss ? btn(s.ess ? "✓ Essentiel" : "→ Chemin essentiel", () => { if (confirm(s.ess ? "Remettre " + e.nom + " sur le dossier complet ?" : "Ouvrir le chemin essentiel à " + e.nom + " ? Les pièces facultatives sortent de sa jauge.")) ecrireR(e.uid, { essentiel: s.ess ? null : Date.now() }, s.ess ? "Dossier complet rétabli." : "Chemin essentiel ouvert."); }) : "")
+          + (deuxTiers ? btn(r.reprise ? "✓ Reprise 20 min" : "Reprise 20 min faite", () => ecrireR(e.uid, { reprise: r.reprise ? null : Date.now() }, r.reprise ? "Reprise effacée." : "Reprise notée.")) : "") + `</div>`).join("")
+        + parcK.map(({ e, p }) => `<div class="jr"><span class="n"><b>${esc(e.nom)}</b><small>Parcours avant l'évaluation : ${esc(p.txt)}</small></span><span class="al">⚠ ${p.rates} ratée${p.rates > 1 ? "s" : ""} deux fois</span>${btn("Voir", () => go(eleveCompetences, c, ch, e))}</div>`).join("") + `</div>`;
+    }
+
+    /* 6. En avance / freinés : tutorat proposé avec un élève en retard */
+    const avance = S.filter(x => x.s.statut === "avance").sort((a, b) => b.s.avance - a.s.avance);
+    if (avance.length) {
+      const aider = retards;
+      h += `<p class="sec">En avance</p><div class="card">` + avance.map(({ e, s, r }, i) => { const cible = aider[i], nt = (r.tutorats || []).length;
+          return `<div class="jr"><span class="n"><b>${esc(e.nom)}</b><small>${s.frein ? "🔒 freiné : la suite attend la prochaine séance" : "en avance"}${cible ? " · peut aider <b>" + esc(cible.e.nom) + "</b>" : ""}${nt ? " · " + plur(nt, "tutorat") : ""}</small></span>${pill(s)}`
+            + btn("🤝 Tutorat fait", () => ecrireR(e.uid, { tutorats: (r.tutorats || []).concat([Date.now()]) }, "Tutorat noté.")) + `</div>`; }).join("") + `</div>`;
+    }
+
+    /* 7. Signal pour la classe : une question où au moins la moitié de la classe a ouvert le niveau 3 */
+    const seuil = Math.max(2, Math.ceil(el.length / 2)), signaux = [];
+    ch.docs.filter(d => d.format === "pouce").forEach(d => { const nb = {};
+      el.forEach(e => { const v = P[e.uid + "__" + d.pouce]; Object.entries((v && v.niveaux) || {}).forEach(([q, n]) => { if (n >= 3) nb[q] = (nb[q] || 0) + 1; }); });
+      Object.entries(nb).filter(([, n]) => n >= seuil).forEach(([q, n]) => signaux.push({ lib: numDoc(d.titre) || court(d.titre), q, n })); });
+    h += `<p class="sec">Signal pour la classe</p><div class="card">` + (signaux.length ? signaux.map(x => `<div class="jr"><span class="n"><b>${esc(x.lib)} · ${esc(x.q)}</b><small>${x.n} élèves sur ${el.length} au coup de pouce niveau 3 : un moment collectif s'impose</small></span></div>`).join("")
+      : `<div class="jr"><span class="n j-n">Aucune question bloquante pour la moitié de la classe.</span></div>`)
+      + `<div class="jr"><span class="n"><small>Détail par élève et par question</small></span>${btn("Tableau des coups de pouce", () => { go(chapitreCorriges, c.id, ch.titre); setTimeout(() => { const x = document.getElementById("cpTab"); if (x) x.scrollIntoView({ block: "start" }); }, 600); })}</div></div>`;
+
+    /* 8. Tests d'entrée en direct (27/11/2026) : le test du dossier en cours ET ceux des dossiers suivants
+       ouverts pendant ce dossier ; chaque élève reste affiché (pas fait / fiches en cours / prêt ✅). */
+    const testsVus = testsClasse(c).filter(t => (t.verrou && t.verrou.chap === ch.verrou.id)
+      || el.some(e => (t.verrou && D.has(t.verrou.id + "_" + e.uid)) || TE.some(x => x.test === t.id && x.uid === e.uid)));
+    testsVus.forEach(test => {
+      const ouv = e => !test.verrou || D.has(test.verrou.id + "_" + e.uid);
+      const faits = TE.filter(t => t.test === test.id && mesUid.has(t.uid));
+      const pasFait = el.filter(e => ouv(e) && !faits.some(t => t.uid === e.uid));
+      if (!faits.length && !pasFait.length) return;
+      const prets = faits.filter(t => t.pret), enCours = faits.filter(t => !t.pret);
+      const lig = t => { const nf = t.fiches.filter(x => x.fait).length;
+        return `<div class="jr"><span class="n"><b>${esc(nomDe(t.uid) || t.nom)}</b><small>Test ${esc(t.score + "/" + t.sur)} · `
+          + (t.pret ? (t.fiches.length ? "fiches terminées " + nf + "/" + t.fiches.length : "aucune fiche à revoir") + ` · <span class="j-ok">✅ prêt</span>` : "fiches de révision " + nf + "/" + t.fiches.length)
+          + `</small></span>${t.pret && !t.vuProf ? btn("Vu", () => setDoc(doc(db, "tests", t.id), { vuProf: true }, { merge: true }).catch(e => toast("Impossible : " + e.code))) : ""}</div>`; };
+      h += `<p class="sec">Test d'entrée – ${esc(test.chapitre || test.titre)} <span class="j-n">· faits ${faits.length}/${el.length} · prêts ${prets.length}/${el.length}</span></p><div class="card">`
+        + enCours.map(lig).join("") + prets.map(lig).join("")
+        + pasFait.map(e => `<div class="jr"><span class="n"><b>${esc(e.nom)}</b><small>Test ouvert, pas encore fait</small></span></div>`).join("") + `</div>`;
+    });
+
+    /* 9. Raccourcis vers les tableaux habituels */
+    h += `<p class="sec">Tableaux</p><div class="card">`
+      + `<button class="row" data-go="dos"><span class="main"><span class="t">Tableau du dossier</span><span class="m">Corrigés élève par élève · coups de pouce · rythme et note d'investissement</span></span><span class="chev"></span></button>`
+      + (ch.competences && (!ch.competences.groupes || ch.competences.groupes.includes(c.id)) ? `<button class="row" data-go="comp"><span class="main"><span class="t">Profils de compétences du dossier</span><span class="m">Parcours avant l'évaluation</span></span><span class="chev"></span></button>` : "")
+      + (testsClasse(c).length ? `<button class="row" data-go="tests"><span class="main"><span class="t">Tests d'entrée</span><span class="m">Résultats et fiches de révision</span></span><span class="chev"></span></button>` : "") + `</div>`;
+
+    $("#pane").innerHTML = h;
+    $("#pane").querySelectorAll("[data-act]").forEach(b => b.onclick = () => acts[+b.dataset.act]());
+    if (RY && RY.api.bindAbs) RY.api.bindAbs();
+    if (RY && RY.api.live) RY.api.live();
+    const sel = $("#jdos"); if (sel) sel.onchange = () => { JOUR[c.id] = opts[+sel.value].titre; render(); };
+    $("#pane").querySelectorAll("[data-go]").forEach(b => b.onclick = () => {
+      if (b.dataset.go === "dos") go(chapitreCorriges, c.id, ch.titre);
+      else if (b.dataset.go === "comp") go(chapitreCompetences, c, ch);
+      else { stack[stack.length - 1] = [classe, [c.id, "tests"]]; stopLive(); classe(c.id, "tests"); } });
+  };
+
+  const ids = new Set(chs.map(ch => ch.verrou.id));
+  const a = onSnapshot(collection(db, "deblocages"), snap => {
+    D = new Set(); PREM = {};
+    snap.forEach(x => { const v = x.data(); if (!mesUid.has(v.uid)) return; D.add(v.doc + "_" + v.uid);
+      if (ids.has(v.doc)) { const t = v.at && v.at.toMillis ? v.at.toMillis() : Date.now(); if (!PREM[v.doc] || t < PREM[v.doc]) PREM[v.doc] = t; } });
+    pret = true; render();
+  }, e => toast("Lecture impossible : " + e.code));
+  const b = onSnapshot(collection(db, "pointsdecours"), snap => { P = {}; snap.forEach(x => { const v = x.data(); if (mesUid.has(v.uid)) P[v.uid + "__" + v.pdc] = v; }); render(); }, () => {});
+  const majT = () => { if (T && F) { TE = etatTests(T, F); render(); } };
+  const t1 = onSnapshot(collection(db, "tests"), snap => { T = []; snap.forEach(x => T.push({ id: x.id, ...x.data() })); majT(); }, () => {});
+  const t2 = onSnapshot(collection(db, "revisions"), snap => { F = []; snap.forEach(x => F.push(x.data())); majT(); }, () => {});
+  unsub = () => { a(); b(); t1(); t2(); if (RY) RY.stop(); };
+}
+
+/* ================= Onglet « Rythme » (26/11/2026) : vue d'ensemble des jauges de la classe =================
+   Une jauge par élève, toutes sur la même échelle (durée du dossier + marge), calculées comme sur le site
+   (rythme.js, via rythmePanel). Lecture seule : rien n'est écrit depuis cet onglet. */
+(() => { const st = document.createElement("style");
+  st.textContent = ".rv-res{display:flex;flex-wrap:wrap;gap:6px;padding:12px 14px}.rv-tri{display:flex;gap:6px;margin:10px 4px 0;align-items:center;font-size:.85rem;color:var(--muted)}"
+  + ".rv-tri button{border:1px solid var(--grid);background:var(--surface);border-radius:8px;padding:5px 10px;font:inherit;cursor:pointer;color:var(--ink)}.rv-tri button[aria-pressed=true]{background:var(--ink);color:var(--surface)}"
+  + ".rv details{border-top:1px solid var(--grid)}.rv details:first-child{border-top:0}.rv summary{list-style:none;cursor:pointer;padding:10px 14px}.rv summary::-webkit-details-marker{display:none}"
+  + ".rv-l1{display:flex;gap:8px;align-items:center;margin-bottom:7px}.rv-l1 b{flex:1;min-width:0}.rv-l1 small{color:var(--muted);font-weight:400}"
+  + ".rv-bar{position:relative;height:12px;border-radius:6px;background:var(--grid)}.rv-fill{position:absolute;left:0;top:0;bottom:0;border-radius:6px}"
+  + ".rv-marge{position:absolute;top:0;bottom:0;right:0;border-radius:0 6px 6px 0;background:repeating-linear-gradient(45deg,transparent 0 4px,rgba(90,101,119,.35) 4px 6px)}"
+  + ".rv-now{position:absolute;top:-4px;bottom:-4px;width:3px;margin-left:-1.5px;background:var(--ink);border-radius:2px}"
+  + ".rv-det{padding:0 14px 12px;font-size:.88rem}.rv-det ol{margin:6px 0 0 20px;padding:0}.rv-det li span{color:var(--muted)}.rv-det li.ok{color:var(--ok)}.rv-det li.part{color:#C55A11}"
+  + ".rv-leg{display:flex;flex-wrap:wrap;gap:4px 14px;font-size:.8rem;color:var(--muted);padding:0 4px;margin-top:8px}.rv-k{display:inline-block;width:12px;height:9px;border-radius:3px;margin-right:4px;vertical-align:-1px}";
+  document.head.appendChild(st); })();
+const RVTRI = {};   // tri choisi, par classe
+function paneRythme(c){
+  const el = elevesDe(c), mesUid = new Set(el.map(e => e.uid)), an = anDeClasse(c), chs = chapsJour(c);
+  if (!el.length) { $("#pane").innerHTML = `<p class="empty">Créez d'abord les comptes des élèves (onglet « Élèves et comptes »).</p>`; return; }
+  if (!chs.length) { $("#pane").innerHTML = `<p class="empty">Pas encore de dossier de la nouvelle méthode pour cette classe.</p>`; return; }
+  $("#pane").innerHTML = `<p class="empty">Chargement…</p>`;
+  let PREM = {}, P = {}, RY = null, chCur = null, pret = false;
+  const ouverts = () => chs.filter(ch => PREM[ch.verrou.id]).sort((a, b) => PREM[b.verrou.id] - PREM[a.verrou.id]);
+  const choisir = () => chs.find(ch => ch.titre === JOUR[c.id]) || ouverts()[0] || chs.find(ch => !ch.annee || !an || ch.annee === an) || null;
+  const ouverts_ = new Set();   // élèves dont le détail est déplié (gardé entre deux mises à jour)
+  const pc = (x, tot) => Math.max(0, Math.min(100, 100 * x / tot)).toFixed(1);
+  const pill = s => { const st = STATUTS[s.statut];
+    return `<span class="ry-pill" style="color:${st.couleur};background:${st.fond}">${s.statut === "avance" ? "+" + heures(s.avance) : s.statut === "vert" ? "à jour" : "−" + heures(s.retard)}</span>`; };
+  const render = () => {
+    if (!pret) return;
+    const ch = choisir();
+    if (!ch) { $("#pane").innerHTML = `<p class="empty">Pas encore de dossier de la nouvelle méthode pour cette classe.</p>`; return; }
+    if (ch !== chCur) { if (RY) RY.stop(); chCur = ch; const g = corriges(c.site, c.id).find(x => x.ch.titre === ch.titre) || { ch, docs: [] };
+      RY = rythmePanel(c, g, el, () => P, () => render()); }
+    const A = RY.api, DOCS = A.docs(), elR = A.el(), lance = Object.keys(DOCS).length > 0, k = A.commun();
+    const opts = [...new Set(ouverts().concat([ch]))];
+    let h = opts.length > 1 ? `<label class="j-dos">Dossier <select id="rvdos">${opts.map((x, i) => `<option value="${i}"${x === ch ? " selected" : ""}>${esc(x.titre)}${PREM[x.verrou.id] ? "" : " (fermé)"}</option>`).join("")}</select></label>`
+      : `<p class="sec" style="margin-top:14px">Dossier en cours</p><p class="note" style="margin-top:2px"><b style="color:var(--ink)">${esc(ch.titre)}</b></p>`;
+    if (!A.charge()) { $("#pane").innerHTML = h + `<p class="empty">Chargement du rythme…</p>`; bindSel(opts); return; }
+    if (!lance) { $("#pane").innerHTML = h + `<div class="card"><p class="note" style="padding:0 12px">Le suivi du rythme n'est pas encore démarré pour ce dossier : démarre-le dans l'onglet « Aujourd'hui ». Les jauges apparaîtront ici.</p></div>`; bindSel(opts); return; }
+    const S = elR.map(e => ({ e, s: A.etatDe(e) }));
+    const tri = RVTRI[c.id] || "retard";
+    if (tri === "retard") S.sort((a, b) => b.s.retard - a.s.retard || a.e.nom.localeCompare(b.e.nom, "fr"));
+    else S.sort((a, b) => a.e.nom.localeCompare(b.e.nom, "fr"));
+    const nb = st => S.filter(x => x.s.statut === st).length, nFrein = S.filter(x => x.s.frein).length, nEss = S.filter(x => x.s.ess).length;
+    const auto = k.seances.filter(x => !x.tp), ecoule = auto.reduce((s, x) => s + (+x.h || 0), 0);
+    const tot = S.length ? S[0].s.total : 1, contenu = S.length ? S[0].s.contenuTout : 0;
+    const chip = (st, n) => n ? `<span class="ry-pill" style="color:${STATUTS[st].couleur};background:${STATUTS[st].fond}">${n} ${STATUTS[st].lib.toLowerCase()}</span>` : "";
+    h += `<p class="sec">Vue d'ensemble</p><div class="card"><div class="rv-res">${chip("avance", nb("avance"))}${chip("vert", nb("vert"))}${chip("orange", nb("orange"))}${chip("rouge", nb("rouge"))}${nFrein ? `<span class="ry-pill" style="background:var(--grid)">🔒 ${nFrein} freiné${nFrein > 1 ? "s" : ""}</span>` : ""}${nEss ? `<span class="ry-pill" style="background:var(--grid)">${nEss} sur le chemin essentiel</span>` : ""}</div>
+      <p class="note" style="padding:0 12px;margin-top:0">Cours écoulés : <b>${heures(ecoule)}</b> sur ${heures(tot)} (${heures(contenu)} de travail + ${heures(tot - contenu)} de marge)${k.evalDate ? ` · évaluation le ${esc(new Date(k.evalDate + "T12:00:00").toLocaleDateString("fr-FR", { weekday: "long", day: "numeric", month: "long" }))}` : ""}${S.some(x => x.s.deuxTiers) ? ' · <b style="color:#C55A11">⚠ deux tiers du dossier écoulés</b>' : ""}.</p></div>`;
+    h += `<div class="rv-tri">Trier : <button data-tri="retard" aria-pressed="${tri === "retard"}">du plus en retard au plus en avance</button><button data-tri="nom" aria-pressed="${tri === "nom"}">par nom</button></div>`;
+    h += `<div class="card rv" style="margin-top:8px">` + S.map(({ e, s }) => { const st = STATUTS[s.statut];
+      const items = s.items.filter(x => !x.tp);
+      return `<details data-uid="${esc(e.uid)}"${ouverts_.has(e.uid) ? " open" : ""}><summary><div class="rv-l1"><b>${esc(e.nom)} <small>· ${heures(s.fait)} faites${s.declare > 1e-6 ? " (dont " + heures(s.declare) + " déclarées)" : ""}${s.arret ? " · 📍 " + esc(arretLib(s)) : " · 📍 pas de réponse"}${s.ess ? " · chemin essentiel" : ""}</small></b>${s.frein ? '<span title="Freiné : plus d\'1 h d\'avance">🔒</span>' : ""}${pill(s)}</div>
+        <div class="rv-bar" role="img" aria-label="${esc(e.nom)} : travail fait ${heures(s.fait)}, cours écoulés ${heures(s.ecoule)} sur ${heures(s.total)}"><span class="rv-fill" style="width:${pc(s.fait, tot)}%;background:${st.couleur};opacity:.4"></span><span class="rv-fill" style="width:${pc(s.verifie ?? s.fait, tot)}%;background:${st.couleur}"></span><span class="rv-marge" style="left:${pc(s.contenuTout, tot)}%"></span><span class="rv-now" style="left:${pc(s.ecoule, tot)}%"></span></div></summary>
+        <div class="rv-det">Reste <b>${heures(s.reste)}</b> de travail pour ${heures(s.resteCours)} de cours.<ol>${items.map(x => `<li class="${x.fait ? "ok" : x.part ? "part" : ""}">${x.fait ? "✓ " : ""}${esc(x.titre || x.num)} <span>(${heures(x.duree)}${s.ess && x.horsEss ? ", facultatif" : ""}${x.part && !x.fait ? ", " + Math.round(100 * x.part) + " % fait" : ""})</span></li>`).join("")}</ol></div></details>`; }).join("") + `</div>`;
+    h += `<div class="rv-leg"><span><i class="rv-k" style="background:#3F7A3A"></i>travail fait (couleur = rythme)</span><span><i class="rv-k" style="width:3px;background:var(--ink)"></i>cours écoulés</span><span><i class="rv-k" style="background:repeating-linear-gradient(45deg,transparent 0 3px,rgba(90,101,119,.5) 3px 5px)"></i>marge</span></div>
+      <p class="note">Toutes les jauges sont à la même échelle, hors TP (faits en classe tous ensemble). Touche un élève pour voir ce qu'il a fait et ce qui lui reste. Cet onglet ne modifie rien : séances, chemin essentiel et déblocages se gèrent dans « Aujourd'hui » ou dans le tableau du dossier.${A.ailleurs.length ? " " + A.ailleurs.map(x => esc(x.nom)).join(", ") + " : suivi" + (A.ailleurs.length > 1 ? "s" : "") + " avec la classe " + esc(A.kc.nom) + "." : ""}</p>`;
+    $("#pane").innerHTML = h;
+    bindSel(opts);
+    $("#pane").querySelectorAll("[data-tri]").forEach(b => b.onclick = () => { RVTRI[c.id] = b.dataset.tri; render(); });
+    $("#pane").querySelectorAll(".rv details").forEach(d => d.addEventListener("toggle", () => { if (d.open) ouverts_.add(d.dataset.uid); else ouverts_.delete(d.dataset.uid); }));
+  };
+  const bindSel = opts => { const sel = $("#rvdos"); if (sel) sel.onchange = () => { JOUR[c.id] = opts[+sel.value].titre; render(); }; };
+  const ids = new Set(chs.map(ch => ch.verrou.id));
+  const a = onSnapshot(collection(db, "deblocages"), snap => {
+    PREM = {};
+    snap.forEach(x => { const v = x.data(); if (!mesUid.has(v.uid) || !ids.has(v.doc)) return;
+      const t = v.at && v.at.toMillis ? v.at.toMillis() : Date.now(); if (!PREM[v.doc] || t < PREM[v.doc]) PREM[v.doc] = t; });
+    pret = true; render();
+  }, e => toast("Lecture impossible : " + e.code));
+  const b = onSnapshot(collection(db, "pointsdecours"), snap => { P = {}; snap.forEach(x => { const v = x.data(); if (mesUid.has(v.uid)) P[v.uid + "__" + v.pdc] = v; }); render(); }, () => {});
+  unsub = () => { a(); b(); if (RY) RY.stop(); };
+}
+
+/* ================= Onglet « Compétences » (24/11/2026, prototype BTS CIRA « Amplification ») =================
+   Profil de chaque élève (compétences de la démarche scientifique) calculé comme sur le site (competences.js) :
+   coups de pouce ouverts dans les activités / TP / exercices dont le corrigé est débloqué + réponses de l'animation.
+   Parcours avant l'évaluation : Firestore « pointsdecours/<uid>__parcours:<id> » (plan, réponses), suivi en direct. */
+(() => { const st = document.createElement("style"); st.textContent = PROFIL_CSS
+  + ".cg td.k{font-size:.75rem;font-weight:700;min-width:62px}.cg td.k span{display:inline-block;border-radius:9px;padding:1px 6px}"
+  + ".cg tr.el{cursor:pointer}.cg td.pc{font-size:.78rem;white-space:normal;min-width:90px}.al{color:#C0392B;font-weight:700}"
+  + ".exl{display:flex;gap:8px;align-items:center;padding:8px 14px;border-top:1px solid var(--grid);font-size:.9rem}.exl:first-child{border-top:0}.exl b{flex:1}";
+  document.head.appendChild(st); const st2 = document.createElement("style"); st2.textContent = ANNEE_CSS; document.head.appendChild(st2); })();
+const chapsCompetences = c => { const k = CAT.classes.find(x => x.id === c.site); return k ? k.chapitres.filter(ch => ch.competences && (!ch.competences.groupes || ch.competences.groupes.includes(c.id))) : []; };
+const numDoc = t => { const n = (t || "").normalize("NFKD").replace(/[̀-ͯ]/g, "").toLowerCase().match(/\b(tp|exercice|activite)\s*(\d+)/);
+  return n ? (n[1] === "activite" ? "Activité" : n[1] === "exercice" ? "Exercice" : "TP") + " " + n[2] : null; };
+const animIdP = ch => "anim:" + (ch.verrou ? ch.verrou.id : ch.titre);
+const libEx = id => id === "EVAL" ? "Type évaluation" : id === "DEFI" ? "Défi ★" : (CLIBS[id.split("-")[0]] || id) + " · niv. " + id.split("-")[1];
+function profilDe(ch, uid, P, D){
+  const pouces = {};
+  ch.docs.filter(d => d.format === "pouce").forEach(d => { const k = numDoc(d.titre); if (!k) return;
+    const v = P[uid + "__" + d.pouce]; pouces[k] = { niveaux: (v && v.niveaux) || {}, valide: D.has(d.lie + "_" + uid) }; });
+  const a = P[uid + "__" + animIdP(ch)];
+  return calcProfil(ch.competences.questions, pouces, a ? a.reponses : {}, comDe(RYD[uid + "|" + rythmeDoc(ch.verrou ? ch.verrou.id : ch.titre)]));
+}
+function etatParcours(v){
+  if (!v) return { txt: "–", rates: 0 };
+  const res = v.res || {}; let rates = 0;
+  Object.values(res).forEach(r => Object.values(r).forEach(q => { if (q.t >= 2 && !q.ok) rates++; }));
+  const req = (v.plan || []).filter(p => !p.opt).length;
+  return { txt: v.fini ? "✓ terminé" : (v.etape || 0) + " / " + req, rates, en: !v.fini };
+}
+
+/* Évaluation de fin de dossier : taux de réussite par compétence (champ « cp » des copies, evaluations.json) */
+const EVCP = {};
+async function evalTauxProf(c, ch, e){
+  const n = t => String(t || "").normalize("NFKD").replace(/[̀-ͯ]/g, "").toLowerCase().trim();
+  const evs = (EVAL.evaluations || []).filter(v => v.site === c.site && v.dossier && n(v.dossier) === n(ch.titre)), tous = {};
+  for (const v of evs) {
+    const cp = (v.copies || []).find(x => x.login === e.login && x.cp); if (!cp) continue;
+    if (!EVCP[cp.corrige.id]) { try { const k = await crypto.subtle.importKey("raw", b64(await unwrapEv(cp)), "AES-GCM", false, ["decrypt"]), w = b64(cp.cp);
+      EVCP[cp.corrige.id] = JSON.parse(new TextDecoder().decode(await crypto.subtle.decrypt({ name: "AES-GCM", iv: w.slice(0, 12) }, k, w.slice(12)))).taux || {}; } catch(_) { continue; } }
+    Object.entries(EVCP[cp.corrige.id]).forEach(([k, x]) => (tous[k] = tous[k] || []).push(x));
+  }
+  const out = {}; Object.entries(tous).forEach(([k, x]) => out[k] = x.reduce((a, b) => a + b, 0) / x.length);
+  return Object.keys(out).length ? out : null;
+}
+/* Toute l'année : un tableau élèves × compétences (niveau sur l'année + réussite aux évaluations), puis le détail d'un élève */
+function anneeCompetences(c){
+  setBar("Toute l'année", c.nom + " · compétences", true);
+  const el = elevesDe(c), mesUid = new Set(el.map(e => e.uid)), chs = chapsCompetences(c);
+  if (!el.length) { $("#app").innerHTML = `<p class="empty">Créez d'abord les comptes des élèves (onglet « Élèves et comptes »).</p>`; return; }
+  let P = {}, D = new Set(), EV = {};
+  Promise.all(el.flatMap(e => chs.map(ch => evalTauxProf(c, ch, e).then(x => { EV[e.uid + "|" + ch.titre] = x; })))).then(() => render());
+  const bilanDe = e => bilanAnnee(chs.map(ch => ({ titre: ch.titre, profil: profilDe(ch, e.uid, P, D), eval: EV[e.uid + "|" + ch.titre] })));
+  const render = () => {
+    const bs = el.map(bilanDe);
+    const caseA = b => { if (!b) return "–"; const N = NIVEAUX[b.niveau];
+      return `<span style="background:${N.fond};color:${N.couleur}">${b.niveau === "vide" ? "…" : esc(N.lib)}</span>${b.eval != null ? `<br><small>◆ ${Math.round(b.eval * 100)} %</small>` : ""}`; };
+    $("#app").innerHTML = `<div class="card grille cg"><table><tr><th class="nom">Élève</th>${COMPS.map(k => `<th>${esc(CLIBS[k])}</th>`).join("")}</tr>`
+      + el.map((e, i) => `<tr class="el" data-i="${i}"><td class="nom">${esc(e.nom)}</td>${COMPS.map(k => `<td class="k">${caseA(bs[i][k])}</td>`).join("")}</tr>`).join("")
+      + `</table></div><p class="note">${chs.length} dossier${chs.length > 1 ? "s" : ""} avec profil : ${chs.map(ch => esc(ch.titre)).join(", ")}. Niveau = moyenne de l'autonomie sur les dossiers ; ◆ = réussite moyenne aux évaluations de fin de dossier. Touche un élève pour sa progression.</p>`;
+    $("#app").querySelectorAll("tr.el").forEach(tr => tr.onclick = () => { const e = el[+tr.dataset.i]; go(eleveAnnee, c, e, bs[+tr.dataset.i]); });
+  };
+  render();
+  const a = onSnapshot(collection(db, "deblocages"), snap => { D = new Set(); snap.forEach(x => { const v = x.data(); if (mesUid.has(v.uid)) { D.add(v.doc + "_" + v.uid); noterRyd(v); } }); render(); }, () => {});
+  const b = onSnapshot(collection(db, "pointsdecours"), snap => { P = {}; snap.forEach(x => { const v = x.data(); if (mesUid.has(v.uid)) P[v.uid + "__" + v.pdc] = v; }); render(); }, () => {});
+  unsub = () => { a(); b(); };
+}
+function eleveAnnee(c, e, bilan){
+  setBar(e.nom, "Toute l'année", true);
+  $("#app").innerHTML = `<div class="card" style="padding:14px">${anneeHtml(bilan)}</div><p class="note">Barre : autonomie moyenne sur les dossiers · ◆ réussite aux évaluations de fin de dossier · courbe : un point par dossier (◆ sur la courbe = évaluation du dossier).</p>`;
+}
+function paneCompetences(c){
+  const chs = chapsCompetences(c);
+  $("#pane").innerHTML = `<div class="card"><button class="row" data-a="1"><span class="main"><span class="t">Toute l'année</span><span class="m">Suivi de chaque élève sur tous les dossiers · évaluations de fin de dossier</span></span><span class="chev"></span></button></div><div class="card">${chs.map((ch, i) => `<button class="row" data-i="${i}"><span class="main"><span class="t">${esc(ch.titre)}</span><span class="m">Profil de compétences · parcours avant l'évaluation</span></span><span class="chev"></span></button>`).join("")}</div>
+    <p class="note">Profil calculé d'après les coups de pouce ouverts (seulement dans les activités, TP et exercices dont tu as débloqué le corrigé) et les réponses à l'animation. Rien n'est noté : chaque élève ne voit que son propre profil.</p>`;
+  $("#pane").querySelectorAll(".row").forEach(b => b.onclick = () => b.dataset.a ? go(anneeCompetences, c) : go(chapitreCompetences, c, chs[+b.dataset.i]));
+}
+function chapitreCompetences(c, ch){
+  setBar(ch.titre, c.nom + " · compétences", true);
+  const el = elevesDe(c), mesUid = new Set(el.map(e => e.uid));
+  if (!el.length) { $("#app").innerHTML = `<p class="empty">Créez d'abord les comptes des élèves (onglet « Élèves et comptes »).</p>`; return; }
+  const parc = ch.docs.find(d => d.format === "parcours");
+  let P = {}, D = new Set();
+  const cs = COMPS.filter(k => Object.values(ch.competences.questions).some(q => Object.values(q).includes(k)));
+  const caseK = x => { if (!x) return "–"; const N = NIVEAUX[x.niveau];
+    return `<span style="background:${N.fond};color:${N.couleur}" title="${x.score != null ? x.score.toFixed(1).replace(".", ",") + " / 3" : ""}">${x.niveau === "vide" ? "…" : esc(N.lib)}</span>${x.alerte === "auto" ? ' <span class="al" title="Autonome en activité mais animation ratée">!</span>' : ""}`; };
+  const render = () => {
+    const prs = el.map(e => profilDe(ch, e.uid, P, D));
+    const moyenne = k => { const xs = prs.map(p => p[k] && p[k].score).filter(x => x != null); return xs.length ? xs.reduce((a, b) => a + b, 0) / xs.length : null; };
+    const enDirect = parc ? el.filter(e => { const v = P[e.uid + "__parcours:" + parc.corrige.id]; return v && !v.fini; }) : [];
+    const alertes = parc ? el.map(e => ({ e, s: etatParcours(P[e.uid + "__parcours:" + parc.corrige.id]) })).filter(x => x.s.rates) : [];
+    let html = `<div class="card grille cg"><table><tr><th class="nom">Élève</th>${cs.map(k => `<th>${esc(CLIBS[k])}</th>`).join("")}${parc ? "<th>Parcours</th>" : ""}</tr>`
+      + el.map((e, i) => { const v = parc && P[e.uid + "__parcours:" + parc.corrige.id], s = etatParcours(v);
+          return `<tr class="el" data-i="${i}"><td class="nom">${esc(e.nom)}</td>${cs.map(k => `<td class="k">${caseK(prs[i][k])}</td>`).join("")}${parc ? `<td class="pc">${D.has(parc.corrige.id + "_" + e.uid) ? esc(s.txt) + (s.rates ? ` <span class="al">⚠ ${s.rates}</span>` : "") : "🔒"}</td>` : ""}</tr>`; }).join("")
+      + `<tr class="tot"><td class="nom">Classe</td>${cs.map(k => { const m = moyenne(k); return `<td class="k">${m == null ? "–" : caseK({ niveau: niveauDe(m), score: m })}</td>`; }).join("")}${parc ? "<td></td>" : ""}</tr></table></div>`
+      + `<p class="note">Touche un élève pour le détail. <b>!</b> autonome en activité mais l'animation montre que ce n'est pas fixé · <span class="al">⚠ n</span> questions du parcours ratées deux fois : va le voir. « … » pas encore assez d'éléments (moins de 3 questions).${parc ? " Le parcours s'ouvre dans l'onglet Corrigés (colonne « Parcours »)." : ""}</p>`;
+    if (enDirect.length || alertes.length) html += `<p class="sec">Parcours en cours</p><div class="card">${(alertes.length ? alertes : enDirect.map(e => ({ e, s: etatParcours(P[e.uid + "__parcours:" + parc.corrige.id]) })))
+      .map(x => `<div class="exl"><b>${esc(x.e.nom)}</b><span>${esc(x.s.txt)}</span>${x.s.rates ? `<span class="al">⚠ ${x.s.rates} ratée${x.s.rates > 1 ? "s" : ""} deux fois</span>` : ""}</div>`).join("")}</div>`;
+    $("#app").innerHTML = html;
+    $("#app").querySelectorAll("tr.el").forEach(tr => tr.onclick = () => go(eleveCompetences, c, ch, el[+tr.dataset.i]));
+  };
+  render();
+  const a = onSnapshot(collection(db, "deblocages"), snap => { D = new Set(); snap.forEach(x => { const v = x.data(); if (mesUid.has(v.uid)) { D.add(v.doc + "_" + v.uid); noterRyd(v); } }); render(); }, e => toast("Lecture impossible : " + e.code));
+  const b = onSnapshot(collection(db, "pointsdecours"), snap => { P = {}; snap.forEach(x => { const v = x.data(); if (mesUid.has(v.uid)) P[v.uid + "__" + v.pdc] = v; }); render(); }, () => {});
+  unsub = () => { a(); b(); };
+}
+function eleveCompetences(c, ch, e){
+  setBar(e.nom, ch.titre, true);
+  const mesUid = new Set([e.uid]), parc = ch.docs.find(d => d.format === "parcours");
+  let P = {}, D = new Set(), EV = null;
+  evalTauxProf(c, ch, e).then(x => { EV = x; render(); });
+  const render = () => {
+    const pr = profilDe(ch, e.uid, P, D);
+    const pouces = ch.docs.filter(d => d.format === "pouce").map(d => { const k = numDoc(d.titre), v = P[e.uid + "__" + d.pouce], tags = ch.competences.questions[k] || {};
+      const nv = Object.entries((v && v.niveaux) || {}).filter(([q, n]) => n >= 1);
+      return `<div class="exl"><b>${esc(k || d.titre)}</b><span>${D.has(d.lie + "_" + e.uid) ? "" : "corrigé non débloqué (pas compté) · "}${v ? (nv.length ? nv.map(([q, n]) => `<span class="cp n${n}">${esc(q)} ${n}</span><small> ${esc(tags[q] || "")}</small>`).join(" ") : "fiche ouverte, aucun coup de pouce") : "fiche jamais ouverte"}</span></div>`; }).join("");
+    const an = P[e.uid + "__" + animIdP(ch)], rep = (an && an.reponses) || {}, tagsA = ch.competences.questions.Animation || {};
+    const anim = Object.keys(tagsA).map(n => { const p = pointsAnim(rep[n]); return `<span class="cp ${p === 3 ? "" : p === 2 ? "n1" : p === 0 ? "n3" : ""}" title="${esc(tagsA[n])}">${esc(n)} ${p === 3 ? "✓" : p === 2 ? "2e" : p === 0 ? "✗" : "–"}</span>`; }).join(" ");
+    const v = parc && P[e.uid + "__parcours:" + parc.corrige.id];
+    const parcH = !parc ? "" : !v ? `<p class="note">Parcours pas encore commencé${D.has(parc.corrige.id + "_" + e.uid) ? "" : " (verrouillé : à ouvrir dans l'onglet Corrigés)"}.</p>`
+      : `<div class="card">${(v.plan || []).map(p => { const r = (v.res || {})[p.id] || {}, q = Object.values(r), ok = q.filter(x => x.ok && x.t <= 2).length, ko = q.filter(x => x.t >= 2 && !x.ok).length;
+          return `<div class="exl"><b>${esc(libEx(p.id))}${p.opt ? " (facultatif)" : ""}</b><span>${q.length ? ok + " juste" + (ok > 1 ? "s" : "") + (ko ? ` · <span class="al">${ko} ratée${ko > 1 ? "s" : ""} deux fois</span>` : "") : "–"}</span></div>`; }).join("")}</div>`;
+    $("#app").innerHTML = `<div class="card" style="padding:14px">${profilHtml(pr, { detail: true, eval: EV || {} })}<p class="note">${esc(synthese(pr))}${EV ? " ◆ = réussite à l'évaluation de fin de dossier." : ""}</p></div>
+      ${parc ? `<p class="sec">Parcours avant l'évaluation</p>${parcH}` : ""}
+      <p class="sec">Coups de pouce ouverts</p><div class="card">${pouces}</div>
+      <p class="sec">Animation</p><div class="card" style="padding:12px 14px">${anim}<p class="note">✓ juste au 1er essai · 2e juste au 2e essai · ✗ correction affichée · – pas répondu</p></div>
+      <p class="sec">Remettre à zéro</p><div class="card" style="padding:12px 14px;display:flex;gap:8px;flex-wrap:wrap">
+        <button class="btn" type="button" id="raz1">Animation et parcours</button><button class="btn" type="button" id="raz2" style="background:#B42318">Tout le dossier (coups de pouce compris)</button>
+        <p class="note" style="width:100%">Efface les données de compétences de cet élève pour ce dossier (par exemple après un essai avec son compte, ou un parcours débloqué trop tôt). Son parcours sera recalculé à sa prochaine ouverture. Les corrigés débloqués ne changent pas.</p></div>`;
+    const raz = async tout => {
+      const ids = [animIdP(ch)].concat(parc ? ["parcours:" + parc.corrige.id] : []).concat(tout ? ch.docs.filter(d => d.format === "pouce").map(d => d.pouce) : []);
+      if (!confirm("Effacer " + (tout ? "toutes les données de compétences (coups de pouce, animation, parcours)" : "les réponses à l'animation et le parcours") + " de " + e.nom + " pour « " + ch.titre + " » ? C'est définitif.")) return;
+      try { for (const id of ids) await deleteDoc(doc(db, "pointsdecours", e.uid + "__" + id)); toast("Remis à zéro pour " + e.nom + "."); }
+      catch(x){ toast("Échec (" + (x.code || x.message) + ") : vérifiez la connexion ou les règles Firestore."); }
+    };
+    $("#raz1").onclick = () => raz(false); $("#raz2").onclick = () => raz(true);
+  };
+  render();
+  const a = onSnapshot(query(collection(db, "deblocages"), where("uid", "==", e.uid)), snap => { D = new Set(); snap.forEach(x => { const v = x.data(); D.add(v.doc + "_" + v.uid); noterRyd(v); }); render(); }, () => {});
+  const b = onSnapshot(query(collection(db, "pointsdecours"), where("uid", "==", e.uid)), snap => { P = {}; snap.forEach(x => { const v = x.data(); P[v.uid + "__" + v.pdc] = v; }); render(); }, () => {});
+  unsub = () => { a(); b(); };
+}
+
+/* ---------- Un corrigé : la liste des élèves à cocher ---------- */
+function docEleves(cid, d){
+  const c = CLASSES.find(x => x.id === cid);
+  setBar(d.titre, c.nom, true);
+  const el = elevesDe(c);
+  if (!el.length) { $("#app").innerHTML = `<p class="empty">Créez d'abord les comptes des élèves (onglet « Élèves et comptes »).</p>`; return; }
+  let on = new Set(), K = null, P = {}, CP = {};
+  $("#app").innerHTML = `<div class="progress" aria-hidden="true"><i id="pb"></i></div><p class="note" id="pn"></p>
+    <div class="card" id="list">${el.map(e => `<label class="row" style="cursor:pointer"><span class="main"><span class="t">${esc(e.nom)}</span><span class="m" data-m="${esc(e.uid)}">Verrouillé</span></span>
+      <span class="sw"><input type="checkbox" data-uid="${esc(e.uid)}" aria-label="Débloquer pour ${esc(e.nom)}"><span></span></span></label>`).join("")}</div>
+    <div class="btns"><button class="btn ok" id="all">Tout débloquer</button><button class="btn ghost" id="none">Tout verrouiller</button></div>`;
+  const boxes = [...$("#list").querySelectorAll("input")];
+  const paint = () => {
+    const etatPdc = uid => { const v = P[uid]; return v && v.termine ? "🟢 Point de cours terminé" : v ? "🟠 Point de cours en cours" : "⚪ Point de cours pas commencé"; };
+    const etatPouce = uid => { const v = CP[uid]; if (!v) return ""; const q = Object.entries(v.niveaux || {}).filter(([, n]) => n > 1);
+      return " · Coups de pouce : " + (q.length ? q.map(([k, n]) => k + " niv. " + n).join(", ") : "niveau 1 seulement"); };
+    boxes.forEach(b => { b.checked = on.has(b.dataset.uid); $(`[data-m="${b.dataset.uid}"]`).textContent = (b.checked ? (d.test ? "Test ouvert" : d.chapitre ? "Chapitre ouvert" : d.avecPdc ? etatPdc(b.dataset.uid) : "Corrigé débloqué") : "🔒 Verrouillé") + etatPouce(b.dataset.uid); });
+    $("#pb").style.width = (100 * on.size / el.length) + "%";
+    const nf = d.avecPdc ? el.filter(e => P[e.uid] && P[e.uid].termine).length : 0;
+    $("#pn").textContent = `${on.size} / ${el.length} élèves ont accès ${d.test ? "au test d'entrée" : d.chapitre ? "au chapitre" : "au corrigé"}.` + (d.avecPdc ? ` Points de cours terminés : ${nf} / ${on.size}.` : "");
+  };
+  const key = async () => { if (!K) { if (!MAITRE) throw new Error("cles"); K = await unwrap(d); } return K; };
+  const ref = uid => doc(db, "deblocages", d.corrige.id + "_" + uid);
+  const set = async (uid, val) => {
+    if (val) await setDoc(ref(uid), { uid, doc:d.corrige.id, classe:cid, cle: await key(), at: serverTimestamp() });
+    else await deleteDoc(ref(uid));
+  };
+  boxes.forEach(b => b.onchange = async () => {
+    const uid = b.dataset.uid, val = b.checked; b.disabled = true;
+    try { await set(uid, val); if (val) on.add(uid); else on.delete(uid); }
+    catch(e){ b.checked = !val; toast(e.message === "cles" ? "Clés absentes : importez le fichier dans Réglages." : "Échec, vérifiez la connexion."); }
+    b.disabled = false; paint();
+  });
+  const bulk = async (val) => {
+    try {
+      const k = val ? await key() : null, batch = writeBatch(db);
+      el.forEach(e => { if (val) batch.set(ref(e.uid), { uid:e.uid, doc:d.corrige.id, classe:cid, cle:k, at:serverTimestamp() }); else batch.delete(ref(e.uid)); });
+      await batch.commit(); toast(d.test ? (val ? "Test d'entrée ouvert à toute la classe." : "Test d'entrée refermé pour toute la classe.") : d.chapitre ? (val ? "Chapitre ouvert à toute la classe." : "Chapitre refermé pour toute la classe.") : val ? "Corrigé débloqué pour toute la classe." : "Corrigé verrouillé pour toute la classe.");
+    } catch(e){ toast(e.message === "cles" ? "Clés absentes : importez le fichier dans Réglages." : "Échec, vérifiez la connexion."); }
+  };
+  $("#all").onclick = () => bulk(true);
+  if (d.chapitre) { $("#all").textContent = "Ouvrir le chapitre à toute la classe"; $("#none").textContent = "Refermer le chapitre"; }
+  if (d.test) { $("#all").textContent = "Ouvrir le test à toute la classe"; $("#none").textContent = "Refermer le test"; }
+  $("#none").onclick = () => { if (confirm(d.test ? "Refermer ce test d'entrée pour toute la classe ?" : d.chapitre ? "Refermer ce chapitre pour toute la classe ?" : "Verrouiller ce corrigé pour toute la classe ?")) bulk(false); };
+  paint();
+  const mesUid = new Set(el.map(e => e.uid));
+  const a = onSnapshot(query(collection(db, "deblocages"), where("doc", "==", d.corrige.id)), snap => {
+    on = new Set(); snap.forEach(x => { const u = x.data().uid; if (mesUid.has(u)) on.add(u); }); paint();
+  }, e => toast("Lecture impossible : " + e.code));
+  /* Point de cours lié (22/11/2026) : état affiché sous le nom de l'élève, plus d'onglet à part */
+  const b = (d.avecPdc || (d.corrige && !d.test && !d.chapitre)) ? onSnapshot(collection(db, "pointsdecours"), snap => {
+    P = {}; CP = {};
+    snap.forEach(x => { const v = x.data(); if (!mesUid.has(v.uid)) return;
+      if (d.avecPdc && v.pdc === d.pdc) P[v.uid] = v;
+      if (v.type === "pouce" && v.pdc === "pouce:" + d.corrige.id) CP[v.uid] = v; });   // coups de pouce en cascade (24/11/2026)
+    paint();
+  }, () => {}) : () => {};
+  unsub = () => { a(); b(); };
+}
+
+/* == Évaluations == */
+const fmtDate = d => d ? d.split("-").reverse().join("/") : "";
+function evalsDe(cid){ return (EVAL.evaluations || []).filter(e => e.classe === cid).sort((a, b) => (b.date || "").localeCompare(a.date || "")); }
+async function voirPdf(item, titre){
+  const w = window.open("", "_blank");
+  try {
+    if (!EVK) throw new Error("cles");
+    const k = await crypto.subtle.importKey("raw", b64(await unwrapEv(item)), "AES-GCM", false, ["decrypt"]);
+    const r = await fetch(BASE + "docs/evaluations/" + item.fichier, {cache:"no-cache"}); if (!r.ok) throw new Error("x");
+    const buf = new Uint8Array(await r.arrayBuffer());
+    const url = URL.createObjectURL(new Blob([await crypto.subtle.decrypt({name:"AES-GCM", iv:buf.slice(0,12)}, k, buf.slice(12))], {type:"application/pdf"}));
+    if (w) w.location.href = url; else location.href = url;
+  } catch(e){ if (w) w.close(); toast(e.message === "cles" ? "Clés absentes : importez le fichier dans Réglages." : "Ouverture impossible."); }
+}
+function paneEvals(c){
+  const evs = evalsDe(c.id), el = elevesDe(c);
+  if (!evs.length) { $("#pane").innerHTML = `<p class="empty">Aucune évaluation corrigée pour cette classe.</p>`; return; }
+  const ids = new Set(evs.flatMap(e => e.copies.map(x => x.corrige.id))), mesUid = new Set(el.map(e => e.uid));
+  const render = counts => {
+    $("#pane").innerHTML = `<div class="card">` + evs.map((e, i) => {
+      const n = e.copies.reduce((a, x) => a + (counts[x.corrige.id] || 0), 0), t = e.copies.length;
+      return `<button class="row" data-i="${i}"><span class="main"><span class="t">${esc((e.date ? fmtDate(e.date) + " – " : "") + e.titre)}</span><span class="m">${n === t ? "Publiée pour toute la classe" : n ? n + " copie" + (n>1?"s":"") + " publiée" + (n>1?"s":"") : "Pas encore publiée"}</span></span><span class="count${n===t?" full":""}">${n}/${t}</span><span class="chev"></span></button>`;
+    }).join("") + `</div><p class="note">Chaque élève ne voit que sa propre copie, dans « Mes évaluations », une fois publiée.</p>`;
+    $("#pane").querySelectorAll(".row").forEach(b => b.onclick = () => go(evalEleves, c.id, evs[+b.dataset.i]));
+  };
+  render({});
+  unsub = onSnapshot(collection(db, "deblocages"), snap => {
+    const counts = {}; snap.forEach(x => { const v = x.data(); if (ids.has(v.doc) && mesUid.has(v.uid)) counts[v.doc] = (counts[v.doc] || 0) + 1; }); render(counts);
+  }, e => toast("Lecture impossible : " + e.code));
+}
+function evalEleves(cid, ev){
+  const c = CLASSES.find(x => x.id === cid);
+  setBar((ev.date ? fmtDate(ev.date) + " – " : "") + ev.titre, c.nom, true);
+  const el = elevesDe(c).slice().sort((a, b) => a.nom.localeCompare(b.nom, "fr"));
+  const cp = Object.fromEntries(ev.copies.map(x => [x.login, x]));
+  const avec = el.filter(e => cp[e.login]);
+  let on = new Set();
+  $("#app").innerHTML = `<div class="progress" aria-hidden="true"><i id="pb"></i></div><p class="note" id="pn"></p>
+    <div class="btns"><button class="btn ok" id="all">Publier pour toute la classe</button><button class="btn ghost" id="none">Tout retirer</button>${ev.bilan ? `<button class="btn ghost" id="bil">Voir le bilan de correction</button>` : ""}</div>
+    <div class="card" id="list">${el.map(e => cp[e.login]
+      ? `<div class="row" style="cursor:default"><span class="main"><span class="t">${esc(e.nom)}</span><span class="m" data-m="${esc(e.uid)}">Non publiée</span></span>
+         <button class="btn ghost" style="width:auto;margin:0 8px;padding:6px 10px" data-voir="${esc(e.login)}">Voir</button>
+         <label class="sw"><input type="checkbox" data-uid="${esc(e.uid)}" data-login="${esc(e.login)}" aria-label="Publier pour ${esc(e.nom)}"><span></span></label></div>`
+      : `<div class="row" style="cursor:default"><span class="main"><span class="t">${esc(e.nom)}</span><span class="m">Pas de copie</span></span></div>`).join("")}</div>`;
+  const boxes = [...$("#list").querySelectorAll("input")];
+  const paint = () => {
+    boxes.forEach(b => { b.checked = on.has(b.dataset.uid); $(`[data-m="${b.dataset.uid}"]`).textContent = b.checked ? "Publiée : l'élève voit sa copie" : "Non publiée"; });
+    $("#pb").style.width = (100 * on.size / Math.max(1, avec.length)) + "%";
+    $("#pn").textContent = `${on.size} / ${avec.length} copies publiées.`;
+  };
+  const ref = (uid, login) => doc(db, "deblocages", cp[login].corrige.id + "_" + uid);
+  const data = async (uid, login) => ({ uid, doc: cp[login].corrige.id, classe: cid, cle: await unwrapEv(cp[login]), at: serverTimestamp() });
+  boxes.forEach(b => b.onchange = async () => {
+    const uid = b.dataset.uid, login = b.dataset.login, val = b.checked; b.disabled = true;
+    try { if (!EVK) throw new Error("cles"); if (val) { await setDoc(ref(uid, login), await data(uid, login)); on.add(uid); } else { await deleteDoc(ref(uid, login)); on.delete(uid); } }
+    catch(e){ b.checked = !val; toast(e.message === "cles" ? "Clés absentes : importez le fichier dans Réglages." : "Échec, vérifiez la connexion."); }
+    b.disabled = false; paint();
+  });
+  $("#list").querySelectorAll("[data-voir]").forEach(b => b.onclick = () => voirPdf(cp[b.dataset.voir], b.dataset.voir));
+  if (ev.bilan) $("#bil").onclick = () => voirPdf(ev.bilan, "bilan");
+  const bulk = async val => {
+    try {
+      if (!EVK) throw new Error("cles");
+      const batch = writeBatch(db);
+      for (const e of avec) { if (val) batch.set(ref(e.uid, e.login), await data(e.uid, e.login)); else batch.delete(ref(e.uid, e.login)); }
+      await batch.commit(); toast(val ? "Copies publiées : chaque élève voit la sienne." : "Copies retirées.");
+    } catch(e){ toast(e.message === "cles" ? "Clés absentes : importez le fichier dans Réglages." : "Échec, vérifiez la connexion."); }
+  };
+  $("#all").onclick = () => bulk(true);
+  $("#none").onclick = () => { if (confirm("Retirer cette évaluation pour toute la classe ?")) bulk(false); };
+  paint();
+  const ids = new Set(ev.copies.map(x => x.corrige.id)), mesUid = new Set(avec.map(e => e.uid));
+  unsub = onSnapshot(collection(db, "deblocages"), snap => {
+    on = new Set(); snap.forEach(x => { const v = x.data(); if (ids.has(v.doc) && mesUid.has(v.uid)) on.add(v.uid); }); paint();
+  }, e => toast("Lecture impossible : " + e.code));
+}
+
+/* ---------- Élèves et comptes ---------- */
+function paneEleves(c){
+  const el = c.eleves || [], missing = el.filter(e => !e.uid).length;
+  $("#pane").innerHTML = `<div class="card">${el.map(e => `<div class="row" style="cursor:default"><span class="main"><span class="t">${esc(e.nom)}</span>
+      <span class="m"><span class="mono">${esc(e.login)}</span> · mot de passe <span class="mono">${esc(e.mdp)}</span></span></span>
+      ${e.uid ? `<span class="pill ok">compte actif</span>` : `<span class="pill no">à créer</span>`}</div>`).join("") || `<p class="empty">Aucun élève.</p>`}</div>
+    ${missing ? `<button class="btn" id="mk">Créer les ${missing} compte${missing>1?"s":""} manquant${missing>1?"s":""}</button>` : ""}
+    <button class="btn ghost" id="pr">Imprimer les fiches identifiants</button>
+    <p class="note">Les identifiants sont à distribuer une seule fois. Si un élève oublie son mot de passe, il est affiché ici.</p>`;
+  $("#pr").onclick = () => printCards(c);
+  if (missing) $("#mk").onclick = () => createAccounts(c);
+}
+
+async function createAccounts(c){
+  const btn = $("#mk"); btn.disabled = true;
+  const app2 = initializeApp(FB, "creation-" + Date.now()), a2 = getAuth(app2);
+  let done = 0, fail = 0;
+  for (const e of c.eleves) {
+    if (e.uid) continue;
+    btn.textContent = `Création… ${done + fail + 1}`;
+    const email = e.login + DOMAINE;
+    try {
+      let cred;
+      try { cred = await createUserWithEmailAndPassword(a2, email, e.mdp); }
+      catch(x){ if (x.code === "auth/email-already-in-use") cred = await signInWithEmailAndPassword(a2, email, e.mdp); else throw x; }
+      const uid = cred.user.uid; await signOut(a2);
+      await setDoc(doc(db, "eleves", uid), { nom:e.nom, classe:c.id, site:c.site, login:e.login, ...(e.premium ? { premium:true } : {}) });
+      e.uid = uid; done++;
+      await setDoc(doc(db, "classes", c.id), { eleves:c.eleves }, { merge:true });
+    } catch(x) { fail++; console.warn(e.login, x.code); }
+    await new Promise(r => setTimeout(r, 400));
+  }
+  toast(fail ? `${done} comptes créés, ${fail} en échec (réessayez plus tard).` : `${done} comptes créés.`);
+  classe(c.id, "eleves");
+}
+
+function printCards(c){
+  const el = c.eleves || [];
+  $("#print").innerHTML = `<div class="fiche">${el.map(e => `<div class="carte"><b>${esc(e.nom)}</b> — ${esc(c.nom)}
+    <div class="l">Site : <b>${esc(SITE_URL.replace(/essai\/$/, ""))}</b></div>
+    <div class="l">Identifiant : <b>${esc(e.login)}</b></div>
+    <div class="l">Mot de passe : <b>${esc(e.mdp)}</b></div>
+    <div class="u">Garde cette fiche. Ne communique pas ton mot de passe.</div></div>`).join("")}</div>`;
+  window.print();
+}
+
+
+/* ---------- Points de cours en ligne (22/11/2026) ----------
+   L'élève construit le point de cours de fin d'activité sur le site (débloqué avec le corrigé de l'activité).
+   Firestore « pointsdecours/<uid>__<id> » : etape, total, erreurs, termine. Suivi en direct, élève par élève. */
+function pdcsDe(site){
+  const c = CAT.classes.find(x => x.id === site); if (!c) return [];
+  return c.chapitres.map(ch => ({ ch, docs: ch.docs.filter(d => d.type === "Point de cours") })).filter(x => x.docs.length);
+}
+function panePdc(c){
+  const groupes = pdcsDe(c.site), el = elevesDe(c), mesUid = new Set(el.map(e => e.uid));
+  let P = null, D = null;
+  const render = () => {
+    if (!P || !D) return;
+    $("#pane").innerHTML = groupes.slice().reverse().map(g => {
+      const cartes = g.docs.map(d => {
+        let nf = 0, nc = 0;
+        const rows = el.map(e => {
+          const v = P[e.uid + "__" + d.pdc], ouvert = D.has(d.corrige.id + "_" + e.uid);
+          let m, cl;
+          if (v && v.termine) { nf++; m = "🟢 Terminé · " + (v.erreurs ? plur(v.erreurs, "erreur") : "aucune erreur") + (jour(v.date) ? " · " + jour(v.date) : ""); cl = "st-ok"; }
+          else if (v) { nc++; m = "🟠 En cours · étape " + (v.etape || 0) + "/" + (v.total || "?") + (v.erreurs ? " · " + plur(v.erreurs, "erreur") : ""); cl = "st-cours"; }
+          else { m = ouvert ? "⚪ Pas commencé (débloqué)" : "🔒 Pas encore débloqué (corrigé de l'activité)"; cl = "st-non"; }
+          return `<div class="row" style="cursor:default"><span class="main"><span class="t">${esc(e.nom)}</span><span class="m ${cl}">${esc(m)}</span></span></div>`;
+        }).join("");
+        return `<p class="sec">${esc(d.activite || d.titre)} – ${nf}/${el.length} terminé${nf > 1 ? "s" : ""}${nc ? " · " + nc + " en cours" : ""}</p><div class="card">${rows}</div>`;
+      }).join("");
+      return `<h2 style="margin:16px 4px 2px;font-size:1.15rem">${esc(g.ch.titre)}</h2>${cartes}`;
+    }).join("") + `<p class="note">Le point de cours se débloque en même temps que le corrigé de l'activité (onglet Corrigés). L'élève le construit sur le site avec le bouton « Vérifier » ; après deux essais faux, la réponse s'affiche (comptée comme une erreur). Un élève qui a beaucoup d'erreurs a peut-être cliqué au hasard : va le voir.</p>`;
+  };
+  $("#pane").innerHTML = `<p class="empty">Chargement…</p>`;
+  const a = onSnapshot(collection(db, "pointsdecours"), snap => { P = {}; snap.forEach(x => { const v = x.data(); if (mesUid.has(v.uid)) P[v.uid + "__" + v.pdc] = v; }); render(); },
+    e => { $("#pane").innerHTML = `<p class="empty">Lecture impossible (${esc(e.code)}).</p>`; });
+  const b = onSnapshot(collection(db, "deblocages"), snap => { D = new Set(); snap.forEach(x => D.add(x.id)); render(); }, () => { D = new Set(); render(); });
+  unsub = () => { a(); b(); };
+}
+
+/* ---------- Tests d'entrée et fiches de révision ---------- */
+const testsDe = site => (REV.tests || []).filter(t => t.site === site);
+/* Écoute en direct des tests faits et des fiches terminées (tous les élèves) */
+function suivreTests(cb){
+  let T = null, F = null;
+  const go2 = () => { if (T && F) cb(etatTests(T, F)); };
+  const a = onSnapshot(collection(db, "tests"), snap => { T = []; snap.forEach(x => T.push({ id: x.id, ...x.data() })); go2(); }, e => toast("Lecture des tests impossible : " + e.code));
+  const b = onSnapshot(collection(db, "revisions"), snap => { F = []; snap.forEach(x => F.push(x.data())); go2(); }, () => {});
+  unsub = () => { a(); b(); };
+}
+function etatTests(T, F){
+  const faites = {}; F.forEach(f => { faites[f.uid + "__" + f.test + "__" + f.fiche] = f; });
+  return T.map(t => {
+    const fiches = (t.aRevoir || []).map(f => ({ id: f, fait: faites[t.uid + "__" + t.test + "__" + f] || null }));
+    return { ...t, fiches, pret: fiches.every(x => x.fait) };
+  });
+}
+const titreTest = id => ((REV.tests || []).find(t => t.id === id) || {}).chapitre || id;
+const titreFiche = id => (REV.fiches[id] || {}).titre || id;
+const jour = ts => { try { return ts && ts.toDate ? ts.toDate().toLocaleDateString("fr-FR") : ""; } catch(_) { return ""; } };
+function afficherNotif(etat){
+  const box = $("#notif"); if (!box) return;
+  const nv = etat.filter(t => t.pret && !t.vuProf);
+  if (!nv.length) { box.innerHTML = ""; return; }
+  box.innerHTML = `<div class="notif"><h2>🔔 Prêts à commencer le chapitre</h2>` + nv.map(t =>
+    `<div class="it"><span><b>${esc(t.nom)}</b> – ${esc(titreTest(t.test))}<small>${t.fiches.length ? "Test fait, " + plur(t.fiches.length, "fiche") + " de révision " + (t.fiches.length > 1 ? "terminées" : "terminée") : "Test fait, aucune fiche à revoir"}</small></span><button class="mini" data-id="${esc(t.id)}">Vu</button></div>`).join("")
+    + (nv.length > 1 ? `<div style="text-align:right;margin-top:6px"><button class="mini" id="tousvus">Tout marquer comme vu</button></div>` : "") + `</div>`;
+  const vu = ids => Promise.all(ids.map(id => setDoc(doc(db, "tests", id), { vuProf: true }, { merge: true }))).catch(e => toast("Impossible : " + e.code));
+  box.querySelectorAll("[data-id]").forEach(b => b.onclick = () => vu([b.dataset.id]));
+  const t = box.querySelector("#tousvus"); if (t) t.onclick = () => vu(nv.map(x => x.id));
+}
+
+/* Onglet Tests (24/11/2026) : seulement les tests du niveau de la classe (1re / 2e année),
+   en tableau : élèves en lignes, un test (= un chapitre) par colonne, cadenas comme pour les corrigés. */
+const anDeClasse = c => { const m = /(\d)\s*(?:re|ère|e|ème)\s+ann[ée]e/i.exec(c.nom || ""); return m ? +m[1] : null; };
+const anDuTest = t => { const k = (CAT && CAT.classes || []).find(x => x.id === t.site); if (!k || !t.verrou) return null;
+  const ch = k.chapitres.find(h => h.verrou && h.verrou.id === t.verrou.chap); return ch && ch.annee ? ch.annee : null; };
+const testsClasse = c => { const a = anDeClasse(c); return testsDe(c.site).filter(t => { const b = anDuTest(t); return !a || !b || a === b; }); };
+function paneTests(c){
+  const tests = testsClasse(c), el = elevesDe(c), mesUid = new Set(el.map(e => e.uid));
+  if (!tests.length) { $("#pane").innerHTML = `<p class="empty">Aucun test d'entrée pour cette classe.</p>`; return; }
+  if (!el.length) { $("#pane").innerHTML = `<p class="empty">Créez d'abord les comptes des élèves (onglet « Élèves et comptes »).</p>`; return; }
+  let etat = [], D = new Set(), busy = new Set(); const cles = {};
+  const lockDe = t => t.verrou ? { titre: t.titre, test: true, chapitre: true, corrige: t.verrou } : null;
+  const key = async t => { if (!cles[t.id]) { if (!MAITRE) throw new Error("cles"); cles[t.id] = await unwrap(lockDe(t)); } return cles[t.id]; };
+  const ref = (t, uid) => doc(db, "deblocages", t.verrou.id + "_" + uid);
+  const ouvert = (t, uid) => !t.verrou || D.has(t.verrou.id + "_" + uid);
+  const court = t => { const s = t.chapitre || t.titre || ""; return s.length > 18 ? s.slice(0, 16) + "…" : s; };
+  const caseDe = (t, uid) => {
+    const r = etat.find(x => x.uid === uid && x.test === t.id);
+    if (r) { const nf = r.fiches.filter(x => x.fait).length;
+      return `<span class="dot ${r.pret ? "fini" : "cours"}" title="${r.pret ? "Prêt pour le chapitre" : "Fiches de révision en cours"}"></span><small class="tsc">${esc(r.score + "/" + r.sur)}${r.fiches.length ? " · fiches " + nf + "/" + r.fiches.length : ""}</small>`; }
+    return ouvert(t, uid) ? `<span class="dot non" title="Test ouvert, pas encore fait"></span>` : "🔒";
+  };
+  const render = () => {
+    const sx = $(".grille") ? $(".grille").scrollLeft : 0, sy = $(".grille") ? $(".grille").scrollTop : 0;
+    const tot = t => { const fait = etat.filter(x => x.test === t.id && mesUid.has(x.uid)), prets = fait.filter(x => x.pret).length;
+      const ouv = el.filter(e => ouvert(t, e.uid)).length;
+      return `${t.verrou ? "🔓 " + ouv + "/" + el.length + "<br>" : ""}faits ${fait.length}/${el.length}<br>prêts ${prets}/${el.length}`; };
+    $("#pane").innerHTML = `<div class="card grille"><table><tr><th class="nom">Élève</th>${tests.map((t, j) => `<th class="col tcol" data-j="${j}" title="${esc(t.titre)}">${esc(court(t))}</th>`).join("")}</tr>`
+      + el.map(e => `<tr><td class="nom">${esc(e.nom)}</td>${tests.map((t, j) => `<td class="c${busy.has(t.id + "_" + e.uid) ? " busy" : ""}" data-j="${j}" data-uid="${esc(e.uid)}">${caseDe(t, e.uid)}</td>`).join("")}</tr>`).join("")
+      + `<tr class="tot"><td class="nom">Classe</td>${tests.map(t => `<td>${tot(t)}</td>`).join("")}</tr></table></div>`
+      + `<p class="note">🔒 test fermé : touche la case pour l'ouvrir à l'élève (touche-la à nouveau pour le refermer tant qu'il ne l'a pas fait). Touche le titre d'une colonne pour toute la classe. Une fois le test fait, touche la case pour voir ses réponses.<br><span class="dot non"></span> ouvert, pas encore fait · <span class="dot cours"></span> fait, fiches de révision en cours · <span class="dot fini"></span> prêt pour le chapitre</p>`
+      + `<p class="note">Le test et les fiches se font sur le site, onglet « Mes révisions ». Les fiches des compétences ratées s'ouvrent toutes seules pour l'élève. Une fiche n'est « terminée » que lorsque ses trois questions sont réussies.</p>`;
+    if ($(".grille")) { $(".grille").scrollLeft = sx; $(".grille").scrollTop = sy; }
+    $("#pane").querySelectorAll("td.c").forEach(td => td.onclick = async () => {
+      const t = tests[+td.dataset.j], uid = td.dataset.uid, id = t.id + "_" + uid;
+      if (etat.some(x => x.uid === uid && x.test === t.id)) return go(testEleve, c.id, t.id, uid);
+      if (!t.verrou || busy.has(id)) return;
+      const val = !D.has(t.verrou.id + "_" + uid); busy.add(id); render();
+      try { if (val) await setDoc(ref(t, uid), { uid, doc:t.verrou.id, classe:c.id, cle: await key(t), at: serverTimestamp() }); else await deleteDoc(ref(t, uid)); }
+      catch(e){ toast(e.message === "cles" ? "Clés absentes : importez le fichier dans Réglages." : "Échec, vérifiez la connexion."); }
+      busy.delete(id); render();
+    });
+    $("#pane").querySelectorAll("th.tcol").forEach(th => th.onclick = async () => {
+      const t = tests[+th.dataset.j]; if (!t.verrou) return toast("Ce test n'a pas de cadenas.");
+      const tous = el.every(e => ouvert(t, e.uid));
+      if (!confirm((tous ? "Refermer le test « " : "Ouvrir le test « ") + t.chapitre + " » pour toute la classe ?")) return;
+      try { const k = tous ? null : await key(t), batch = writeBatch(db);
+        el.forEach(e => { if (tous) batch.delete(ref(t, e.uid)); else batch.set(ref(t, e.uid), { uid:e.uid, doc:t.verrou.id, classe:c.id, cle:k, at:serverTimestamp() }); });
+        await batch.commit(); toast(tous ? "Test d'entrée refermé pour toute la classe." : "Test d'entrée ouvert à toute la classe."); }
+      catch(e){ toast(e.message === "cles" ? "Clés absentes : importez le fichier dans Réglages." : "Échec, vérifiez la connexion."); }
+    });
+  };
+  $("#pane").innerHTML = `<p class="empty">Chargement…</p>`;
+  suivreTests(x => { etat = x; render(); });
+  const u1 = unsub;
+  const u2 = onSnapshot(collection(db, "deblocages"), snap => {
+    D = new Set(); snap.forEach(x => { const v = x.data(); if (mesUid.has(v.uid)) D.add(v.doc + "_" + v.uid); }); render();
+  }, e => toast("Lecture impossible : " + e.code));
+  unsub = () => { u1(); u2(); };
+}
+
+let CACHE_TESTS = {};
+async function cleOutils(){
+  if (KOUT) return KOUT;
+  for (const id in SITES) {
+    const wk = CAT.outilsWk && CAT.outilsWk[id]; if (!wk) continue;
+    try {
+      const k = await crypto.subtle.importKey("raw", b64(SITES[id]), "AES-GCM", false, ["decrypt"]);
+      const w = b64(wk);
+      KOUT = await crypto.subtle.importKey("raw", await crypto.subtle.decrypt({name:"AES-GCM", iv:w.slice(0,12), additionalData:enc.encode("outils")}, k, w.slice(12)), "AES-GCM", false, ["decrypt"]);
+      return KOUT;
+    } catch(_){}
+  }
+  return null;
+}
+async function contenuTest(t){
+  if (CACHE_TESTS[t.id]) return CACHE_TESTS[t.id];
+  let k;
+  if (t.verrou) {   // test sous son propre cadenas : clé du test enveloppée par la clé maître
+    if (!MAITRE) return null;
+    const w = b64(t.verrou.wk);
+    k = await crypto.subtle.importKey("raw", await crypto.subtle.decrypt({name:"AES-GCM", iv:w.slice(0,12), additionalData:enc.encode(t.verrou.id)}, MAITRE, w.slice(12)), "AES-GCM", false, ["decrypt"]);
+  } else k = await cleOutils();
+  if (!k) return null;
+  const buf = new Uint8Array(await (await fetch(BASE + "docs/revisions/" + t.fichier, {cache:"no-cache"})).arrayBuffer());
+  return CACHE_TESTS[t.id] = JSON.parse(new TextDecoder().decode(await crypto.subtle.decrypt({name:"AES-GCM", iv:buf.slice(0,12)}, k, buf.slice(12))));
+}
+const sansLatex = s => String(s || "").replace(/\$([^$]*)\$/g, (m, x) => x.replace(/\\text\{([^}]*)\}/g, "$1").replace(/\\Omega/g, "Ω").replace(/\\log/g, "log").replace(/\\ /g, " ").replace(/\{,\}/g, ",").replace(/_(\w)/g, "$1").replace(/[{}\\]/g, ""));
+
+function testEleve(cid, tid, uid){
+  const c = CLASSES.find(x => x.id === cid), t = (REV.tests || []).find(x => x.id === tid), e = elevesDe(c).find(x => x.uid === uid);
+  setBar(e.nom, "Test d'entrée – " + t.chapitre, true);
+  $("#app").innerHTML = `<p class="empty">Chargement…</p>`;
+  let T = null; contenuTest(t).then(x => { T = x; }).catch(() => {});
+  suivreTests(async etat => {
+    const r = etat.find(x => x.uid === uid && x.test === tid);
+    if (!r) { $("#app").innerHTML = `<p class="empty">Le test a été effacé.</p>`; return; }
+    try { T = T || await contenuTest(t); } catch(_){}
+    const qs = (r.justes || []).map((ok, i) => {
+      const q = T && T.questions[i];
+      return `<div class="qrow"><span class="r ${ok ? "ok" : "ko"}">${ok ? "✓" : "✗"}</span><span class="x">Question ${i + 1}${q ? " – " + esc(titreFiche(q.fiche)) : ""}<small>${q ? esc(sansLatex(q.enonce)) + "<br>" : ""}Réponse : ${esc((r.reponses || [])[i] || "(vide)")}${q ? " " + esc(q.unite || "") + (ok ? "" : " · attendu " + esc(String(q.reponse).replace(".", ",")) + " " + esc(q.unite || "")) : ""}</small></span></div>`;
+    }).join("");
+    const fs = r.fiches.map(f => `<div class="qrow"><span class="r ${f.fait ? "ok" : "ko"}">${f.fait ? "✓" : "…"}</span><span class="x">${esc(titreFiche(f.id))}<small>${f.fait ? "Terminée le " + jour(f.fait.date) + " · " + (f.fait.erreurs ? plur(f.fait.erreurs, "réponse fausse") + " avant de réussir" : "réussie du premier coup") : "Pas encore terminée"}</small></span></div>`).join("");
+    $("#app").innerHTML = `<p class="note" style="margin:14px 4px 6px">Fait le ${jour(r.date)} · <b>${r.score}/${r.sur}</b> · ${r.pret ? '<span class="st-ok">✅ Prêt pour le chapitre</span>' : '<span class="st-cours">Fiches en cours</span>'}</p>
+      <h2 style="margin:14px 4px 6px;font-size:1.1rem">Fiches de révision ouvertes</h2><div class="card">${fs || '<div class="qrow"><span class="x">Aucune : toutes les compétences sont acquises.</span></div>'}</div>
+      <h2 style="margin:14px 4px 6px;font-size:1.1rem">Réponses au test</h2><div class="card">${qs}</div>
+      <div class="btns"><button class="btn ghost" id="redo">Faire refaire le test</button></div>`;
+    $("#redo").onclick = async () => {
+      if (!confirm("Effacer le test de " + e.nom + " et ses fiches terminées ? Il pourra refaire le test.")) return;
+      try {
+        await Promise.all(r.fiches.filter(f => f.fait).map(f => deleteDoc(doc(db, "revisions", uid + "__" + tid + "__" + f.id))));
+        await deleteDoc(doc(db, "tests", r.id)); toast("Test effacé."); $("#back").click();
+      } catch(x){ toast("Impossible : " + x.code); }
+    };
+  });
+}
+
+/* ---------- Réglages : import du fichier ---------- */
+function settings(){
+  setBar("Réglages", "", true);
+  $("#app").innerHTML = `<p class="sec">Clés et listes de classes</p>
+    <div class="card" style="padding:16px">
+      <p style="margin-top:0">Importez « Fichier pour l'appli professeur.json » (dossier « Site - contenu » du Mac). À refaire seulement si les listes de classes changent.</p>
+      <input type="file" id="f" accept=".json,application/json" hidden>
+      <button class="btn" id="pick">Choisir le fichier…</button><p class="err" id="err"></p></div>
+    <p class="sec">Compte</p>
+    <div class="card"><button class="row" id="out"><span class="main"><span class="t">Se déconnecter</span></span></button></div>`;
+  $("#pick").onclick = () => $("#f").click();
+  $("#f").onchange = async () => {
+    const file = $("#f").files[0]; if (!file) return;
+    const err = $("#err"); err.textContent = "";
+    try {
+      const j = JSON.parse(await file.text());
+      if (j.format !== "appli-prof-1") throw new Error("Ce n'est pas le bon fichier.");
+      const batch = writeBatch(db);
+      batch.set(doc(db, "prive", "cles"), { sites:j.cles, corriges:j.corriges });
+      if (j.evaluations) batch.set(doc(db, "prive", "evaluations"), { cle:j.evaluations });
+      for (const s in j.cles) batch.set(doc(db, "clesSite", s), { cle:j.cles[s] });
+      const old = {}; CLASSES.forEach(c => (c.eleves || []).forEach(e => { if (e.uid) old[e.login] = e.uid; }));
+      j.classes.forEach((c, i) => batch.set(doc(db, "classes", c.id), { nom:c.nom, site:c.site, ordre:i,
+        eleves:c.eleves.map(e => ({ nom:e.nom, login:e.login, mdp:e.mdp, ...(e.premium ? { premium:true } : {}), ...(old[e.login] ? { uid:old[e.login] } : {}) })) }));
+      await batch.commit();
+      await loadAll(); toast("Import réussi."); home();
+    } catch(x){ err.textContent = x.message && !x.code ? x.message : "Import impossible (" + (x.code || "erreur") + ")."; }
+  };
+  $("#out").onclick = async () => { await signOut(auth); };
+}
+
+onAuthStateChanged(auth, async user => {
+  stopLive();
+  if (!user) return loginScreen();
+  if (user.email !== PROF) { await signOut(auth); return loginScreen(); }
+  try { await loadAll(); home(); }
+  catch(e){ $("#app").innerHTML = `<p class="empty">Chargement impossible (${esc(e.code || e.message)}). Vérifiez la connexion puis rechargez.</p>`; setBar("Corrigés", "", false); }
+});
+</script>
+<script>
+/* Remplace les émojis 🔒/🔓 par des cadenas dessinés bien distincts (24/11/2026) */
+(function(){
+  const F='<svg class="lk" viewBox="0 0 24 24" aria-label="verrouillé"><path d="M7 11V7.5a5 5 0 0 1 10 0V11" fill="none" stroke="#B42318" stroke-width="2.6" stroke-linecap="round"/><rect x="4" y="10.5" width="16" height="12" rx="2.5" fill="#B42318"/><circle cx="12" cy="15.6" r="1.7" fill="#fff"/><rect x="11.1" y="16" width="1.8" height="3.6" rx=".9" fill="#fff"/></svg>';
+  const O='<svg class="lk" viewBox="0 0 24 24" aria-label="ouvert"><path d="M17 11V6.5a5 5 0 0 0-9.6-2" fill="none" stroke="#2E7D32" stroke-width="2.6" stroke-linecap="round" transform="rotate(-28 17 11) translate(0 -2.5)"/><rect x="4" y="10.5" width="16" height="12" rx="2.5" fill="#2E7D32"/><path d="M8.3 16.6l2.5 2.5 4.9-5" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+  const RX=/[\u{1F512}\u{1F513}]/u, SKIP=/^(SCRIPT|STYLE|TEXTAREA|INPUT|OPTION|SELECT|TITLE)$/;
+  function fix(root){
+    const w=document.createTreeWalker(root,NodeFilter.SHOW_TEXT,{acceptNode:n=>RX.test(n.nodeValue)&&n.parentNode&&!SKIP.test(n.parentNode.nodeName)?1:2});
+    const L=[]; while(w.nextNode()) L.push(w.currentNode);
+    L.forEach(n=>{ const sp=document.createElement("span");
+      sp.innerHTML=n.nodeValue.replace(/[&<>]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;"}[c])).replace(/\u{1F512}\uFE0F?/gu,F).replace(/\u{1F513}\uFE0F?/gu,O);
+      const fr=document.createDocumentFragment(); while(sp.firstChild) fr.appendChild(sp.firstChild); n.parentNode.replaceChild(fr,n); });
+  }
+  const go=()=>{ fix(document.body); new MutationObserver(ms=>ms.forEach(m=>{ if(m.type==="characterData"){ if(m.target.parentNode) fix(m.target.parentNode); } else m.addedNodes.forEach(a=>{ if(a.nodeType===3){ if(a.parentNode) fix(a.parentNode); } else if(a.nodeType===1) fix(a); }); })).observe(document.body,{childList:true,subtree:true,characterData:true}); };
+  document.readyState==="loading"?document.addEventListener("DOMContentLoaded",go):go();
+})();
+</script>
+<script>
+/* 30/11/2026 : hauteur de la barre bleue, pour que le cadre du tableau tienne dans l'écran sous la barre */
+(() => { const maj = () => { const b = document.querySelector(".bar"); if (b) document.documentElement.style.setProperty("--barH", b.getBoundingClientRect().height + "px"); };
+  maj(); window.addEventListener("resize", maj); window.addEventListener("pageshow", maj); document.addEventListener("visibilitychange", maj);
+  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", maj); })();
+</script>
+</body>
+</html>

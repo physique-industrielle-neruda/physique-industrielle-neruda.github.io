@@ -450,13 +450,14 @@ import { profil as calcProfil, profilHtml, synthese, PROFIL_CSS, bilanAnnee, ann
 import { creerBinomes } from "./binomes.js";
 import { etat as etatRythme, STATUTS, heures, exemplesId, itemDuDoc, rythmeDoc, oralCible, comDe, prevision, estApprenti, MAISON } from "./rythme.js?v=20261127f";
 import { creerDevoirs } from "./devoirs.js?v=20261127f";
+import { creerStore } from "./demo-store.js?v=1";
 
 const FB = {"apiKey":"AIzaSyDH32Ma0shVbsIHR0xNJbahb5MO0RKHRS0","authDomain":"physique-neruda.firebaseapp.com","projectId":"physique-neruda","storageBucket":"physique-neruda.firebasestorage.app","messagingSenderId":"62730174289","appId":"1:62730174289:web:588c846aadd4eec2109d70"};
 const DOMAINE = "@physique-neruda.firebaseapp.com";
 const PROF = "prof" + DOMAINE;
 const app = initializeApp(FB), auth = getAuth(app), db = getFirestore(app);
 /* Compte de démonstration : aucune écriture vers Firebase (voir « Compte de démonstration » plus bas) */
-const setDoc = (r, v, o) => S.demo ? demoEcrire(r, v) : fbSetDoc(r, v, o);
+const setDoc = (r, v, o) => S.demo ? demoEcrire(r, v, o) : fbSetDoc(r, v, o);
 
 const BASE = /\/essai\/(index\.html)?$/.test(location.pathname) ? "../" : "";
 const $ = s => document.querySelector(s);
@@ -518,6 +519,10 @@ function avecSigne(html){ return html.indexOf("__signeMoins") >= 0 ? html : (/<\
 async function corrKey(d){
   const id = d.corrige.id;
   if (S.corr[id]) return importKey(b64(S.corr[id]));
+  if (S.demo && S.demoMaitre && id === "planning") {   // démonstration : le vrai planning (pas de données d'élève)
+    const w = b64(d.corrige.wk);
+    return importKey(await crypto.subtle.decrypt({name:"AES-GCM", iv:w.slice(0,12), additionalData:enc.encode(id)}, S.demoMaitre, w.slice(12)));
+  }
   if ((S.prof || S.premium) && S.maitre) {
     const w = b64(d.corrige.wk);
     const raw = await crypto.subtle.decrypt({name:"AES-GCM", iv:w.slice(0,12), additionalData:enc.encode(id)}, S.maitre, w.slice(12));
@@ -846,7 +851,8 @@ function renderNav(){
   if (S.user && testsOuverts().length) { const n = fichesAFaire(); items.push({id:"revisions", n:"Mes révisions", mini:"Révisions", s: n ? n + " fiche" + (n > 1 ? "s" : "") + " à travailler" : "Tests d'entrée et fiches"}); }
   if (S.user && (CAT.outils || []).length) items.push({id:"outils", n:"Outils", mini:"Outils", s:"Fiches méthodes et simulations"});
   if (S.demo) items.push({id:"demo", n:"Démonstration", mini:"Démo", s:"Changer d'élève"});
-  for (const it of items) {
+  const itemsVus = demoCoteProf() ? [{id:"demo-appli", n:"Appli professeur", mini:"Appli", s:"Téléphone · classes fictives"}, {id:"demo-calendrier", n:"Calendrier", mini:"Calendrier", s:"Le vrai, toutes les classes"}, {id:"demo", n:"Démonstration", mini:"Démo", s:"Changer d'élève"}] : items;
+  for (const it of itemsVus) {
     const b = document.createElement("button");
     b.type = "button"; b.setAttribute("aria-pressed", String(it.id === current));
     b.innerHTML = `<span class="n">${esc(it.n)}</span><span class="n mini">${esc(it.mini)}</span><span class="s">${esc(it.s)}</span>`;
@@ -862,7 +868,7 @@ function renderWho(){
   const grp = (CAT.groupes || []).find(g => g.id === S.groupe);
   w.innerHTML = `<span>Connecté : <strong>${esc(S.prof ? "Professeur" : S.nom)}</strong>${grp && !S.prof && !S.premium ? " · " + esc(grp.nom) : ""}</span><span><button class="linkbtn" type="button" data-act="sortie">Se déconnecter</button><button class="linkbtn nv-only nv-theme" type="button" data-act="theme">${nvTheme() ? "Mode clair" : "Mode sombre"}</button></span>`;
   w.querySelector('[data-act="theme"]').onclick = nvBasculeTheme;
-  w.querySelector('[data-act="sortie"]').onclick = async () => { BIN.deconnexion(); await signOut(auth); location.hash = ""; };
+  w.querySelector('[data-act="sortie"]').onclick = async () => { BIN.deconnexion(); if (S.demo) demoQuitter(); await signOut(auth); location.hash = ""; };
 }
 
 function docRow(c, d){
@@ -1141,7 +1147,8 @@ function nvEtapes(c, ch, docs){
     }
     if (g.r === "Animation") {
       const xs = itsDe(x => x.anim), ri = ch.rythme ? ch.rythme.items.find(x => x.anim) : null;
-      E.push({ cle: k, type: "Animation", lab: "Animation" + (ri ? " · " + nvDuree(ri.duree) + " max" : ""), titre: "Reprise des notions", docs: g.docs, etat: xs.length ? etatDe(xs) : null });
+      E.push({ cle: k, type: "Animation", lab: "Animation" + (ri && ri.maison ? " · à la maison, obligatoire" : ri ? " · " + nvDuree(ri.duree) + " max" : ""), titre: "Reprise des notions", docs: g.docs, etat: xs.length ? etatDe(xs) : null,
+        note: ri && ri.maison ? "<b>À faire à la maison – obligatoire.</b> L'animation est <b>pour toi</b> : elle te sert à vérifier que tu as compris et à te préparer à l'évaluation. <b>Tes réponses ne sont pas notées</b>, une erreur ne te fait rien perdre, et la correction s'affiche après deux essais : c'est fait pour ça. Ce qui compte dans ta note d'investissement (3 points), c'est seulement de l'avoir faite avant l'évaluation. Si tu la fais faire par quelqu'un d'autre ou par une IA, tu perds ton entraînement, et c'est à l'évaluation que tu le paieras." : "" });
       return;
     }
     if (g.r === "Mon profil de compétences") {
@@ -1285,6 +1292,8 @@ function nvEtape(c, e, n, actuelle, ouvrir){
   d.innerHTML = `<summary>${nvTuile(T.ico, T.c, 38, 10)}<span class="txt"><span class="lab" style="--c:${T.c}">${esc(e.lab)}</span><span class="tt">${esc(e.titre)}</span></span>${etat ? `<span class="nv-etat ${e.etat}">${esc(etat)}</span>` : ""}<span class="nv-chev" aria-hidden="true"></span></summary>`;
   d.addEventListener("toggle", () => { if (d.open) { opened.add(e.cle); fermes.delete(e.cle); } else { opened.delete(e.cle); fermes.add(e.cle); } });
   const corps = document.createElement("div");
+  if (e.note) { const n = document.createElement("div"); n.className = "nv-note"; n.style.cssText = "background:#FBE5D6;border-left:4px solid #C55A11;border-radius:8px;padding:10px 12px;margin:4px 0 10px;font-size:.92rem;line-height:1.45;color:#5A2A08";
+    n.innerHTML = e.note; corps.appendChild(n); }   // 02/12/2026 : animation « à la maison, obligatoire » (texte fixe du code, pas de contenu élève)
   if (e.test) { const ul = document.createElement("ul"); ul.className = "docs"; ul.appendChild(ligneTest(c, e.test)); corps.appendChild(ul); }
   if (e.docs.length) { const ul = document.createElement("ul"); ul.className = "docs"; e.docs.forEach(x => ul.appendChild(docRow(c, x))); corps.appendChild(ul); }
   (e.sous || []).forEach(p => {
@@ -1310,9 +1319,12 @@ try { const t = localStorage.getItem("theme"); if (t) document.documentElement.s
 
 
 function render(){
+  if (DEMO_GEN) return;   // démonstration : classes fictives en cours de préparation
   renderNav(); renderWho(); controleDonnees();
-  setTimeout(() => { if (!document.querySelector(".donnees-ov")) DEV.verifier(); }, 0);   // 27/11/2026 : « Où t'es-tu arrêté ? »
+  if (!demoCoteProf()) setTimeout(() => { if (!document.querySelector(".donnees-ov") && !demoCoteProf()) DEV.verifier(); }, 0);   // 27/11/2026 : « Où t'es-tu arrêté ? »
   document.body.classList.add("nv");
+  { const pd = $("#demoProf"); if (pd) pd.hidden = !(S.demo && current === "demo-appli"); }
+  if (demoCoteProf()) { VUE_REV = null; $("#searchBox").hidden = true; const v = $("#view"); v.innerHTML = ""; const b = demoBandeau(); if (b) v.appendChild(b); renderDemoProf(v); return; }
   if (VUE_REV) return;   // test en cours ou résultat affiché : ne pas effacer
   $("#searchBox").hidden = !S.user || current === "revisions" || current === "mes-evaluations" || current === "mes-competences" || current === "calendrier";
   const view = $("#view"); view.innerHTML = "";
@@ -1513,7 +1525,7 @@ function jaugeBox(c, ch){
     <p class="ry-msg">Il te reste <b>${heures(e.reste)}</b> de travail. Il reste <b>${heures(e.resteCours)}</b> de cours avant la fin du dossier${dateEval && !pvE ? ` (évaluation le ${esc(dateEval)})` : ""}. ${conseil}${conseilEss}${evTxt}</p>
     ${apercu ? "" : DEV.bloc(c, ch, e)}
     ${oralBox(ch, apercu)}
-    <details class="ry-liste"><summary>Ce qu'il me reste à faire</summary><ol>${e.items.map(x => `<li class="${x.fait ? "ok" : x.part ? "part" : ""}">${x.fait ? "✓ " : ""}${esc(x.titre)} <span>(${e.ess && x.horsEss ? "facultatif, " : ""}${x.tp ? "en classe avec tout le monde, hors jauge" : heures(x.duree)}${x.part && !x.fait ? ", " + Math.round(100 * x.part) + " % fait" : ""})</span></li>`).join("")}</ol>
+    <details class="ry-liste"><summary>Ce qu'il me reste à faire</summary><ol>${e.items.map(x => `<li class="${x.fait ? "ok" : x.part ? "part" : ""}">${x.fait ? "✓ " : ""}${esc(x.titre)} <span>(${e.ess && x.horsEss ? "facultatif, " : ""}${x.maison ? "à la maison, obligatoire ; tes réponses ne sont pas notées : c'est ton entraînement pour l'évaluation" : x.tp ? "en classe avec tout le monde, hors jauge" : heures(x.duree)}${x.part && !x.fait ? ", " + Math.round(100 * x.part) + " % fait" : ""})</span></li>`).join("")}</ol>
       ${ch.rythme.facultatifs ? `<p class="ry-note"><b>Facultatif</b> (hors jauge, à faire si tu as le temps, en classe ou à la maison) : ${esc(ch.rythme.facultatifs.map(x => x.titre).join(" · "))}.</p>` : ""}<p class="ry-note">${e.items.some(x => x.tp) ? "Les TP se font en classe tous ensemble : ils ne comptent pas dans la jauge. Une activité, un TP ou un exercice" : "Une activité ou un exercice"} compte comme fait quand le professeur a débloqué son corrigé. Un exemple du cours compte comme fait quand tu as ouvert sa correction (sous-dossier « Cours », « Correction des exemples »).${e.items.some(x => x.pdc) ? " Un point de cours compte comme fait quand tu l'as terminé en ligne." : ""} Les coups de pouce ne comptent jamais contre toi.${ch.rythme.devoirs ? " Le travail à la maison fait avancer ta jauge comme en classe : il compte dès que le professeur l'a vérifié (corrigé débloqué) ou dès que tu l'as terminé en ligne." : ""}</p></details>`;
   if (!apercu) DEV.brancher(box, c, ch);
   return box;
@@ -2237,6 +2249,10 @@ async function chargerCalendrier(){
 async function chargerRythmesCal(){
   if (CAL_RY) return CAL_RY;
   CAL_RY = {}; CAL_UNL = {};
+  if (S.demo) { const R = S.demoCalResume;
+    if (R && R.unl) { Object.assign(CAL_UNL, R.unl); for (const k in (R.ry || {})) { const [classe, chap] = k.split("|"); CAL_RY[k] = { classe, chap, seances: R.ry[k].seances || [], evalDate: R.ry[k].evalDate || "" }; } }
+    else CAL_RY.illisible = true;
+    return CAL_RY; }
   try { const snap = await getDocs(collection(db, "deblocages"));
     snap.forEach(x => { const v = x.data(); if (!v.doc || !v.classe || v.classe === "invites") return;
       if (!String(v.doc).startsWith("rythme:")) { const t = v.at && v.at.toMillis ? v.at.toMillis() : null, k = v.classe + "|" + v.doc;
@@ -2262,7 +2278,7 @@ function dossiersCal(cid){
   const k = CAT.classes.find(c => c.id === CAL_SITE[cid]); if (!k) return [];
   const sc = CAL.seances.filter(s => s.classe === cid && s.tenue).map(s => ({ t: s.d.getTime(), h: s.h, type: s.type }));
   return k.chapitres.filter(ch => ch.rythme && ch.verrou && (!ch.rythme.groupes || ch.rythme.groupes.includes(cid)) && (!ch.annee || ch.annee === CAL_AN[cid]))
-    .map(ch => { const id = ch.verrou.id, debut = CAL_UNL[cid + "|" + id] || (CAL_RY.illisible && OUV ? OUV[id] : null); if (!debut) return null;
+    .map(ch => { const id = ch.verrou.id, debut = CAL_UNL[cid + "|" + id] || (CAL_RY.illisible ? (S.demo ? (S.demoOuv || {})[id] : OUV && OUV[id]) : null) || null; if (!debut) return null;
       const r = CAL_RY[cid + "|" + id] || null, pv = prevision(ch, sc, debut);
       const fixe = r && r.evalDate ? new Date(r.evalDate + "T12:00").getTime() : null;
       return { ch, id, debut, r, pv, evalT: fixe || (pv && pv.eval) || null, fixe: !!fixe }; })
@@ -2423,7 +2439,7 @@ async function renderCalendrier(view){
   const zone = document.createElement("div"); zone.innerHTML = `<p class="empty">Chargement du planning…</p>`; view.appendChild(zone);
   try { await chargerCalendrier(); } catch(e) { zone.innerHTML = `<p class="empty">${e.message === "cle" ? "Le planning ne s'ouvre qu'avec le compte professeur." : "Planning indisponible pour l'instant."}</p>`; return; }
   await chargerRythmesCal();
-  if (current !== "calendrier") return;
+  if (current !== "calendrier" && current !== "demo-calendrier") return;
   const now = new Date(), cls = CAL_ORDRE.filter(id => CAL.seances.some(s => s.classe === id));
   const du = new Date(CAL.du + "T12:00").toLocaleDateString("fr-FR", { day: "numeric", month: "long" }), maj = new Date(CAL.maj + "T12:00").toLocaleDateString("fr-FR", { day: "numeric", month: "long" });
   let h = `<div class="cal-sel">${[["tout", "Vue d'ensemble"]].concat(cls.some(id => BTS_ET.includes(id)) ? [["bts-et", "BTS ET complet"]] : []).concat(cls.map(id => [id, CAL_NOMS[id] || id])).map(([id, n]) => `<button type="button" data-cal="${id}" aria-pressed="${CAL_SEL === id}">${esc(n)}</button>`).join("")}</div>`;
@@ -2446,7 +2462,8 @@ async function renderCalendrier(view){
       + `<div><b>${s.prochaine ? esc(calJour(s.prochaine.d)) : "–"}</b><span>${s.prochaine ? "prochaine séance, " + esc(calHeure(s.prochaine)) + " (" + s.prochaine.h + " h" + (s.prochaine.type === "tp" ? ", TP" : "") + ")" : "plus de séance prévue"}</span></div></div>`;
     h += progVueClasse(id, now);
     if (!dos.length) h += `<div class="cal-box"><p>Aucun dossier de la nouvelle méthode ouvert pour cette classe : le prévisionnel apparaîtra dès que vous débloquerez le prochain.</p></div>`;
-    if (CAL_RY.illisible) h += `<div class="cal-box"><p>Les séances cochées « J'ai cours » et la date d'évaluation saisie s'affichent avec le compte « prof » de l'appli. Ici, les dates sont seulement prévisionnelles.</p></div>`;
+    if (CAL_RY.illisible && S.demo) h += `<div class="cal-box"><p>Démonstration : les dates de ce dossier sont prévisionnelles (calculées depuis son ouverture).</p></div>`;
+    else if (CAL_RY.illisible) h += `<div class="cal-box"><p>Les séances cochées « J'ai cours » et la date d'évaluation saisie s'affichent avec le compte « prof » de l'appli. Ici, les dates sont seulement prévisionnelles.</p></div>`;
     dos.forEach((x, i) => {
       const r = x.r || { seances: [] }, auto = r.seances.filter(y => !y.tp), coche = auto.reduce((a, y) => a + (+y.h || 0), 0);
       const prevues = s.fait.filter(y => y.type === "cours" && y.d.getTime() > x.debut).reduce((a, y) => a + y.h, 0);
@@ -2527,6 +2544,7 @@ function route(){
   const ids = visibleClasses().map(c => c.id);
   if (!S.user) current = "connexion";
   else current = ((h === "evaluations" || h === "calendrier") && S.evals) ? h : (h === "mes-evaluations" && !S.prof && !S.tous && S.site) ? h : (h === "mes-competences" && !S.prof && !S.tous && S.site) ? h : (h === "revisions" && testsVisibles().length) ? h : ids.includes(h) || (h === "outils" && (CAT.outils || []).length) ? h : (S.site || ids[0]);
+  if (S.user && S.demo && S.demoCfg && (h === "demo-appli" || h === "demo-calendrier")) current = h;
   if (S.user && S.demo && (!S.demoCfg || h === "demo")) current = "demo";
   render();
   if (changeDossier && !ALLER_ETAPE) window.scrollTo(0, 0);
@@ -2534,6 +2552,7 @@ function route(){
 
 async function startSession(user){
   if (unsubCorr) { unsubCorr(); unsubCorr = null; }
+  demoQuitter();
   unsubRev.forEach(f => f()); unsubRev = []; MT = {}; MF = {}; MP = {}; VUE_REV = null; S.mpCharge = false; donneesOuvert = false;
   S = { user:null, prof:false, evals:false, premium:false, tous:false, nom:"", site:null, groupe:null, keys:{}, maitre:null, evk:null, corr:{}, corrAt:{}, rythme:{} };
   KO = null;
@@ -2559,9 +2578,12 @@ async function startSession(user){
       const p = await getDoc(doc(db, "prive", "cles"));
       if (p.exists()) { const k = p.data();
         for (const c of CAT.classes) if (k.sites && k.sites[c.id]) S.keys[c.id] = await importKey(b64(k.sites[c.id]));
-        if (k.corriges) S.demoMaitre = await crypto.subtle.importKey("raw", b64(k.corriges), "AES-GCM", false, ["decrypt"]); }
+        if (k.corriges) S.demoMaitre = await crypto.subtle.importKey("raw", b64(k.corriges), "AES-GCM", false, ["decrypt"]);
+        /* 02/12/2026 : côté professeur de la démonstration (clés pour l'appli simulée, résumé du vrai calendrier) */
+        S.demoCles = { sites: k.sites || {}, corriges: k.corriges || "" }; S.demoOuv = k.ouvertures || {}; S.demoCalResume = k.calendrierResume || null; }
       else toast("Clés absentes : le compte de démonstration doit être un invité premium.");
       Object.assign(S, { user, nom: "Élève de démonstration", demo: true });
+      demoOuvrirStore();
       let cfg = null; try { cfg = JSON.parse(localStorage.getItem("demo-cfg") || "null"); } catch(_) {}
       if (cfg) await appliquerDemo(cfg);
       return;
@@ -2634,15 +2656,22 @@ function demoAlea(graine){ let s = 7; for (const c of graine) s = (s * 31 + c.ch
 const demoTire = (rnd, probas) => { let x = rnd(), i = 0; for (; i < probas.length - 1; i++) { if (x < probas[i]) return i; x -= probas[i]; } return i; };
 const isoJour = ms => { const d = new Date(ms); return d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0"); };
 /* Clé d'un document « débloqué » pour l'élève fictif : extraite de l'enveloppe avec la clé maître */
+const DEMO_CLES = {};
 async function demoCle(id, wk){
   if (!id || !wk || S.corr[id] || !S.demoMaitre) return;
+  if (DEMO_CLES[id]) { S.corr[id] = DEMO_CLES[id]; return; }
   try { const w = b64(wk);
     const raw = new Uint8Array(await crypto.subtle.decrypt({ name: "AES-GCM", iv: w.slice(0, 12), additionalData: enc.encode(id) }, S.demoMaitre, w.slice(12)));
-    S.corr[id] = btoa(String.fromCharCode(...raw)); } catch(_) {}
+    S.corr[id] = DEMO_CLES[id] = btoa(String.fromCharCode(...raw)); } catch(_) {}
 }
 /* Écritures en mode démo : rien ne part vers Firebase, l'affichage est mis à jour sur place */
-function demoEcrire(ref, v){
-  const col = String(ref && ref.path || "").split("/")[0], w = { ...v, date: demoTs(Date.now()) };
+const demoNettoyer = v => { if (Array.isArray(v)) return v.map(demoNettoyer);
+  if (v && typeof v === "object" && typeof v.toMillis !== "function") { if (typeof v.isEqual === "function") return demoTs(Date.now());   // serverTimestamp()
+    const o = {}; for (const k in v) o[k] = demoNettoyer(v[k]); return o; }
+  return v; };
+function demoEcrire(ref, v, o){
+  const chemin = String(ref && ref.path || ""), col = chemin.split("/")[0], w = demoNettoyer({ ...v, date: demoTs(Date.now()) });
+  if (window.DEMO_STORE && chemin && S.user) { window.DEMO_STORE.set(chemin, { ...w, uid: v.uid || S.user.uid }, o); demoLire(); setTimeout(render, 0); return Promise.resolve(); }
   if (col === "tests") MT[v.test] = w;
   else if (col === "revisions") MF[cleF(v.test, v.fiche)] = w;
   else if (col === "pointsdecours") MP[v.pdc] = w;
@@ -2680,7 +2709,7 @@ async function demoDossier(c, ch, E, niveau, fin, rnd, debutMin){
   const hPre = somme(items.slice(0, finPre)), anim = iA >= 0 ? items[iA] : null, hAnim = anim ? anim.duree : 0;
   const hEx = somme(items.filter((x, i) => i >= finPre && !x.parcours && !x.anim)), hTout = somme(items.filter(x => !x.parcours));
   const T = [0, 0, hPre * 0.5, hPre + hAnim * 0.5, hPre + hAnim + hEx * 0.5, hTout, Infinity][E];
-  const delta = niveau === "fragile" ? ([0, 0, -0.75, -1.5, -1.5, -1.5, 0][E]) : niveau === "aise" ? ([0, 0, 1.1, 1.1, 1.1, 0, 0][E]) : 0;
+  const delta = (niveau === "fragile" ? ([0, 0, -0.75, -1.5, -1.5, -1.5, 0][E]) : niveau === "aise" ? ([0, 0, 1.1, 1.1, 1.1, 0, 0][E]) : 0) + (E >= 2 && E <= 4 ? (S.demoJitter || 0) : 0);
   /* Parcours de l'élève dans le dossier jusqu'à T heures de travail (l'animation peut être faite en partie) */
   const parcourir = (lim, exclure) => { const part = new Map(); let cum = 0, plein = 0;
     for (const x of items) {
@@ -2718,6 +2747,7 @@ async function demoDossier(c, ch, E, niveau, fin, rnd, debutMin){
   }
   /* Dossier ouvert, suivi du rythme démarré */
   S.corr[ch.verrou.id] || await demoCle(ch.verrou.id, ch.verrou.wk); S.corrAt[ch.verrou.id] = debut;
+  if (test && test.verrou) { await demoCle(test.verrou.id, test.verrou.wk); S.corrAt[test.verrou.id] = debut - 3 * 864e5; }   // test d'entrée ouvert avant le dossier
   S.demoDebut = debut;
   if (ch.rythme) S.rythme[chapId] = { seances: seances.sort((a, b) => a.t - b.t), evalDate: E === 6 ? isoJour(fin) : isoJour(fin + Math.max(2, Math.ceil(Math.max(0, total - ecoule) / motif.reduce((a, b) => a + b, 0) * 7)) * 864e5), ajust: 0 };
   const vus = {}; let nbEx = 0;
@@ -2762,13 +2792,10 @@ async function demoDossier(c, ch, E, niveau, fin, rnd, debutMin){
       S.demoTaux[ch.titre] = taux; }
   }
 }
-async function appliquerDemo(cfg){
-  const g = (CAT.groupes || []).find(x => x.id === cfg.groupe), c = g && CAT.classes.find(x => x.id === g.site);
-  if (!c) return false;
-  Object.assign(S, { site: c.id, groupe: g.id, tous: false, premium: false, prof: false, evals: false, corr: {}, corrAt: {}, rythme: {}, demoCfg: cfg, demoEvals: [], demoTaux: {}, demoDebut: null });
-  MT = {}; MF = {}; MP = {}; fresh.clear(); Object.keys(EVCP).forEach(k => delete EVCP[k]);
+/* Simule tout le parcours d'un élève (dossier en cours + dossiers précédents) dans S / MP / MT / MF */
+async function demoGenerer(g, c, cfg, graine){
   const xs = demoDossiers(g.id), cur = xs.find(ch => ch.titre === cfg.dossier) || demoDossierDefaut(g.id);
-  const E = Math.max(0, DEMO_ETAPES.findIndex(e => e.id === cfg.etape)), rnd = demoAlea(g.id + cfg.niveau + (cur ? cur.titre : ""));
+  const E = Math.max(0, DEMO_ETAPES.findIndex(e => e.id === cfg.etape)), rnd = demoAlea(graine || (g.id + cfg.niveau + (cur ? cur.titre : "")));
   if (cur) {
     const avant = xs.slice(0, xs.indexOf(cur)), now = Date.now();
     await demoDossier(c, cur, E, cfg.niveau, now, rnd);
@@ -2781,22 +2808,161 @@ async function appliquerDemo(cfg){
     fin = rentree - 75 * 864e5;
     for (let k = avantAn.length - 1; k >= 0; k--) { await demoDossier(c, avantAn[k], 6, cfg.niveau, fin, rnd, fin - 25 * 864e5); fin -= 30 * 864e5; }
   }
+}
+async function appliquerDemo(cfg){
+  const g = (CAT.groupes || []).find(x => x.id === cfg.groupe), c = g && CAT.classes.find(x => x.id === g.site);
+  if (!c) return false;
+  Object.assign(S, { site: c.id, groupe: g.id, tous: false, premium: false, prof: false, evals: false, corr: {}, corrAt: {}, rythme: {}, demoCfg: cfg, demoEvals: [], demoTaux: {}, demoDebut: null, demoJitter: 0 });
+  MT = {}; MF = {}; MP = {}; fresh.clear(); Object.keys(EVCP).forEach(k => delete EVCP[k]);
+  await demoGenerer(g, c, cfg);
   try { localStorage.setItem("demo-cfg", JSON.stringify(cfg)); } catch(_) {}
+  /* 02/12/2026 : nouvelle base simulée ; l'élève de démonstration y est rangé, la classe fictive sera préparée côté professeur */
+  demoOuvrirStore();
+  demoExporter(S.user.uid, g.id, "Élève de démonstration", { corr: S.corr, corrAt: S.corrAt, rythme: S.rythme, MP, MT, MF }, cfg.etape === "debut");
   return true;
+}
+
+/* ================= Démonstration, côté professeur (02/12/2026) =================
+   Deux points de vue sur le compte julien.m : « Côté étudiant » (ci-dessus) et « Côté professeur » :
+   - l'appli professeur (prof-demo.html, copie de prof.html branchée sur demo-store.js) avec une classe fictive par BTS,
+     dont l'élève de démonstration fait partie : ce que fait le professeur (corrigé débloqué, « J'ai cours », chemin essentiel…)
+     se voit côté étudiant, et inversement (coups de pouce, points de cours, « Où t'es-tu arrêté ? ») ;
+   - le vrai Calendrier (planning Pronote et progression : aucune donnée d'élève).
+   Tout vit dans la mémoire de l'onglet (window.DEMO_STORE) et disparaît à la déconnexion ou au changement de profil. */
+let DEMO_GEN = false, DEMO_PROF_PRET = false, DEMO_PROF_P = null;
+const DEMO_NOUV = new Set();
+const demoCoteProf = () => !!(S.demo && S.demoCfg && (current === "demo-appli" || current === "demo-calendrier"));
+const DEMO_NOMS = {
+  et: ["Bastien Leroux", "Inès Caradec", "Kylian Morvan", "Lucas Hébert", "Maël Guéguen", "Nathan Delaunay", "Noah Ferrand", "Paul Quéré", "Sacha Lemoine", "Tom Brégeon", "Yanis Rolland", "Enzo Vasseur", "Hugo Tanguy"],
+  cira: ["Arthur Pélissier", "Chloé Mahé", "Ethan Barbier", "Jules Corbel", "Léna Marchal", "Mathéo Prigent", "Romain Lesueur"],
+  cim: ["Alexis Daniel", "Baptiste Ollivier", "Clément Kerjean", "Evan Poirier", "Gabin Leclerc", "Liam Huchet", "Louis Masson", "Nolan Riou"]
+};
+function demoOuvrirStore(){
+  window.DEMO_STORE = creerStore(); DEMO_PROF_PRET = false; DEMO_NOUV.clear();
+  const pd = $("#demoProf"); if (pd) pd.remove();
+  ["deblocages", "pointsdecours", "tests", "revisions"].forEach(col => window.DEMO_STORE.ecouter(col, demoChangement));
+}
+function demoQuitter(){
+  window.DEMO_STORE = null; DEMO_PROF_PRET = false; DEMO_PROF_P = null; DEMO_NOUV.clear();
+  const pd = $("#demoProf"); if (pd) pd.remove();
+}
+/* Range l'état simulé d'un élève dans la base, sous la même forme que dans Firestore */
+function demoExporter(uid, classe, nom, e, debutDossier){
+  const st = window.DEMO_STORE; if (!st) return;
+  for (const id in e.corr) st.set(`deblocages/${id}_${uid}`, { uid, doc: id, classe, cle: e.corr[id], at: demoTs(e.corrAt[id] || Date.now()) });
+  for (const chap in e.rythme) st.set(`deblocages/rythme_${chap}_${uid}`, { ...e.rythme[chap], uid, doc: "rythme:" + chap, classe });
+  for (const k in e.MP) st.set(`pointsdecours/${uid}__${k}`, { ...e.MP[k], uid });
+  for (const k in e.MT) { const v = e.MT[k], t = v.date && v.date.toMillis ? v.date.toMillis() : 0;
+    st.set(`tests/${uid}__${k}`, { ...v, uid, nom, classe, ...(!debutDossier || t < Date.now() - 7 * 864e5 ? { vuProf: true } : {}) }); }   // tests déjà vus, sauf au démarrage du dossier
+  for (const k in e.MF) { const v = e.MF[k]; st.set(`revisions/${uid}__${v.test}__${v.fiche}`, { ...v, uid, nom, classe }); }
+}
+/* L'élève de démonstration relit sa part de la base (après une action côté professeur ou côté étudiant) */
+function demoLire(){
+  const st = window.DEMO_STORE; if (!st || !S.demo || !S.user || DEMO_GEN) return;
+  const uid = S.user.uid, corr = {}, at = {}, ry = {}, mp = {}, mt = {}, mf = {};
+  st.liste("deblocages").forEach(([, v]) => { if (v.uid !== uid) return;
+    if (String(v.doc || "").startsWith("rythme:")) ry[v.doc.slice(7)] = v;
+    else if (v.doc && v.cle) { corr[v.doc] = v.cle; at[v.doc] = v.at && v.at.toMillis ? v.at.toMillis() : Date.now(); } });
+  st.liste("pointsdecours").forEach(([, v]) => { if (v.uid === uid && v.pdc) mp[v.pdc] = v; });
+  st.liste("tests").forEach(([, v]) => { if (v.uid === uid) mt[v.test] = v; });
+  st.liste("revisions").forEach(([, v]) => { if (v.uid === uid) mf[cleF(v.test, v.fiche)] = v; });
+  for (const id in corr) if (!S.corr[id]) { fresh.add(id); DEMO_NOUV.add(id); }
+  S.corr = corr; S.corrAt = at; S.rythme = ry; MP = { ...(MP.donnees ? { donnees: MP.donnees } : {}), ...mp }; MT = mt; MF = mf;
+}
+function demoChangement(){
+  if (DEMO_GEN || !S.demo || !window.DEMO_STORE) return;
+  demoLire();
+  if (!demoCoteProf() && current !== "demo") render();
+}
+function demoAnnoncer(){
+  if (!DEMO_NOUV.size) return;
+  const ids = [...DEMO_NOUV]; DEMO_NOUV.clear();
+  toast(ids.some(id => chapInfo(id)) ? "Depuis l'appli professeur : un nouveau dossier vient d'être ouvert !" : ids.length > 1 ? "Depuis l'appli professeur : " + ids.length + " documents viennent d'être débloqués." : "Depuis l'appli professeur : un corrigé vient d'être débloqué !");
+}
+/* Un camarade fictif : même simulation que l'élève de démonstration, sans toucher à son état */
+async function demoCamarade(g, c, cfg, graine, jitter){
+  const sv = { S, MP, MT, MF }; DEMO_GEN = true;
+  S = { ...S, site: c.id, groupe: g.id, corr: {}, corrAt: {}, rythme: {}, demoEvals: [], demoTaux: {}, demoDebut: null, demoJitter: jitter };
+  MP = {}; MT = {}; MF = {};
+  try { await demoGenerer(g, c, cfg, graine); return { corr: S.corr, corrAt: S.corrAt, rythme: S.rythme, MP, MT, MF }; }
+  finally { S = sv.S; MP = sv.MP; MT = sv.MT; MF = sv.MF; DEMO_GEN = false; }
+}
+/* Trois classes fictives (une par BTS) ; celle de l'élève de démonstration est sa classe, au même dossier et à la même étape */
+function demoPreparerProf(){
+  if (DEMO_PROF_PRET) return Promise.resolve();
+  if (DEMO_PROF_P) return DEMO_PROF_P;
+  const st = window.DEMO_STORE, cfg = S.demoCfg, uidE = S.user.uid;
+  DEMO_PROF_P = (async () => {
+    const monSite = ((CAT.groupes || []).find(x => x.id === S.groupe) || {}).site, classes = [];
+    for (const [site, def] of [["et", "et2"], ["cira", "cira1"], ["cim", "cim2"]]) {
+      const gid = monSite === site ? S.groupe : def, g = (CAT.groupes || []).find(x => x.id === gid), c = CAT.classes.find(x => x.id === site);
+      if (!g || !c) continue;
+      const moi = gid === S.groupe, cur = moi ? (demoDossiers(gid).find(ch => ch.titre === cfg.dossier) || demoDossierDefaut(gid)) : demoDossierDefaut(gid);
+      const etape = moi ? cfg.etape : "activites";
+      const eleves = [];
+      if (moi) eleves.push({ nom: "Élève de démonstration", login: "julien.m", mdp: "—", uid: uidE });
+      const noms = DEMO_NOMS[site] || [];
+      for (let i = 0; i < noms.length; i++) {
+        const uid = "demo-" + gid + "-" + (i + 1), r = demoAlea(uid + "|niveau");
+        const niveau = ["fragile", "moyen", "moyen", "aise"][Math.floor(r() * 4)], jitter = Math.round((r() - 0.5) * 6) / 4;
+        const e = await demoCamarade(g, c, { groupe: gid, dossier: cur ? cur.titre : "", etape, niveau }, uid, jitter);
+        if (window.DEMO_STORE !== st) return;   // profil changé pendant la préparation
+        demoExporter(uid, gid, noms[i], e, etape === "debut");
+        eleves.push({ nom: noms[i], login: "demo." + gid + "." + (i + 1), mdp: "démo", uid });
+      }
+      classes.push({ id: gid, nom: g.nom + " (classe fictive)", site, eleves });
+    }
+    classes.forEach((k, i) => st.set("classes/" + k.id, { nom: k.nom, site: k.site, ordre: i, eleves: k.eleves }));
+    st.set("prive/cles", { sites: (S.demoCles || {}).sites || {}, corriges: (S.demoCles || {}).corriges || "", ouvertures: {} });
+    DEMO_PROF_PRET = true;
+  })().finally(() => { DEMO_PROF_P = null; });
+  return DEMO_PROF_P;
+}
+function renderDemoProf(view){
+  if (current === "demo-calendrier") { renderCalendrier(view); return; }
+  const g = (CAT.groupes || []).find(x => x.id === S.groupe) || {};
+  const head = document.createElement("div"); head.className = "classhead";
+  head.innerHTML = `<h2>Appli professeur</h2><span class="status is-open">Classes fictives</span>`;
+  view.appendChild(head);
+  const info = document.createElement("div"); info.className = "demo-info";
+  info.innerHTML = `<p>C'est l'appli que le professeur utilise sur son téléphone pendant les séances : tableau de bord du jour, rythme de la classe, corrigés à débloquer, tests d'entrée, profils de compétences. Elle est remplie avec <b>trois classes fictives</b> (une par BTS) : aucun vrai élève n'apparaît.</p>
+    <p>L'élève de démonstration est dans la classe <b>${esc(g.nom || "")} (classe fictive)</b>. Pour voir le lien entre les deux points de vue : lui débloquer un corrigé, cocher « J'ai cours » ou lui ouvrir le chemin essentiel, puis passer <b>côté étudiant</b> ; à l'inverse, ce qu'il fait côté étudiant (coups de pouce, points de cours, « Où t'es-tu arrêté ? ») apparaît ici. Tout est oublié à la déconnexion.</p>`;
+  view.appendChild(info);
+  if (!DEMO_PROF_PRET) {
+    const w = document.createElement("p"); w.className = "empty"; w.textContent = "Préparation des classes fictives…"; view.appendChild(w);
+    demoPreparerProf().then(() => { if (current === "demo-appli") render(); }).catch(() => { w.textContent = "Préparation impossible. Rechargez la page."; });
+    return;
+  }
+  let pd = $("#demoProf");
+  if (!pd) { pd = document.createElement("section"); pd.id = "demoProf"; pd.setAttribute("aria-label", "Appli professeur (démonstration)");
+    pd.innerHTML = `<iframe title="Appli professeur – démonstration" src="${BASE}prof-demo.html?v=20261202"></iframe>`;
+    $("#view").after(pd); }
+  pd.hidden = false;
 }
 const DEMO_CSS = `.demo-band{display:flex;flex-wrap:wrap;align-items:center;gap:8px 14px;background:#FFF2CC;border:1px solid #E7C96B;color:#5A4500;border-radius:10px;padding:9px 14px;margin:0 0 14px;font-size:.9rem}
   .demo-band b{color:#1F3864}.demo-band button{margin-left:auto}
   .demo-box{background:var(--surface,#fff);border:1px solid var(--grid,#dde3ec);border-radius:12px;padding:16px 18px;max-width:640px}
   .demo-box label{display:block;font-weight:700;color:#1F3864;margin:14px 0 4px}.demo-box select{width:100%;font:inherit;padding:8px 10px;border-radius:8px;border:1px solid #b9c3d3;background:#fff}
-  .demo-box .aide{font-size:.88rem;color:var(--muted,#5A6577);margin:5px 2px 0}.demo-box .btn{margin-top:18px}`;
+  .demo-box .aide{font-size:.88rem;color:var(--muted,#5A6577);margin:5px 2px 0}.demo-box .btn{margin-top:18px}
+  .demo-cote{display:inline-flex;border:1px solid #1F3864;border-radius:999px;overflow:hidden;flex:none}
+  .demo-cote button{font:inherit;font-size:.88rem;font-weight:700;border:0;background:#fff;color:#1F3864;padding:6px 14px;cursor:pointer}
+  .demo-cote button[aria-pressed=true]{background:#1F3864;color:#fff}
+  .demo-info{background:var(--surface,#fff);border:1px solid var(--grid,#dde3ec);border-radius:12px;padding:4px 16px;margin:0 0 14px;font-size:.92rem;max-width:860px}
+  #demoProf{display:flex;justify-content:center;margin:0 0 24px}#demoProf[hidden]{display:none}
+  #demoProf iframe{width:min(440px,100%);height:min(860px,82vh);border:8px solid #1F3864;border-radius:16px;background:#fff;box-shadow:0 8px 28px rgba(31,56,100,.18)}`;
 (() => { const st = document.createElement("style"); st.textContent = DEMO_CSS; document.head.appendChild(st); })();
 function demoBandeau(){
   const cfg = S.demoCfg; if (!cfg) return null;
   const g = (CAT.groupes || []).find(x => x.id === cfg.groupe) || {}, n = DEMO_NIVEAUX.find(x => x.id === cfg.niveau) || {}, e = DEMO_ETAPES.find(x => x.id === cfg.etape) || {};
   const cur = demoDossiers(cfg.groupe).find(ch => ch.titre === cfg.dossier) || demoDossierDefaut(cfg.groupe);
   const d = document.createElement("div"); d.className = "demo-band"; d.setAttribute("role", "note");
-  d.innerHTML = `<span>🎭 <b>Démonstration</b> · élève ${esc((n.lib || "").toLowerCase())} · ${esc(g.nom || "")}${cur ? " · « " + esc(cur.titre) + " »" : ""} · ${esc(e.lib || "")} · rien n'est enregistré</span><button class="linkbtn" type="button">Changer de profil</button>`;
-  d.querySelector("button").onclick = () => { location.hash = "demo"; };
+  const prof = demoCoteProf();
+  d.innerHTML = `<span class="demo-cote" role="group" aria-label="Point de vue"><button type="button" data-c="eleve" aria-pressed="${!prof}">Côté étudiant</button><button type="button" data-c="prof" aria-pressed="${prof}">Côté professeur</button></span>`
+    + `<span>🎭 <b>Démonstration</b> · élève ${esc((n.lib || "").toLowerCase())} · ${esc(g.nom || "")}${cur ? " · « " + esc(cur.titre) + " »" : ""} · ${esc(e.lib || "")} · rien n'est enregistré</span><button class="linkbtn" type="button" data-c="profil">Changer de profil</button>`;
+  d.querySelectorAll("button").forEach(b => b.onclick = () => {
+    if (b.dataset.c === "profil") location.hash = "demo";
+    else if (b.dataset.c === "prof") { if (!prof) location.hash = "demo-appli"; }
+    else if (prof) { location.hash = S.site; setTimeout(demoAnnoncer, 300); } });
   return d;
 }
 function renderDemo(view){
@@ -2806,7 +2972,7 @@ function renderDemo(view){
   view.appendChild(head);
   const box = document.createElement("div"); box.className = "demo-box";
   const gs = demoGroupes(), g0 = gs.find(x => x.id === cfg.groupe) ? cfg.groupe : (gs[0] || {}).id;
-  box.innerHTML = `<p style="margin-top:0">Ce compte montre le site <b>tel qu'un étudiant le voit</b>. Choisis un profil : l'avancement est simulé dans ce navigateur. Aucune donnée d'élève n'est lue ni modifiée, et tout ce qui est fait pendant la démonstration (test d'entrée, fiches, points de cours, animation) est oublié à la déconnexion.</p>
+  box.innerHTML = `<p style="margin-top:0">Ce compte montre le site de deux points de vue : <b>côté étudiant</b> (le site tel qu'un étudiant le voit) et <b>côté professeur</b> (l'appli professeur avec des classes fictives, et le vrai calendrier des classes). On passe de l'un à l'autre avec le bouton en haut de page. Choisis un profil d'élève : l'avancement est simulé dans ce navigateur. Aucune donnée d'élève n'est lue ni modifiée, et tout ce qui est fait pendant la démonstration (test d'entrée, fiches, points de cours, animation) est oublié à la déconnexion.</p>
     <label for="dg">Classe</label><select id="dg">${gs.map(x => `<option value="${esc(x.id)}"${x.id === g0 ? " selected" : ""}>${esc(x.nom)}</option>`).join("")}</select>
     <label for="dd">Dossier en cours</label><select id="dd"></select><p class="aide">Les dossiers précédents sont affichés comme terminés, les suivants restent sous cadenas.</p>
     <label for="dn">Niveau de l'élève</label><select id="dn">${DEMO_NIVEAUX.map(x => `<option value="${x.id}"${x.id === (cfg.niveau || "moyen") ? " selected" : ""}>${esc(x.lib)}</option>`).join("")}</select><p class="aide" id="dna"></p>
