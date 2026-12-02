@@ -1085,6 +1085,8 @@ function paneJour(c){
       const ecrireM = (e, x, st, lib) => { const mm = { ...((RY.api.docs()[e.uid] || {}).maison || {}) }; mm[x.t] = st;
         return ecrireR(e.uid, { maison: mm }, e.nom + " : " + lib.toLowerCase() + "."); };
       const papierNums = x => (x.taches || []).filter(y => y.num && items.some(it => it.num === y.num && it.corrige && !it.tp)).map(y => y.num);
+      /* 02/12/2026 : texte du devoir affiché directement sur la ligne (plus besoin de descendre à « Travail à la maison ») */
+      const devTxt = x => "Devoir : " + (x.taches || []).map(texteTache).join(" · ") + " · donné le " + new Date(x.t).toLocaleDateString("fr-FR", { weekday: "short", day: "numeric", month: "numeric" });
       const MJ3 = [["fait", "Fait", "fait"], ["partiel", "En partie", "part"], ["non", "Pas fait", "non"]];
       const URG = ["a fini, attend la vérification", "devoir à vérifier", "pas encore signalé fini"], CLS = ["attend", "devoir", "autre"];
       const tour = [], pris = new Set();
@@ -1097,9 +1099,9 @@ function paneJour(c){
             { lib: "Pas fait", cls: "non", statut: "non", fn: () => ecrireM(e, dv.x, "non", "Pas fait") }]
           : [{ lib: "Fait → débloquer le corrigé", cls: "fait", statut: "fait", fn: () => debloquerUn(d, e.uid) },
              { lib: "Pas fini : corrigé fermé", cls: "part", statut: "partiel", statuts: ["non"], fn: async () => {} }];
-        tour.push({ u, t: u === 0 ? ((s && s.arretAt) || 0) : 0, nom: e.nom, quoi: it.titre || it.num, pages: pagesDe([it.num]), urg: CLS[u], urgLib: URG[u] + (dv && u === 0 ? " · devoir aussi" : ""), boutons }); });
+        tour.push({ u, t: u === 0 ? ((s && s.arretAt) || 0) : 0, nom: e.nom, quoi: it.titre || it.num, pages: pagesDe([it.num]), urg: CLS[u], urgLib: URG[u] + (dv && u === 0 ? " · devoir aussi" : ""), dev: dv ? devTxt(dv.x) : "", boutons }); });
       tourM.filter(l => !pris.has(l)).forEach(({ e, x, apprenti }) => tour.push({ u: 1, t: x.t, nom: e.nom,
-        quoi: "Devoir : " + (x.taches || []).map(texteTache).join(" · "), pages: pagesDe(papierNums(x)), urg: CLS[1], urgLib: URG[1] + (apprenti ? " (hors note)" : ""),
+        quoi: "", dev: devTxt(x), pages: pagesDe(papierNums(x)), urg: CLS[1], urgLib: URG[1] + (apprenti ? " (hors note)" : ""),
         boutons: MJ3.map(([st, lib, cls]) => ({ lib, cls, statut: st, fn: () => ecrireM(e, x, st, lib) })) }));
       tour.sort((a, b) => a.u - b.u || a.t - b.t);
       const nU = tour.filter(x => x.u === 0).length, nD = tour.filter(x => x.u === 1).length;
@@ -1116,7 +1118,7 @@ function paneJour(c){
       /* Activité sans devoir : deux boutons seulement, Fait (débloque) / Non fait (masque la ligne, corrigé fermé) */
       vis.forEach(x => { if (x.boutons.length === 2) x.boutons = [{ ...x.boutons[0], lib: "Fait → débloquer" }, { lib: "Non fait", cls: "non", statut: "non", masque: true, fn: async () => {} }]; });
       h = h.replace("%%TOURNEE%%", !vis.length ? "" : `<p class="sec">Élèves à aller voir (dossier papier), par ordre de priorité</p><div class="card" style="border-color:#3F7A3A">`
-        + vis.map((x, k) => `<div class="jr"><span class="n"><b>${k + 1}. ${esc(x.nom)}</b><small>${esc(x.quoi)}${esc(plage(x.pages))} · <span style="color:${coul[x.urg]};font-weight:700">${esc(x.urgLib)}</span></small></span>`
+        + vis.map((x, k) => `<div class="jr"><span class="n"><b>${k + 1}. ${esc(x.nom)}</b><small>${x.quoi ? esc(x.quoi) + esc(plage(x.pages)) + " · " : ""}<span style="color:${coul[x.urg]};font-weight:700">${esc(x.urgLib)}</span></small>${x.dev ? `<small style="display:block;margin-top:3px;padding:4px 8px;background:#FFF2CC;border-radius:6px;color:#5A4A00">📝 ${esc(x.dev)}${x.quoi ? "" : esc(plage(x.pages))}</small>` : ""}</span>`
           + x.boutons.map(b => bt(x, b)).join(" ") + `</div>`).join("")
         + `</div><p class="note">${plur(vis.length, "élève")} à voir${nU ? " · " + nU + " attend" + (nU > 1 ? "ent" : "") + " la vérification" : ""}${nD ? " · " + plur(nD, "devoir") : ""}. Tu vérifies et tu coches : « Fait » débloque le corrigé, « Non fait » le laisse fermé.${TV.size ? " (" + TV.size + " masqué" + (TV.size > 1 ? "s" : "") + " pour cette séance.)" : ""}</p>`);
     }
