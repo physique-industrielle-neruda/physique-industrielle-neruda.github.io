@@ -92,6 +92,7 @@ nav.classes button[aria-pressed="true"] .n,nav.classes button[aria-pressed="true
 .methode b{display:block;font-family:"Barlow Condensed","Arial Narrow",sans-serif;font-size:1.15rem;color:var(--ink);margin-bottom:4px}
 .methode p{margin:2px 0;padding-left:1.4em;text-indent:-1.4em}.methode p span{display:inline-block;width:1.4em;text-indent:0;color:var(--accent)}
 .rythme{margin:12px 14px 4px;padding:12px 14px;border:1px solid var(--grid);border-radius:10px;background:var(--bg)}
+.chr-liste{margin:8px 0 2px;padding-left:20px;font-size:.92rem}.chr-liste li{margin:6px 0}.chr-liste li span{color:var(--muted)}.chr-liste li.ok{opacity:.75}.chr-liste .open{margin-left:6px;padding:4px 10px;font-size:.85rem}
 .ry-head{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin-bottom:10px}.ry-head b{color:var(--ink);font-size:1.05rem;flex:1}
 .ry-st{font-weight:700;font-size:.85rem;padding:3px 10px;border-radius:999px}.ry-apercu{font-size:.78rem;color:var(--muted);font-style:italic}
 .ry-bar{position:relative;height:16px;border-radius:8px;background:var(--grid);overflow:visible}
@@ -451,6 +452,7 @@ import { profil as calcProfil, profilHtml, synthese, PROFIL_CSS, bilanAnnee, ann
 import { creerBinomes } from "./binomes.js";
 import { etat as etatRythme, STATUTS, heures, exemplesId, itemDuDoc, rythmeDoc, oralCible, comDe, prevision, estApprenti, MAISON } from "./rythme.js?v=20261202a";
 import { creerDevoirs } from "./devoirs.js?v=20261202a";
+import { calculer as chronoCalc, seanceCourante, chronoPdc, CHRONO_ST, minTxt, ecartTxt } from "./chrono.js?v=20261202a";
 import { creerStore } from "./demo-store.js?v=1";
 
 const FB = {"apiKey":"AIzaSyDH32Ma0shVbsIHR0xNJbahb5MO0RKHRS0","authDomain":"physique-neruda.firebaseapp.com","projectId":"physique-neruda","storageBucket":"physique-neruda.firebasestorage.app","messagingSenderId":"62730174289","appId":"1:62730174289:web:588c846aadd4eec2109d70"};
@@ -470,7 +472,7 @@ const size = n => n > 1e6 ? (n/1e6).toFixed(1).replace(".", ",") + " Mo" : Math.
 let CAT = null, current = null, booted = false;
 let EVAL = { evaluations: [] }, NOMS = {};
 /* Session : rôle, classe, clés */
-let S = { user:null, prof:false, evals:false, premium:false, tous:false, nom:"", site:null, groupe:null, keys:{}, maitre:null, evk:null, corr:{}, corrAt:{}, rythme:{} };
+let S = { user:null, prof:false, evals:false, premium:false, tous:false, nom:"", site:null, groupe:null, keys:{}, maitre:null, evk:null, corr:{}, corrAt:{}, rythme:{}, chrono:{} };
 let unsubCorr = null, fresh = new Set();
 /* Mes révisions : tests d'entrée et fiches de révision (revisions.json, Firestore « tests » et « revisions ») */
 let REV = { tests: [], fiches: {} }, MT = {}, MF = {}, unsubRev = [], VUE_REV = null;
@@ -520,6 +522,10 @@ function avecSigne(html){ return html.indexOf("__signeMoins") >= 0 ? html : (/<\
 async function corrKey(d){
   const id = d.corrige.id;
   if (S.corr[id]) return importKey(b64(S.corr[id]));
+  if (d.corrige.wkc && chronoFait(d) && S.corr[d.corrige.chap]) {   // 02/12/2026 : séances chronométrées
+    const w = b64(d.corrige.wkc), kc = await importKey(b64(S.corr[d.corrige.chap]));
+    return importKey(await crypto.subtle.decrypt({name:"AES-GCM", iv:w.slice(0,12), additionalData:enc.encode(id)}, kc, w.slice(12)));
+  }
   if (S.demo && S.demoMaitre && id === "planning") {   // démonstration : le vrai planning (pas de données d'élève)
     const w = b64(d.corrige.wk);
     return importKey(await crypto.subtle.decrypt({name:"AES-GCM", iv:w.slice(0,12), additionalData:enc.encode(id)}, S.demoMaitre, w.slice(12)));
@@ -901,8 +907,15 @@ function docRow(c, d){
     return li;
   }
   if (d.corrige) {
-    const ok = S.prof || S.premium || !!S.corr[d.corrige.id];
+    const ok = S.prof || S.premium || !!S.corr[d.corrige.id] || chronoFait(d);
     if (fresh.has(d.corrige.id)) li.className = "fresh";
+    if (!ok && d.corrige.wkc && S.corr[d.corrige.chap] && S.user && !S.demo) {   // 02/12/2026 : l'élève ouvre lui-même son corrigé
+      li.innerHTML = `<span class="type corr locked">${LOCK}Corrigé</span>
+        <span class="title">${esc(d.titre)}<span class="meta">Tu as fini l'exercice ? Clique : ton temps est enregistré et le corrigé s'ouvre.</span></span>
+        <span class="actions"><button class="open" type="button">J'ai terminé l'exercice</button></span>`;
+      li.querySelector("button").onclick = () => chronoTerminer(c, d);
+      return li;
+    }
     if (!ok) {
       li.innerHTML = `<span class="type corr locked">${LOCK}Corrigé</span>
         <span class="title">${esc(d.titre)}<span class="meta">Verrouillé : le professeur le débloque quand il a vérifié ton travail</span></span>
@@ -1275,6 +1288,7 @@ function renderDossierNv(view, c, ch, docs){
     cote.appendChild(pr);
   }
   if (rythmeDe(ch)) { const j = jaugeBox(c, ch); if (j) cote.appendChild(j); }
+  if (ch.chrono) { const j = chronoBox(c, ch); if (j) cote.appendChild(j); }   // 02/12/2026 : séances chronométrées
   if (!cote.children.length) cote.remove();
   const ol = document.createElement("ol"); ol.className = "nv-parcours"; ol.setAttribute("aria-label", "Déroulé du dossier");
   let cible = null;
@@ -1530,6 +1544,66 @@ function oralBox(ch, apercu){
   if (!ci) return "";
   if (ci.fait) return `<p class="ry-oral">🎤 Mini-oral fait${ci.act ? " (" + esc(ci.act) + ")" : ""}. Merci !</p>`;
   return `<p class="ry-oral">🎤 <b>Ton mini-oral${ci.libre ? "" : " : à la fin de l'" + esc(ci.num)}.</b> Quand tu appelles le professeur pour le corrigé, tu lui expliques en une minute ce que tu as fait et ce que tu en conclus.${ci.libre ? " Préviens-le dès ta prochaine activité terminée." : ""}</p>`;
+}
+/* ================= Séances chronométrées (02/12/2026, 2ET « Révisions E4 – électricité ») =================
+   Le professeur lance le chrono (« Top départ ») depuis son appli. L'élève clique « J'ai lu la fiche », puis
+   « J'ai terminé l'exercice » : son temps est enregistré (pointsdecours/<uid>__chrono:<dossier>) et le corrigé s'ouvre. */
+const chronoFins = chapId => (MP[chronoPdc(chapId)] || {}).fins || {};
+const chronoFait = d => !!(d && d.corrige && d.corrige.wkc && chronoFins(d.corrige.chap)[d.corrige.id]);
+async function chronoMarquer(chapId, pid){
+  const t = Date.now(), pdc = chronoPdc(chapId);
+  await setDoc(doc(db, "pointsdecours", S.user.uid + "__" + pdc), { uid: S.user.uid, pdc, type: "chrono", fins: { [pid]: t } }, { merge: true });
+  const m = MP[pdc] || (MP[pdc] = { uid: S.user.uid, pdc, type: "chrono", fins: {} }); m.fins = { ...(m.fins || {}), [pid]: t };
+}
+async function chronoTerminer(c, d){
+  if (!confirm("As-tu terminé l'exercice ?\nTon temps est enregistré et le corrigé s'ouvre. Corrige-toi ensuite dans une autre couleur.")) return;
+  try { await chronoMarquer(d.corrige.chap, d.corrige.id); render(); openDoc(c.id, d, false); }
+  catch(_) { toast("Enregistrement impossible, vérifie ta connexion."); }
+}
+function chronoBox(c, ch){
+  if (!chapOK(ch)) return null;
+  const chapId = chapIdDe(ch), eleve = eleveRev();
+  const box = document.createElement("div"); box.className = "rythme chrono";
+  if (!eleve) {
+    box.innerHTML = `<div class="ry-head"><b>Chrono de la séance</b><span class="ry-apercu">Vue professeur</span></div>
+      <p class="ry-msg">Chaque élève voit ici le chrono de la séance : la durée prévue de la fiche méthode et de chaque exercice, son temps réel et sa couleur. Lancez le chrono depuis l'appli (Corrigés → ce dossier → « Top départ »).</p>`;
+    return box;
+  }
+  const prof = S.chrono[chapId] || {};
+  const dessiner = () => {
+    const s = seanceCourante(ch.chrono, prof);
+    if (!s) { box.innerHTML = `<div class="ry-head"><b>Chrono de la séance</b></div><p class="ry-msg">Le professeur lance le chrono au début de chaque séance. Tu verras ici la durée prévue de chaque exercice et ton temps réel : c'est le rythme de l'épreuve E4.</p>`; return; }
+    const R = chronoCalc(s, prof[s.id], chronoFins(chapId), Date.now(), ch.chrono.seuils);
+    const k = R.statut === "rouge" ? "orange" : R.statut, st = CHRONO_ST[k];
+    const tot = s.pieces.reduce((a, p) => a + p.min, 0), fait = R.pieces.filter(p => p.fait).reduce((a, p) => a + p.min, 0);
+    const ecoule = Math.min(tot * 1.3, (Math.min(Date.now(), prof[s.id].fin || Date.now()) - prof[s.id].debut) / 60000);
+    const pc = x => Math.max(0, Math.min(100, 100 * x / (tot * 1.3))).toFixed(1);
+    const ligne = p => {
+      const etat = p.reel != null ? `✓ ${minTxt(p.reel)}` : p.maison ? "✓ à la maison" : p.avant ? "✓ avant la séance" : p.enCours ? `en cours : ${minTxt(p.ecoule)}` : "";
+      let bt = "";
+      if (p.enCours && !R.finie) bt = p.type === "fiche" ? `<button class="open" type="button" data-fiche="${esc(p.id)}">J'ai lu la fiche</button>` : `<button class="open" type="button" data-ex="${esc(p.id)}">J'ai terminé l'exercice</button>`;
+      return `<li class="${p.fait ? "ok" : ""}">${p.fait ? "" : p.enCours ? "▶ " : ""}<b>${esc(p.num)}</b>${p.titre ? " – " + esc(p.titre) : ""} <span>(prévu ${p.min} min${etat ? " · " + etat : ""})</span> ${bt}</li>`;
+    };
+    const msg = R.finie ? "La séance est terminée : finis à la maison ce qui reste (sans chrono), puis ouvre tes corrigés."
+      : k === "avance" ? "Tu es en avance sur le rythme de l'E4. Vérifie bien tes unités avant de cliquer."
+      : k === "vert" ? "Tu tiens le rythme de l'épreuve E4, continue."
+      : "Tu es en retard sur le rythme de l'E4 : n'hésite pas à ouvrir les coups de pouce de l'exercice.";
+    box.innerHTML = `<div class="ry-head"><b>Chrono – ${esc(s.titre)}</b><span class="ry-st" style="color:${st.couleur};background:${st.fond}">${st.lib}${!R.finie && R.pieces.some(p => p.reel != null || p.enCours) ? " · " + ecartTxt(R.ecart) : ""}</span></div>
+      <div class="ry-bar" role="img" aria-label="Travail prévu fait : ${fait} min sur ${tot} min ; temps écoulé ${Math.round(ecoule)} min">
+        <span class="ry-fill" style="width:${pc(fait)}%;background:${st.couleur}"></span>
+        <span class="ry-marge" style="left:${pc(tot)}%"></span>
+        <span class="ry-now" style="left:${pc(ecoule)}%"></span>
+      </div>
+      <div class="ry-leg"><span><i class="ry-k fill" style="background:${st.couleur}"></i>Travail fait : ${fait} min sur ${tot} min prévues</span><span><i class="ry-k now"></i>Temps écoulé : ${Math.round(ecoule)} min</span><span><i class="ry-k marge"></i>Fin prévue</span></div>
+      <p class="ry-msg">${msg}</p>
+      <ol class="chr-liste">${R.pieces.map(ligne).join("")}</ol>`;
+    box.querySelectorAll("button[data-fiche]").forEach(b => b.onclick = async () => {
+      try { await chronoMarquer(chapId, b.dataset.fiche); toast("C'est noté : le chrono de l'exercice démarre."); render(); } catch(_) { toast("Enregistrement impossible, vérifie ta connexion."); } });
+    box.querySelectorAll("button[data-ex]").forEach(b => b.onclick = () => { const d = ch.docs.find(x => x.corrige && x.corrige.id === b.dataset.ex); if (d) chronoTerminer(c, d); });
+  };
+  dessiner();
+  const iv = setInterval(() => { if (!box.isConnected) return clearInterval(iv); dessiner(); }, 30000);
+  return box;
 }
 function jaugeBox(c, ch){
   if (!chapOK(ch)) return null;
@@ -2707,9 +2781,9 @@ async function startSession(user){
     let first = true;
     unsubCorr = onSnapshot(query(collection(db, "deblocages"), where("uid", "==", user.uid)), snap => {
       const before = new Set(Object.keys(S.corr)); const now = {}, at = {};
-      const ry = {}; snap.forEach(x => { const v = x.data(); if (v.doc && String(v.doc).startsWith("rythme:")) { ry[v.doc.slice(7)] = v; return; } if (v.doc && v.cle) { now[v.doc] = v.cle; at[v.doc] = v.at && v.at.toMillis ? v.at.toMillis() : Date.now(); } });
+      const ry = {}, chr = {}; snap.forEach(x => { const v = x.data(); if (v.doc && String(v.doc).startsWith("rythme:")) { ry[v.doc.slice(7)] = v; return; } if (v.doc && String(v.doc).startsWith("chrono:")) { chr[v.doc.slice(7)] = v.chrono || {}; return; } if (v.doc && v.cle) { now[v.doc] = v.cle; at[v.doc] = v.at && v.at.toMillis ? v.at.toMillis() : Date.now(); } });
       if (!first) for (const id in now) if (!before.has(id)) { fresh.add(id); toast(id.startsWith("eval-") ? "Ta copie corrigée est disponible dans « Mes évaluations »." : id.startsWith("test-") ? "Un test d'entrée vient d'être ouvert : il est dans le dossier du chapitre." : chapInfo(id) ? "Un nouveau chapitre vient d'être ouvert !" : aPdc(id) ? "Ton corrigé et ton point de cours sont débloqués !" : "Un corrigé vient d'être débloqué !"); }
-      first = false; S.corr = now; S.corrAt = at; S.rythme = ry; render();
+      first = false; S.corr = now; S.corrAt = at; S.rythme = ry; S.chrono = chr; render();
     }, () => {});
     suivreRevisions(user.uid);
     BIN.connexion();

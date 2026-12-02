@@ -194,6 +194,7 @@ import { getFirestore, doc, getDoc, getDocs, setDoc, deleteDoc, collection, quer
 import { profil as calcProfil, profilHtml, synthese, PROFIL_CSS, COMPS, LIBS as CLIBS, NIVEAUX, niveauDe, pointsAnim, bilanAnnee, anneeHtml, ANNEE_CSS } from "./competences.js";
 import { etat as etatRythme, STATUTS, heures, baremeDe, rythmeDoc, rythmeDocId, oralActs, oralCible, comDe, ORAL_NIVEAUX, estApprenti, MAISON, absentA, traceDansSeance, devoirId } from "./rythme.js?v=20261202a";
 import { texteTache } from "./devoirs.js?v=20261202a";
+import { calculer as chronoCalc, seanceCourante, chronoPdc, pieceId, CHRONO_ST, minTxt, ecartTxt } from "./chrono.js?v=20261202a";
 /* 02/12/2026 : caméra mise de côté (tournee.js conservé, non chargé) ; tournée = liste manuelle fait / non fait */
 /* Documents « rythme » de chaque élève (mini-oral, tutorats) pour le profil de compétences (25/11/2026) */
 const RYD = {};
@@ -512,6 +513,8 @@ function chapitreGrille(c, g){
   const aPouceBase = docs.some(d => d.corrige && pouceIds.has("pouce:" + d.corrige.id));
   let aPouce = aPouceBase;
   const caseDe = (d, uid) => {
+    if (!D.has(d.corrige.id + "_" + uid) && d.corrige.wkc && ((P[uid + "__" + chronoPdc(d.corrige.chap)] || {}).fins || {})[d.corrige.id])
+      return `<span style="color:var(--ok);font-weight:700" title="Ouvert par l'élève (« J'ai terminé l'exercice »)">✓</span>`;   // 02/12/2026 : séances chronométrées
     if (!D.has(d.corrige.id + "_" + uid)) { const ci = RY.aOral && RY.cibleDe ? RY.cibleDe(uid) : null;
       return ci && !ci.fait && ci.corrige === d.corrige.id ? `<span title="Mini-oral à faire à cette activité">🔒🎤</span>` : "🔒"; }
     if (d.chapitre) return `<span title="${d.test ? "Test ouvert" : "Dossier ouvert"}">🔓</span>`;
@@ -529,8 +532,9 @@ function chapitreGrille(c, g){
         + el.map(e => `<tr><td class="nom">${esc(e.nom)}</td>${docs.map(d => `<td>${pouceDe(d, e.uid)}</td>`).join("")}</tr>`).join("")
         + `</table></div><p class="note">Pour chaque élève, les questions où il a débloqué un coup de pouce supplémentaire : <span class="cp n2">B5 2</span> niveau 2 · <span class="cp n3">B5 3</span> niveau 3. <span class="cp vu">lu</span> fiche ouverte, niveau 1 seulement · – fiche jamais ouverte.</p>` : "");
     const sx = $(".grille") ? $(".grille").scrollLeft : 0, sy = $(".grille") ? $(".grille").scrollTop : 0;
-    $("#app").innerHTML = html + (g.ch.rythme ? RY.html() : ""); if ($(".grille")) { $(".grille").scrollLeft = sx; $(".grille").scrollTop = sy; }
+    $("#app").innerHTML = (CH ? CH.html() : "") + html + (g.ch.rythme ? RY.html() : ""); if ($(".grille")) { $(".grille").scrollLeft = sx; $(".grille").scrollTop = sy; }
     if (g.ch.rythme) RY.bind();
+    if (CH) CH.bind();
     $("#app").querySelectorAll("td.c").forEach(td => td.onclick = async () => {
       const d = cols[+td.dataset.j], uid = td.dataset.uid, id = d.corrige.id + "_" + uid; if (busy.has(id)) return;
       const val = !D.has(id);
@@ -555,6 +559,7 @@ function chapitreGrille(c, g){
   };
   /* Rythme du dossier et note d'investissement (25/11/2026) : séances « J'ai cours », jauge par élève, note /20 */
   const RY = rythmePanel(c, g, el, () => P, () => render());
+  const CH = g.ch.chrono ? chronoPanel(c, g, el, () => P, () => render()) : null;   // 02/12/2026 : séances chronométrées
   render();
   const a = onSnapshot(collection(db, "deblocages"), snap => {
     D = new Set(); counts = {};
@@ -564,7 +569,69 @@ function chapitreGrille(c, g){
     P = {}; aPouce = aPouceBase;
     snap.forEach(x => { const v = x.data(); if (mesUid.has(v.uid)) { P[v.uid + "__" + v.pdc] = v; if (v.type === "pouce" && docs.some(d => "pouce:" + d.corrige.id === v.pdc)) aPouce = true; } }); render();
   }, () => {});
-  unsub = () => { a(); b(); RY.stop(); };
+  unsub = () => { a(); b(); RY.stop(); if (CH) CH.stop(); };
+}
+
+/* ================= Séances chronométrées (02/12/2026, 2ET « Révisions E4 – électricité ») =================
+   « Top départ » / « Fin de séance » : deblocages/chrono_<dossier>_<uid> (doc "chrono:<dossier>", champ chrono = { S1: { debut, fin } }).
+   Fins des pièces écrites par l'élève : pointsdecours/<uid>__chrono:<dossier> (fins). Jauge en direct + bilan de toutes les séances. */
+function chronoPanel(c, g, el, getP, rerender){
+  const ch = g.ch, C = ch.chrono, chapId = ch.verrou ? ch.verrou.id : ch.titre, docId = "chrono:" + chapId;
+  const ref = uid => doc(db, "deblocages", "chrono_" + chapId + "_" + uid);
+  let T = {}, choix = null, busy = false;
+  const stop1 = onSnapshot(collection(db, "deblocages"), snap => {
+    const t = {}; snap.forEach(x => { const v = x.data(); if (v.doc === docId && el.some(e => e.uid === v.uid)) t[v.uid] = v.chrono || {}; });
+    T = t; rerender(); }, () => {});
+  const iv = setInterval(() => { if (document.getElementById("chronoBox")) rerender(); }, 30000);
+  /* état de la classe pour une séance : premier top départ / dernière fin parmi les élèves */
+  const etatS = s => { let deb = null, fin = null, tous = el.length > 0;
+    el.forEach(e => { const x = (T[e.uid] || {})[s.id]; if (x && x.debut) { deb = deb ? Math.min(deb, x.debut) : x.debut; if (x.fin) fin = fin ? Math.max(fin, x.fin) : x.fin; else tous = false; } else tous = false; });
+    return { deb, fin: deb && tous ? fin : null }; };
+  const fins = uid => ((getP()[uid + "__" + chronoPdc(chapId)] || {}).fins) || {};
+  const coulPiece = p => p.suspect ? "#B3261E" : p.reel == null ? "" : p.reel <= p.min ? "#3F7A3A" : p.reel <= p.min + 10 ? "#C55A11" : "#B3261E";
+  const html = () => {
+    const ss = C.seances, cur = ss.find(s => { const e = etatS(s); return e.deb && !e.fin; });
+    if (!choix || !ss.some(s => s.id === choix)) choix = (cur || ss.find(s => !etatS(s).deb) || ss[ss.length - 1]).id;
+    const s = ss.find(x => x.id === choix), E = etatS(s), now = Date.now();
+    const onglets = ss.map(x => { const e = etatS(x); return `<button class="btn${x.id === choix ? "" : " ghost"}" type="button" data-cs="${x.id}" style="display:inline-block;width:auto;padding:8px 12px;margin:3px">${x.id.replace("S", "Séance ")}${e.deb ? (e.fin ? " ✓" : " ▶") : ""}</button>`; }).join("");
+    const act = !E.deb ? `<button class="btn ok" type="button" data-ca="top">▶ Top départ</button>`
+      : !E.fin ? `<button class="btn" type="button" data-ca="fin">■ Fin de séance</button> <span class="note" style="display:inline">Lancée à ${new Date(E.deb).toLocaleTimeString("fr-FR", { hour: "2-digit", minute: "2-digit" })} · ${Math.round((now - E.deb) / 60000)} min</span>`
+      : `<span class="note" style="display:inline">Séance du ${new Date(E.deb).toLocaleDateString("fr-FR")}, de ${new Date(E.deb).toLocaleTimeString("fr-FR", { hour: "2-digit", minute: "2-digit" })} à ${new Date(E.fin).toLocaleTimeString("fr-FR", { hour: "2-digit", minute: "2-digit" })}.</span> <button class="btn" type="button" data-ca="reprendre">Reprendre le chrono</button>`;
+    const lignes = el.map(e => { const R = chronoCalc(s, (T[e.uid] || {})[s.id], fins(e.uid), now, C.seuils);
+      return { e, R, rang: { rouge: 0, orange: 1, vert: 2, avance: 3, fini: 4, attente: 5 }[R.statut] ?? 6 }; }).sort((a, b) => a.rang - b.rang || a.R.ecart - b.R.ecart);
+    const tab = `<div class="card grille"><table><tr><th class="nom">Élève</th><th>État</th><th>Écart</th>${s.pieces.map(p => `<th title="${esc(p.titre || p.num)} (prévu ${p.min} min)">${p.type === "fiche" ? "Fiche" : esc(p.num.replace("Exercice ", "Ex"))}<br><small>${p.min} min</small></th>`).join("")}</tr>`
+      + lignes.map(({ e, R }) => { const st = CHRONO_ST[R.statut];
+        return `<tr><td class="nom">${esc(e.nom)}${R.suspect ? ' <span title="Un exercice ouvert en moins du quart de sa durée prévue">⚠️</span>' : ""}</td><td><span class="cp" style="color:${st.couleur};background:${st.fond}">${st.lib}</span></td><td>${R.lance && R.statut !== "attente" ? ecartTxt(R.ecart) : "–"}</td>`
+          + R.pieces.map(p => `<td style="${coulPiece(p) ? "color:" + coulPiece(p) + ";font-weight:700" : ""}">${p.reel != null ? minTxt(p.reel) + (p.suspect ? " ⚠️" : "") : p.maison ? "maison" : p.avant ? "avant" : p.enCours && R.lance && !R.finie ? "<i>" + minTxt(p.ecoule) + "…</i>" : "–"}</td>`).join("") + `</tr>`; }).join("") + `</table></div>`;
+    /* bilan : toutes les séances lancées, temps réel par exercice */
+    const lancees = ss.filter(x => etatS(x).deb), cols = lancees.flatMap(x => x.pieces.filter(p => p.type === "exercice").map(p => ({ s: x, p })));
+    const bilan = cols.length ? `<p class="sec">Bilan des séances (temps réel par exercice)</p><div class="card grille cpg"><table><tr><th class="nom">Élève</th>${cols.map(({ p }) => `<th title="${esc(p.titre)}">${esc(p.num.replace("Exercice ", "Ex"))}<br><small>${p.min} min</small></th>`).join("")}<th>Total</th></tr>`
+      + el.map(e => { let tr = 0, tp = 0; const cases = cols.map(({ s: x, p }) => { const R = chronoCalc(x, (T[e.uid] || {})[x.id], fins(e.uid), now, C.seuils), q = R.pieces.find(y => y.id === pieceId(x, p));
+          if (q && q.reel != null) { tr += q.reel; tp += p.min; }
+          return `<td style="${q && coulPiece(q) ? "color:" + coulPiece(q) + ";font-weight:700" : ""}">${q && q.reel != null ? Math.round(q.reel) + (q.suspect ? "⚠️" : "") : q && q.maison ? "m" : "–"}</td>`; }).join("");
+        return `<tr><td class="nom">${esc(e.nom)}</td>${cases}<td><b>${tp ? Math.round(tr) + " / " + tp : "–"}</b></td></tr>`; }).join("")
+      + `</table></div><p class="note">Minutes réelles en classe pour chaque exercice (durée prévue sous le numéro). Vert : dans le temps · orange : jusqu'à 10 min de plus · rouge : plus de 10 min de plus · ⚠️ ouvert en moins du quart de la durée prévue · m : fini à la maison (sans chrono). Total : temps réel / temps prévu des exercices chronométrés.</p>` : "";
+    return `<div id="chronoBox"><p class="sec">Chrono de la séance</p><div class="card ry" style="padding:10px 0"><div style="padding:0 9px">${onglets}</div><div style="padding:0 12px">${act}</div>
+      <p class="note">${esc(s.titre)} · prévu : ${s.pieces.map(p => (p.type === "fiche" ? "fiche" : p.num.replace("Exercice ", "ex. ")) + " " + p.min + " min").join(", ")}. Les élèves cliquent « J'ai lu la fiche » puis « J'ai terminé l'exercice » : le corrigé s'ouvre et le temps s'affiche ici (mise à jour toutes les 30 s).</p></div>
+      ${tab}<p class="note">État : comparaison du temps réel à la durée prévue, pièce par pièce (bleu : plus de 5 min d'avance · vert : à ± 5 min · orange : 5 à 15 min de retard · rouge : plus de 15 min). ⚠️ : un exercice ouvert en moins du quart de sa durée prévue (clic sans avoir cherché ?). L'élève ne voit jamais le rouge ni le ⚠️.</p>${bilan}</div>`;
+  };
+  const ecrire = async (quoi) => {
+    if (busy) return; const s = C.seances.find(x => x.id === choix);
+    const msg = quoi === "top" ? "Lancer le chrono de la " + s.titre + " pour toute la classe ?" : quoi === "fin" ? "Arrêter le chrono de la séance pour toute la classe ? Ce qui reste se finira à la maison, sans chrono." : "Reprendre le chrono de cette séance (la fin de séance est annulée) ?";
+    if (!confirm(msg)) return; busy = true;
+    try { const b = writeBatch(db), t = Date.now();
+      el.forEach(e => { const cur = (T[e.uid] || {})[s.id] || {};
+        const val = quoi === "top" ? { debut: t } : quoi === "fin" ? { debut: cur.debut || t, fin: t } : { debut: cur.debut || t, fin: null };
+        b.set(ref(e.uid), { uid: e.uid, doc: docId, classe: c.id, chrono: { [s.id]: val } }, { merge: true }); });
+      await b.commit(); toast(quoi === "top" ? "Chrono lancé pour toute la classe." : quoi === "fin" ? "Séance arrêtée." : "Chrono repris."); }
+    catch(_) { toast("Échec, vérifiez la connexion."); }
+    busy = false;
+  };
+  const bind = () => {
+    document.querySelectorAll("[data-cs]").forEach(b => b.onclick = () => { choix = b.dataset.cs; rerender(); });
+    document.querySelectorAll("[data-ca]").forEach(b => b.onclick = () => ecrire(b.dataset.ca));
+  };
+  return { html, bind, stop: () => { stop1(); clearInterval(iv); } };
 }
 
 /* Choix du niveau du mini-oral (25/11/2026) : Clair / Partiel / À reprendre ; « Plus tard » débloque sans noter */

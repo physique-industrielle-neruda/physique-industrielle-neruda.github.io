@@ -150,6 +150,29 @@
    "fichier": "5b36092e24859916494356a1.bin"
   },
   {
+   "id": "et-revisions-e4-electricite",
+   "site": "et",
+   "titre": "Test d'entrée – Révisions E4 – électricité",
+   "chapitre": "Révisions E4 – électricité",
+   "duree": "15 min",
+   "nb": 10,
+   "fiches": [
+    "tensions-simples-et-composees",
+    "puissances-en-alternatif-sinusoidal",
+    "puissances-de-10-et-conversions",
+    "pourcentages",
+    "loi-d-ohm",
+    "rendement"
+   ],
+   "verrou": {
+    "id": "test-et-revisions-e4-electricite",
+    "wk": "i7brBm/OEME2ijMow4Egs48uxQkw7fddb8DYXaRSYkD0o/T04LWruhZAE4wFwyCHUpfv7CC5JzTizPrN",
+    "wkc": "CMFq/p0leAnvPtyK/Nt5AvTo/QOutlsU/oiNYFOhTX1UWf6i3lPXVwIINAWg2aaIB+b+U22rZhh/NYD9",
+    "chap": "et-chap-revisions-e4-electricite"
+   },
+   "fichier": "9c54f14d7c273f4e0f9cbfe2.bin"
+  },
+  {
    "id": "et-sources-conversions-et-stockage-de-l-energie",
    "site": "et",
    "titre": "Test d'entrée – Sources, conversions et stockage de l'énergie",
