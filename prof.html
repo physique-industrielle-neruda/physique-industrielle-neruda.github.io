@@ -194,7 +194,7 @@ import { getFirestore, doc, getDoc, getDocs, setDoc, deleteDoc, collection, quer
 import { profil as calcProfil, profilHtml, synthese, PROFIL_CSS, COMPS, LIBS as CLIBS, NIVEAUX, niveauDe, pointsAnim, bilanAnnee, anneeHtml, ANNEE_CSS } from "./competences.js";
 import { etat as etatRythme, STATUTS, heures, baremeDe, rythmeDoc, rythmeDocId, oralActs, oralCible, comDe, ORAL_NIVEAUX, estApprenti, MAISON, absentA, traceDansSeance, devoirId } from "./rythme.js?v=20261127f";
 import { texteTache } from "./devoirs.js?v=20261127f";
-import { ouvrirTournee } from "./tournee.js?v=20261201a";
+/* 02/12/2026 : caméra mise de côté (tournee.js conservé, non chargé) ; tournée = liste manuelle fait / non fait */
 /* Documents « rythme » de chaque élève (mini-oral, tutorats) pour le profil de compétences (25/11/2026) */
 const RYD = {};
 const noterRyd = v => { if (v && v.uid && String(v.doc || "").startsWith("rythme:")) RYD[v.uid + "|" + v.doc] = v; };
@@ -1088,8 +1088,22 @@ function paneJour(c){
         boutons: MJ3.map(([st, lib, cls]) => ({ lib, cls, statut: st, fn: () => ecrireM(e, x, st, lib) })) }));
       tour.sort((a, b) => a.u - b.u || a.t - b.t);
       const nU = tour.filter(x => x.u === 0).length, nD = tour.filter(x => x.u === 1).length;
-      h = h.replace("%%TOURNEE%%", !tour.length ? "" : `<div class="card" style="margin-top:12px;background:#E6F1E3;border-color:#3F7A3A"><div class="jr"><span class="n"><b>📷 Tournée de vérification du papier</b><small>${plur(tour.length, "élève")} à voir, par urgence${nU ? " · " + nU + " attend" + (nU > 1 ? "ent" : "") + " la vérification" : ""}${nD ? " · " + plur(nD, "devoir") : ""}${PG ? "" : " · pages du dossier non renseignées (scan-pages.json) : la caméra lit quand même les pages"}</small></span>`
-        + btn("📷 Commencer", () => ouvrirTournee(tour, { titre: ch.titre, fin: () => render() }), "btn ok") + `</div></div>`);
+      /* 02/12/2026 : plus de caméra. Liste des élèves à aller voir, par urgence, cochée à la main (fait / non fait).
+         « Non fait » masque la ligne jusqu'au rechargement de l'appli (le corrigé reste fermé). */
+      const TV = (window.__tourVus ||= new Set());
+      const cle = x => x.nom + "|" + x.quoi;
+      const vis = tour.filter(x => !TV.has(cle(x)));
+      const plage = p => !p.length ? "" : " · " + (p.length > 1 ? "p. " + p[0] + " à " + p[p.length - 1] : "p. " + p[0]);
+      const coul = { attend: "#C55A11", devoir: "#B58A00", autre: "#5A6577" };
+      const ST = { fait: "background:#3F7A3A;color:#fff", part: "background:#FBE5D6;color:#C55A11", non: "background:#FBE5E1;color:#C0392B" };
+      const bt = (x, b) => btn(esc(b.lib), async () => { try { await b.fn(); } catch (e) {} if (b.masque) TV.add(cle(x)); render(); }, "mini")
+        .replace("<button ", `<button style="${ST[b.cls] || ""};border:0;border-radius:8px;padding:6px 10px;font-weight:700" `);
+      /* Activité sans devoir : deux boutons seulement, Fait (débloque) / Non fait (masque la ligne, corrigé fermé) */
+      vis.forEach(x => { if (x.boutons.length === 2) x.boutons = [{ ...x.boutons[0], lib: "Fait → débloquer" }, { lib: "Non fait", cls: "non", statut: "non", masque: true, fn: async () => {} }]; });
+      h = h.replace("%%TOURNEE%%", !vis.length ? "" : `<p class="sec">Élèves à aller voir (dossier papier), par ordre de priorité</p><div class="card" style="border-color:#3F7A3A">`
+        + vis.map((x, k) => `<div class="jr"><span class="n"><b>${k + 1}. ${esc(x.nom)}</b><small>${esc(x.quoi)}${esc(plage(x.pages))} · <span style="color:${coul[x.urg]};font-weight:700">${esc(x.urgLib)}</span></small></span>`
+          + x.boutons.map(b => bt(x, b)).join(" ") + `</div>`).join("")
+        + `</div><p class="note">${plur(vis.length, "élève")} à voir${nU ? " · " + nU + " attend" + (nU > 1 ? "ent" : "") + " la vérification" : ""}${nD ? " · " + plur(nD, "devoir") : ""}. Tu vérifies et tu coches : « Fait » débloque le corrigé, « Non fait » le laisse fermé.${TV.size ? " (" + TV.size + " masqué" + (TV.size > 1 ? "s" : "") + " pour cette séance.)" : ""}</p>`);
     }
 
     /* 4. Mini-oraux à faire */
