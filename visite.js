@@ -1,0 +1,329 @@
+/* ================= Visite guidée du compte de démonstration (02/12/2026) =================
+   Pour l'inspecteur ou un collègue : un panneau en bas de l'écran accompagne la visite pas à pas.
+   - chaque étape règle elle-même le profil de l'élève fictif (via l'écran « Mode démonstration ») ;
+   - l'élément à regarder ou à toucher est entouré en orange ; l'étape suivante vient toute seule
+     quand le visiteur fait l'action demandée (ou avec « Suivant ») ;
+   - l'étape en cours est gardée dans ce navigateur : on peut quitter et reprendre plus tard.
+   Script indépendant : il ne lit que la page (DOM), l'adresse (#…) et le profil enregistré (demo-cfg).
+   Il ne fait rien hors du compte de démonstration. Le guide vouvoie le visiteur. */
+(function () {
+  "use strict";
+  if (window.__visite) return; window.__visite = true;
+
+  var CLE = "visite-demo";
+  var DOSSIER = "Sources, conversions et stockage de l'énergie";
+  var P = function (niveau, etape) { return { groupe: "et2", dossier: DOSSIER, niveau: niveau, etape: etape }; };
+  var $ = function (s, r) { return (r || document).querySelector(s); };
+  var $$ = function (s, r) { return Array.prototype.slice.call((r || document).querySelectorAll(s)); };
+  var parTexte = function (sel, txt, r) { return $$(sel, r).filter(function (e) { return e.textContent.indexOf(txt) >= 0; })[0] || null; };
+  var nav = function (txt) { return parTexte("#classes button", txt); };
+  var iframeProf = function () { return $("#demoProf iframe"); };
+  var docProf = function () { var f = iframeProf(); try { return f && f.contentDocument; } catch (e) { return null; } };
+  var nbDeblocages = function () { var st = window.DEMO_STORE; try { return st ? st.liste("deblocages").length : 0; } catch (e) { return 0; } };
+  var etapeActuelle = function () { return $("ol.nv-parcours li.nv-et.actuelle"); };
+  /* Élément de l'appli professeur (dans le cadre du téléphone) : un objet qui donne sa position dans la page */
+  var dansProf = function (trouver) {
+    var f = iframeProf(), d = docProf(); if (!f || !d) return null;
+    var el = null; try { el = trouver(d); } catch (e) {} if (!el) return null;
+    return { isConnected: true, interne: el, cadre: f,
+      getBoundingClientRect: function () { var a = f.getBoundingClientRect(), b = el.getBoundingClientRect(), x0 = a.left + f.clientLeft, y0 = a.top + f.clientTop;
+        var top = Math.max(y0, y0 + b.top), bottom = Math.min(y0 + f.clientHeight, y0 + b.bottom);
+        return { left: x0 + b.left, top: top, width: b.width, height: Math.max(0, bottom - top), bottom: bottom, right: x0 + b.right }; } };
+  };
+  var ligneDemo = function (d) { return $$(".jr", d).filter(function (x) { return x.textContent.indexOf("Élève de démonstration") >= 0; })[0] || null; };
+  var etapeCorrigee = function () { return $$("ol.nv-parcours li.nv-et.fait").filter(function (li) { var e = $(".nv-etat", li); return e && /Corrigé/.test(e.textContent); })[0] || null; };
+
+  /* ---------- Les étapes ---------- */
+  var ETAPES = [
+    { titre: "Bienvenue",
+      texte: "Cette visite vous montre le site <b>comme un étudiant le voit</b>, puis <b>l'appli que j'utilise en classe</b>. Elle dure environ <b>15 minutes</b>. Le profil de l'élève fictif se règle tout seul à chaque étape : vous n'avez qu'à suivre les consignes en orange. Rien n'est enregistré et aucune donnée d'élève n'est accessible.",
+      consigne: "Cliquez sur « Commencer »." , bouton: "Commencer" },
+
+    { partie: "Côté étudiant", titre: "Avant le dossier : le test d'entrée", profil: P("moyen", "test"), page: "accueil",
+      texte: "L'élève arrive sur sa classe. Le dossier « Sources, conversions et stockage de l'énergie » est encore <b>sous cadenas</b> : seul le <b>test d'entrée</b> est ouvert. Il vérifie les prérequis en 15 minutes.",
+      consigne: "Cliquez sur la carte du dossier entourée en orange.",
+      cible: function () { return parTexte(".nv-carte-d", "Sources"); }, attendre: "clic" },
+
+    { titre: "Le test d'entrée",
+      texte: "Le dossier ne s'ouvrira qu'après le test. Vous pouvez le passer pour de vrai : dix questions courtes, sans correction visible. Les réponses ne sont envoyées nulle part.",
+      consigne: "Regardez le test d'entrée, puis cliquez sur « Suivant ».",
+      cible: function () { return $("ol.nv-parcours"); } },
+
+    { titre: "Les fiches de révision", profil: P("fragile", "debut"), page: "accueil",
+      texte: "Le test est fait. Pour cet élève <b>fragile</b>, il a révélé des prérequis manquants : des <b>fiches de révision ciblées</b> se sont ouvertes toutes seules, sans intervention du professeur.",
+      consigne: "Cliquez sur l'onglet « Mes révisions ».",
+      cible: function () { return nav("Mes révisions"); }, attendre: "clic" },
+
+    { titre: "Les fiches de révision",
+      texte: "Chaque fiche correspond à une compétence ratée au test : un rappel, une méthode, un exemple, puis un petit entraînement avec un indice après la première erreur. Le professeur reçoit les résultats sur son téléphone.",
+      consigne: "Regardez les fiches ouvertes, puis cliquez sur « Suivant ».",
+      cible: function () { return $(".rv-intro") || $("#view"); }, cadre: function () { var x = $$(".rv"); return x.length ? x[0] : null; } },
+
+    { titre: "L'accueil de l'étudiant", profil: P("moyen", "activites"), page: "accueil",
+      texte: "Cet élève est maintenant <b>au milieu du dossier</b>. En haut, il voit tout de suite son avancement, son <b>rythme</b> (« Dans les temps »), le travail qui lui reste et la <b>date d'évaluation prévue</b>. Il n'a jamais à chercher où il en est.",
+      consigne: "Cliquez sur le bouton orange « Reprendre ».",
+      cible: function () { return $(".nv-hero a.nv-reprendre"); }, cadre: function () { return $(".nv-hero"); }, attendre: "clic" },
+
+    { titre: "La jauge et le travail à la maison",
+      texte: "La <b>jauge</b> compare le travail fait au temps écoulé : en avance, à jour, léger retard ou retard important. Juste dessous, <b>« Mon travail à faire »</b> : un devoir d'environ 15 minutes, calculé pour lui seul à la fin de chaque séance, d'après l'endroit où il s'est arrêté.",
+      consigne: "Regardez la jauge, puis cliquez sur « Suivant ».",
+      cible: function () { return $(".nv-cote") || $(".rythme"); } },
+
+    { titre: "Le parcours du dossier",
+      texte: "Le dossier se suit étape par étape, dans l'ordre des boucles : activité, point de cours, partie du cours et exemples, exercice. <b>Vert</b> : le corrigé est débloqué. <b>Bleu</b> : l'étape en cours, avec l'énoncé et les coups de pouce ; son corrigé reste verrouillé jusqu'à ce que le professeur ait vérifié le travail.",
+      consigne: "Regardez le parcours, puis cliquez sur « Suivant ».",
+      cible: function () { return $("ol.nv-parcours"); } },
+
+    { titre: "Les coups de pouce",
+      texte: "Quand l'élève bloque, il ouvre lui-même une aide, en <b>trois niveaux</b> : un rappel, la méthode, puis le début du calcul. Les coups de pouce ne sont jamais notés : ils servent à construire son profil de compétences.",
+      consigne: "Dans l'étape en cours, cliquez sur « Ouvrir » en face du coup de pouce.",
+      cible: function () { var a = etapeActuelle(); var li = a && ($("li.pouce", a) || null); if (!li) li = $("li.pouce"); return li && $("button.open", li); },
+      avant: function () { var a = etapeActuelle(); var d = a && $("details", a); if (d && !d.open) d.open = true; },
+      attendre: function () { return !!$(".fiche-ov"); } },
+
+    { titre: "Les coups de pouce en cascade",
+      texte: "Rien n'est visible au départ. L'élève clique sur « voir le coup de pouce 1 » en face de la question qui le bloque. S'il bloque encore, le niveau suivant n'apparaît qu'après <b>un compte à rebours de 2 minutes</b>, pour l'inciter à chercher encore avec la première aide. L'étiquette violette indique la compétence travaillée.",
+      consigne: "Essayez un coup de pouce si vous le souhaitez, puis cliquez sur « Suivant » (la fiche se fermera).",
+      cible: function () { return $(".fiche-ov"); }, apres: function () { fermerFiche(); } },
+
+    { titre: "Un corrigé débloqué",
+      texte: "Dans une étape <b>verte</b>, le corrigé est ouvert : le professeur a vérifié le travail sur le papier et l'a coché sur son téléphone. L'élève se corrige seul (encadrés « Erreurs fréquentes »), puis construit en ligne le <b>point de cours</b> de l'activité, phrase par phrase.",
+      consigne: "Regardez l'étape entourée (vous pouvez ouvrir le corrigé), puis cliquez sur « Suivant ».",
+      avant: function () { fermerFiche(); var li = etapeCorrigee(); var d = li && $("details", li); if (d && !d.open) d.open = true; },
+      cible: function () { return etapeCorrigee(); } },
+
+    { titre: "Un élève fragile", profil: P("fragile", "activites"), page: "accueil",
+      texte: "Même dossier, même moment, mais un élève <b>fragile</b> : sa jauge affiche un <b>retard important</b> et le travail qui lui reste. C'est lui que mon appli me signale en priorité, et pour qui j'ouvre si besoin le « chemin essentiel ».",
+      consigne: "Regardez son état, puis cliquez sur « Suivant ».",
+      cible: function () { return $(".nv-hero"); } },
+
+    { titre: "Un élève à l'aise", profil: P("aise", "activites"), page: "accueil",
+      texte: "Un élève <b>à l'aise</b> est <b>en avance</b>. Au-delà d'une heure d'avance, la suite du dossier est <b>freinée</b> jusqu'à la séance suivante : il est orienté vers les questions « Côté terrain ★ », les cartes de révision ou l'aide à un camarade. Même dossier, même document papier : seuls le rythme et l'aide changent.",
+      consigne: "Regardez son état, puis cliquez sur « Suivant ».",
+      cible: function () { return $(".nv-hero"); } },
+
+    { titre: "Le profil de compétences", profil: P("moyen", "fini"), page: "accueil",
+      texte: "Le dossier est terminé et l'évaluation corrigée. L'élève consulte son <b>profil de compétences</b>.",
+      consigne: "Cliquez sur l'onglet « Mes compétences ».",
+      cible: function () { return nav("Mes compétences"); }, attendre: "clic" },
+
+    { titre: "Le profil de compétences",
+      texte: "Pour les cinq compétences de la démarche scientifique (S'approprier, Analyser, Réaliser, Valider, Communiquer), la barre montre son <b>autonomie</b> (d'après les coups de pouce et l'animation) et le losange sa <b>réussite à l'évaluation</b>. Il n'y a <b>ni note ni classement</b> : le profil sert à l'élève pour se situer.",
+      consigne: "Parcourez la page, puis cliquez sur « Suivant ».",
+      cible: function () { return $(".cpf") || $("#view"); } },
+
+    { partie: "Côté professeur", titre: "Passer côté professeur", profil: P("moyen", "activites"), page: "accueil",
+      texte: "Voyons maintenant ce que je vois en classe, sur mon téléphone. L'appli est remplie avec des <b>classes fictives</b> ; l'élève de démonstration fait partie de la classe de BTS ET 2e année.",
+      consigne: "Cliquez sur « Côté professeur », dans le bandeau jaune.",
+      cible: function () { return $('.demo-band button[data-c="prof"]'); }, attendre: "clic" },
+
+    { titre: "L'appli professeur",
+      texte: "Voici l'appli telle qu'elle s'affiche sur mon téléphone. Elle peut mettre quelques secondes à préparer les classes fictives.",
+      consigne: "Dans le téléphone, touchez la classe « BTS ET – 2e année (classe fictive) ».",
+      cible: function () { return dansProf(function (d) { return parTexte(".card .row", "BTS ET", d); }) || iframeProf(); },
+      attendre: function () { var d = docProf(); return !!(d && $(".tabs", d)); } },
+
+    { titre: "Le tableau de bord de la séance",
+      texte: "En arrivant en cours, l'onglet <b>« Aujourd'hui »</b> rassemble tout ce qui demande mon attention, du plus urgent au moins urgent : les élèves qui attendent une vérification, les mini-oraux, les élèves en retard, ceux qui peuvent aider un camarade.",
+      consigne: "En face de « Élève de démonstration », touchez le bouton vert « Fait → débloquer ».",
+      cible: function () { return dansProf(function (d) { var l = ligneDemo(d); return l && parTexte("button", "Fait", l); }) || iframeProf(); },
+      avant: function () { var d = docProf(); var b = d && parTexte(".tabs button", "Aujourd", d); if (b && b.getAttribute("aria-selected") !== "true") b.click(); MEMO.deb = nbDeblocages(); },
+      attendre: function () { return nbDeblocages() > (MEMO.deb || 0); } },
+
+    { titre: "Le rythme de la classe",
+      texte: "Le corrigé est débloqué. L'onglet <b>« Rythme »</b> aligne les jauges de toute la classe sur la même échelle : en un coup d'œil, je vois qui est en avance, à jour ou en retard. C'est avec cette vue que je décide d'un moment collectif ou d'un tutorat.",
+      consigne: "Dans le téléphone, touchez l'onglet « Rythme », puis cliquez sur « Suivant ».",
+      cible: function () { return dansProf(function (d) { var b = parTexte(".tabs button", "Rythme", d); return b && b.getAttribute("aria-selected") !== "true" ? b : $("#pane", d); }) || iframeProf(); } },
+
+    { titre: "Le calendrier",
+      texte: "Le <b>calendrier</b> est le vrai : celui de mes classes, d'après mon emploi du temps Pronote. Il ne contient aucune donnée d'élève.",
+      consigne: "Cliquez sur l'onglet « Calendrier ».",
+      cible: function () { return nav("Calendrier"); }, attendre: "clic" },
+
+    { titre: "La progression de l'année",
+      texte: "En haut, les heures faites et restantes de chaque classe, la prochaine séance et la prochaine évaluation. Plus bas, la <b>progression annuelle</b> : ce qui a été fait (en plein), les dossiers qui restent, placés sur les vraies séances à venir (en pointillés), et en orange ce qui ne tiendrait plus avant la fin de l'année. Je vois tout de suite si une classe tiendra le calendrier.",
+      consigne: "Parcourez la page, puis cliquez sur « Suivant ».",
+      cible: function () { return $(".pg-box") || $(".cal-tab") || $("#view"); } },
+
+    { partie: "Retour côté étudiant", titre: "L'effet chez l'élève",
+      texte: "Revenons chez l'élève de démonstration, à qui vous venez de débloquer un corrigé depuis l'appli.",
+      consigne: "Cliquez sur « Côté étudiant », dans le bandeau jaune.",
+      cible: function () { return $('.demo-band button[data-c="eleve"]'); }, attendre: "clic" },
+
+    { titre: "Le corrigé est arrivé",
+      texte: "Un message a annoncé le corrigé, qui est maintenant <b>ouvert dans son dossier</b> : c'est exactement ce qui se passe en classe, dans la seconde où je touche sa case. L'élève se corrige seul et passe à la suite.",
+      consigne: "Ouvrez le dossier avec « Reprendre » si vous voulez le vérifier, puis cliquez sur « Suivant ».",
+      cible: function () { return $(".nv-hero") || $("ol.nv-parcours"); } },
+
+    { titre: "Fin de la visite",
+      texte: "Vous avez vu l'essentiel : un même dossier pour tous, des aides que chacun ouvre quand il en a besoin, une correction au plus près du travail de chaque élève, et un suivi individuel sur mon téléphone.<br>Vous pouvez continuer librement : <b>« Changer de profil »</b> (bandeau jaune) permet de choisir une autre classe, un autre niveau ou un autre moment du dossier. La visite peut être relancée à tout moment depuis ce bandeau.",
+      consigne: "", bouton: "Terminer la visite" }
+  ];
+  var MEMO = {};
+
+  /* ---------- Outils ---------- */
+  function fermerFiche() { var ov = $(".fiche-ov"); if (!ov) return; var b = $(".bar button", ov) || $("button", ov); if (b) b.click(); else ov.remove(); }
+  function attendre(test, max) {
+    return new Promise(function (ok) { var t0 = Date.now();
+      (function boucle() { var r = null; try { r = test(); } catch (e) {} if (r) return ok(r); if (Date.now() - t0 > (max || 15000)) return ok(null); setTimeout(boucle, 150); })(); });
+  }
+  function cfgActuel() { try { return JSON.parse(localStorage.getItem("demo-cfg") || "null"); } catch (e) { return null; } }
+  function memeCfg(a, b) { return a && b && a.groupe === b.groupe && a.dossier === b.dossier && a.niveau === b.niveau && a.etape === b.etape; }
+  function siteDe(g) { return /^et/.test(g) ? "et" : /^cira/.test(g) ? "cira" : "cim"; }
+  function choisir(sel, val) { if (!sel) return false; var o = $$("option", sel).filter(function (x) { return x.value === val; })[0]; if (!o) return false; sel.value = val; sel.dispatchEvent(new Event("change", { bubbles: true })); return true; }
+  function enDemo() { return !!($(".demo-band") || $(".demo-box") || nav("Démonstration")); }
+
+  /* Règle le profil de l'élève fictif en passant par l'écran « Mode démonstration » */
+  function appliquerProfil(p) {
+    if (memeCfg(cfgActuel(), p)) return Promise.resolve(true);
+    occupe("Préparation du profil de l'élève…");
+    if (location.hash !== "#demo") location.hash = "demo";
+    return attendre(function () { return $(".demo-box #dg"); }).then(function (dg) {
+      if (!dg) return false;
+      choisir(dg, p.groupe); choisir($(".demo-box #dd"), p.dossier); choisir($(".demo-box #dn"), p.niveau); choisir($(".demo-box #de"), p.etape);
+      var b = $(".demo-box .btn"); if (!b) return false; b.click();
+      return attendre(function () { return location.hash !== "#demo" && memeCfg(cfgActuel(), p) && $(".nv-hero, .nv-dos-head"); }, 30000).then(function (r) { return !!r; });
+    });
+  }
+  function allerAccueil(p) { var h = "#" + siteDe(p.groupe); if (location.hash !== h) location.hash = h; return attendre(function () { return $(".nv-hero") || $(".nv-carte-d"); }); }
+
+  /* ---------- Affichage ---------- */
+  var CSS = ".vg-panel{position:fixed;left:50%;bottom:12px;transform:translateX(-50%);width:min(620px,calc(100vw - 20px));z-index:2147483000;background:#fff;color:#18212F;border-radius:14px;box-shadow:0 10px 36px rgba(16,30,60,.35);font:15px/1.45 Arial,Helvetica,sans-serif;overflow:hidden;border:1px solid #c9d3e2}"
+    + ".vg-h{display:flex;align-items:center;gap:10px;background:#1F3864;color:#fff;padding:9px 14px}.vg-h b{flex:1;font-size:15.5px}.vg-h .vg-n{font-size:12.5px;opacity:.85;white-space:nowrap}"
+    + ".vg-x{border:0;background:none;color:#fff;font:700 20px/1 Arial;cursor:pointer;padding:0 2px}"
+    + ".vg-bar{height:4px;background:#DEEAF6}.vg-bar i{display:block;height:100%;background:#C55A11;transition:width .3s}"
+    + ".vg-c{padding:10px 14px 4px;max-height:32vh;overflow:auto}.vg-c p{margin:0 0 8px}.vg-part{font-size:11.5px;font-weight:700;letter-spacing:.06em;color:#C55A11;text-transform:uppercase;margin-bottom:2px}"
+    + ".vg-cons{background:#FBE5D6;border-left:4px solid #C55A11;border-radius:6px;padding:7px 10px;font-weight:700;color:#7A3306}"
+    + ".vg-b{display:flex;gap:8px;justify-content:flex-end;align-items:center;padding:8px 14px 12px;flex-wrap:wrap}.vg-b button{font:700 14px Arial,sans-serif;border-radius:8px;padding:8px 14px;cursor:pointer;border:1px solid #1F3864;background:#fff;color:#1F3864}"
+    + ".vg-b button.vg-ok{background:#1F3864;color:#fff}.vg-b .vg-att{margin-right:auto;font-size:12.5px;color:#5A6577}.vg-b button[disabled]{opacity:.4;cursor:default}"
+    + ".vg-ring{position:fixed;z-index:2147482999;pointer-events:none;border:3px solid #C55A11;border-radius:10px;box-shadow:0 0 0 4px rgba(197,90,17,.25);animation:vgp 1.4s ease-in-out infinite;transition:all .15s}"
+    + "@keyframes vgp{0%,100%{box-shadow:0 0 0 3px rgba(197,90,17,.35)}50%{box-shadow:0 0 0 10px rgba(197,90,17,.05)}}"
+    + ".vg-lance{font:700 14px Arial,sans-serif;border:0;border-radius:999px;background:#C55A11;color:#fff;padding:7px 14px;cursor:pointer}"
+    + ".demo-box .vg-lance{display:block;margin:0 0 14px;padding:11px 18px;font-size:15px}"
+    + "body.vg-actif{padding-bottom:var(--vg-h,240px)}"
+    + "@media (max-width:600px){.vg-panel{bottom:0;border-radius:14px 14px 0 0;width:100vw}.vg-c{max-height:28vh}}";
+  var st = document.createElement("style"); st.textContent = CSS; document.head.appendChild(st);
+
+  var panel = null, ring = null, i = -1, cibleEl = null, cadreEl = null, gen = 0, pret = -1, attenteTimer = null;
+
+  function sauver() { try { localStorage.setItem(CLE, String(i)); } catch (e) {} }
+  function oublier() { try { localStorage.removeItem(CLE); } catch (e) {} }
+  function lu() { try { var v = localStorage.getItem(CLE); return v === null ? -1 : +v; } catch (e) { return -1; } }
+
+  function construire() {
+    if (panel) return;
+    panel = document.createElement("section"); panel.className = "vg-panel"; panel.setAttribute("role", "dialog"); panel.setAttribute("aria-label", "Visite guidée");
+    panel.innerHTML = '<div class="vg-h"><b class="vg-t"></b><span class="vg-n"></span><button class="vg-x" type="button" aria-label="Quitter la visite" title="Quitter la visite">×</button></div>'
+      + '<div class="vg-bar"><i></i></div><div class="vg-c"></div>'
+      + '<div class="vg-b"><span class="vg-att"></span><button type="button" class="vg-prec">Précédent</button><button type="button" class="vg-ok">Suivant</button></div>';
+    document.body.appendChild(panel);
+    ring = document.createElement("div"); ring.className = "vg-ring"; ring.hidden = true; document.body.appendChild(ring);
+    $(".vg-x", panel).onclick = quitter;
+    $(".vg-prec", panel).onclick = function () { if (i > 0) aller(i - 1); };
+    $(".vg-ok", panel).onclick = function () { suivant(); };
+    document.body.classList.add("vg-actif");
+    suivreCadre();
+  }
+  function detruire() {
+    gen++; clearTimeout(attenteTimer);
+    if (panel) panel.remove(); if (ring) ring.remove(); panel = ring = null; cibleEl = cadreEl = null;
+    document.body.classList.remove("vg-actif");
+  }
+  function quitter() { var e = ETAPES[i]; if (e && e.apres) try { e.apres(); } catch (x) {} detruire(); oublier(); i = -1; boutons(); }
+  function occupe(txt) { if (!panel) return; $(".vg-c", panel).innerHTML = "<p>" + txt + "</p>"; $(".vg-ok", panel).disabled = true; ring.hidden = true; }
+
+  function suivreCadre() {
+    if (!panel) return;
+    /* la page se redessine souvent : on retrouve la cible à chaque image */
+    var e = ETAPES[i];
+    if (e && pret === gen) { try { var c = e.cadre ? e.cadre() : null; var t = e.cible ? e.cible() : null; cadreEl = c; cibleEl = t; } catch (x) {} }
+    var el = cadreEl || cibleEl;
+    if (el === true) el = null;
+    if (el && el.isConnected) {
+      var r = el.getBoundingClientRect();
+      if (r.width && r.height) { var m = 5; ring.hidden = false; ring.style.left = (r.left - m) + "px"; ring.style.top = (r.top - m) + "px"; ring.style.width = (r.width + 2 * m) + "px"; ring.style.height = (r.height + 2 * m) + "px"; }
+      else ring.hidden = true;
+    } else ring.hidden = true;
+    document.body.style.setProperty("--vg-h", (panel.offsetHeight + 24) + "px");
+    requestAnimationFrame(suivreCadre);
+  }
+
+  function rendre(e) {
+    $(".vg-t", panel).textContent = e.titre;
+    $(".vg-n", panel).textContent = (i === 0 ? "" : "Étape " + i + " / " + (ETAPES.length - 1));
+    $(".vg-bar i", panel).style.width = (100 * i / (ETAPES.length - 1)) + "%";
+    $(".vg-c", panel).innerHTML = (e.partie ? '<div class="vg-part">' + e.partie + "</div>" : "") + "<p>" + e.texte + "</p>" + (e.consigne ? '<p class="vg-cons">➜ ' + e.consigne + "</p>" : "");
+    $(".vg-c", panel).scrollTop = 0;
+    $(".vg-prec", panel).hidden = i === 0; $(".vg-prec", panel).disabled = false;
+    var ok = $(".vg-ok", panel); ok.disabled = false;
+    ok.textContent = e.bouton || (e.attendre ? "Passer cette étape" : "Suivant");
+    ok.classList.toggle("vg-ok", true);
+    $(".vg-att", panel).textContent = e.attendre ? "L'étape suivante viendra toute seule." : "";
+  }
+
+  function aller(n) {
+    var prec = ETAPES[i]; if (prec && prec.apres && n !== i) try { prec.apres(); } catch (x) {}
+    i = Math.max(0, Math.min(n, ETAPES.length - 1)); sauver();
+    var e = ETAPES[i], g = ++gen; clearTimeout(attenteTimer);
+    construire(); cibleEl = cadreEl = null;
+    /* profil de l'étape (ou le dernier profil défini avant, quand on reprend la visite) */
+    var p = null; for (var k = i; k >= 0; k--) if (ETAPES[k].profil) { p = ETAPES[k].profil; break; }
+    var prep = Promise.resolve();
+    if (e.profil || (p && !memeCfg(cfgActuel(), p))) prep = appliquerProfil(p).then(function () { if (e.page === "accueil" || e.profil) return allerAccueil(p); });
+    prep.then(function () {
+      if (g !== gen) return;
+      rendre(e);
+      if (e.avant) try { e.avant(); } catch (x) {}
+      return attendre(function () { return e.cible ? e.cible() : true; }, 12000);
+    }).then(function (el) {
+      if (g !== gen) return;
+      pret = g;
+      if (el && el !== true) setTimeout(function () { if (g === gen) montrer(e); }, 450);   // après le retour en haut de page du site
+      surveiller(e, g);
+    });
+  }
+  function surveiller(e, g) {
+    if (!e.attendre) return;
+    if (e.attendre === "clic") return;   // géré par l'écoute globale des clics (la cible peut être redessinée)
+    (function boucle() { if (g !== gen) return; var r = false; try { r = e.attendre(); } catch (x) {} if (r) { suivant(); return; } attenteTimer = setTimeout(boucle, 300); })();
+  }
+  /* Fait défiler la page pour que la cible soit visible au-dessus du panneau */
+  function montrer(e) {
+    var s = (e.cadre && e.cadre()) || (e.cible && e.cible()); if (!s || s === true || s.id === "view") return;
+    if (s.interne) { try { s.interne.scrollIntoView({ block: "center" }); } catch (x) {} s = s.cadre; }
+    var r = s.getBoundingClientRect(), haut = 70, bas = window.innerHeight - (panel ? panel.offsetHeight + 24 : 0);
+    if (r.top >= haut && r.bottom <= bas) return;
+    var y = window.scrollY + r.top - haut;
+    if (r.height < bas - haut) y = window.scrollY + r.top - Math.max(haut, (bas - haut - r.height) / 2 + haut);
+    window.scrollTo({ top: Math.max(0, y), behavior: "smooth" });
+  }
+  document.addEventListener("click", function (ev) {
+    var e = ETAPES[i]; if (!panel || !e || e.attendre !== "clic" || pret !== gen) return;
+    var t = null; try { t = e.cible(); } catch (x) {}
+    if (t && t !== true && (t === ev.target || t.contains(ev.target))) { var g = gen; setTimeout(function () { if (g === gen) suivant(); }, 250); }
+  }, true);
+  function suivant() { if (i >= ETAPES.length - 1) { quitter(); return; } aller(i + 1); }
+
+  /* ---------- Boutons pour lancer la visite ---------- */
+  function boutons() {
+    var box = $(".demo-box");
+    if (box && !$(".vg-lance", box)) {
+      var b = document.createElement("button"); b.type = "button"; b.className = "vg-lance";
+      var rep = lu();
+      b.textContent = rep > 0 ? "▶ Reprendre la visite guidée (étape " + rep + " / " + (ETAPES.length - 1) + ")" : "▶ Visite guidée : découvrir le site en 15 minutes";
+      b.onclick = function () { aller(rep > 0 ? rep : 0); };
+      box.insertBefore(b, box.firstChild);
+    }
+    var band = $(".demo-band");
+    if (band && !$(".vg-lance", band) && !panel) {
+      var c = document.createElement("button"); c.type = "button"; c.className = "vg-lance"; c.textContent = "▶ Visite guidée";
+      c.onclick = function () { var r = lu(); aller(r > 0 ? r : 0); };
+      var chg = $('[data-c="profil"]', band); band.insertBefore(c, chg || null);
+    }
+  }
+  new MutationObserver(function () { if (enDemo()) boutons(); }).observe(document.body, { childList: true, subtree: true });
+
+  /* Reprise automatique après un rechargement de la page, si une visite était en cours */
+  attendre(function () { return enDemo(); }, 20000).then(function (ok) { if (ok && lu() >= 0 && !panel) aller(lu()); });
+  window.VISITE = { aller: aller, quitter: quitter, etapes: ETAPES };
+})();
