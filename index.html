@@ -87,6 +87,7 @@ nav.classes button[aria-pressed="true"] .n,nav.classes button[aria-pressed="true
 .donnees-box h2{margin:0 0 8px;background:#1F3864;color:#fff;padding:6px 10px;font-size:1.1rem}.donnees-box p{margin:6px 0}
 .donnees-fiche{background:#FFF2CC;padding:6px 10px}.donnees-ok{display:block;margin:12px 0 8px;font-weight:bold}
 .donnees-box button{background:#1F3864;color:#fff;border:0;border-radius:6px;padding:10px 18px;font-size:1rem;cursor:pointer}.donnees-box button:disabled{opacity:.45;cursor:default}
+.fiche-box{max-width:860px}.fiche-cadre{width:100%;height:62vh;border:1px solid #D8E0EA;border-radius:6px;background:#fff;margin:6px 0}.fiche-liens{font-size:.95rem}
 .methode{margin:0 0 16px;padding:10px 14px;background:var(--surface);border:1px solid var(--grid);border-left:5px solid var(--accent);border-radius:0;font-size:.92rem;line-height:1.5;color:var(--text)}
 .methode b{display:block;font-family:"Barlow Condensed","Arial Narrow",sans-serif;font-size:1.15rem;color:var(--ink);margin-bottom:4px}
 .methode p{margin:2px 0;padding-left:1.4em;text-indent:-1.4em}.methode p span{display:inline-block;width:1.4em;text-indent:0;color:var(--accent)}
@@ -1321,7 +1322,7 @@ try { const t = localStorage.getItem("theme"); if (t) document.documentElement.s
 
 function render(){
   if (DEMO_GEN) return;   // démonstration : classes fictives en cours de préparation
-  renderNav(); renderWho(); controleDonnees();
+  renderNav(); renderWho(); controleDonnees(); controleFiche();
   if (!demoCoteProf()) setTimeout(() => { if (!document.querySelector(".donnees-ov") && !demoCoteProf()) DEV.verifier(); }, 0);   // 27/11/2026 : « Où t'es-tu arrêté ? »
   document.body.classList.add("nv");
   { const pd = $("#demoProf"); if (pd) pd.hidden = !(S.demo && current === "demo-appli"); }
@@ -1387,7 +1388,7 @@ function bandeauMethode(chaps){
     <p><span>📊</span>La jauge « Mon rythme dans le dossier » te montre où tu en es et tout le travail qu'il te reste à faire avant l'évaluation.</p>
     <p><span>🎯</span>Seule l'évaluation de fin de dossier note tes résultats : prends le temps de comprendre plutôt que d'aller vite.</p>
     <p><span>🔒</span>Tes corrigés sont personnels : ils s'affichent à ton nom en filigrane et ne se téléchargent pas. Une capture qui circule montre tout de suite d'où elle vient : garde-les pour toi.</p>
-    <a class="methode-fiche" href="${BASE}docs/fiche-etudiants.pdf" target="_blank" rel="noopener">📄 Lire la fiche « Comment on travaille en physique industrielle » (2 pages)</a>`;
+    <a class="methode-fiche" href="${BASE}docs/comment-on-travaille.html" target="_blank" rel="noopener">📄 Lire la fiche « Comment on travaille en physique industrielle » (1 page)</a>`;
   return d;
 }
 
@@ -1410,7 +1411,7 @@ function controleDonnees(){
     <p><b>Les copies :</b> quand une IA aide ton professeur à corriger, ton nom est masqué avant : elle ne sait pas à qui est la copie, et c'est ton professeur qui décide de ta note.</p>
     <p><b>Combien de temps :</b> tout est supprimé au plus tard le 31 août qui suit la fin de ton BTS.</p>
     <p><b>Tes droits :</b> tu peux demander à voir tes données, à les corriger ou à les faire effacer, auprès de ton professeur ou de la direction du lycée.</p>
-    <p class="donnees-fiche"><a href="${BASE}docs/fiche-etudiants.pdf" target="_blank" rel="noopener">📄 Lis aussi la fiche « Comment on travaille en physique industrielle » (2 pages)</a><br><span style="font-size:.9em">Ces deux documents restent ensuite dans la rubrique « Outils ».</span></p>
+    <p class="donnees-fiche"><a href="${BASE}docs/comment-on-travaille.html" target="_blank" rel="noopener">📄 Lis aussi la fiche « Comment on travaille en physique industrielle » (1 page)</a><br><span style="font-size:.9em">Ces deux documents restent ensuite dans la rubrique « Outils ».</span></p>
     <label class="donnees-ok"><input type="checkbox"> J'ai lu ces informations et la fiche « Comment on travaille ».</label>
     <button type="button" disabled>Valider</button></div>`;
   const cb = ov.querySelector("input"), bt = ov.querySelector("button");
@@ -1419,8 +1420,42 @@ function controleDonnees(){
     bt.disabled = true;
     const v = { uid: S.user.uid, pdc: "donnees", type: "donnees", site: S.site || "", chap: "", titre: "Information sur les données", activite: "",
       nom: S.nom, classe: S.groupe || "", etape: 1, total: 1, erreurs: 0, lu: true, termine: true, date: serverTimestamp() };
-    try { await setDoc(doc(db, "pointsdecours", S.user.uid + "__donnees"), v); MP.donnees = { ...v, date: Date.now() }; ov.remove(); document.body.style.overflow = ""; toast("Merci, c'est enregistré."); }
+    try { await setDoc(doc(db, "pointsdecours", S.user.uid + "__donnees"), v); MP.donnees = { ...v, date: Date.now() }; ficheMarquerLue(); ov.remove(); document.body.style.overflow = ""; toast("Merci, c'est enregistré."); }
     catch(_) { bt.disabled = false; toast("Enregistrement impossible, vérifie ta connexion."); }
+  };
+  document.body.appendChild(ov); document.body.style.overflow = "hidden";
+}
+
+
+/* ================= Fiche « Comment on travaille » à la première connexion (02/12/2026) =================
+   Affichée une seule fois par élève (fiche d'1 page, version web adaptée au téléphone), bouton « J'ai lu la fiche ».
+   Trace : pointsdecours/<uid>__fiche (+ localStorage en secours). Ensuite : lien dans le bandeau et dans « Outils ». */
+var ficheOuverte = false;
+const FICHE_LS = () => "fiche-lue-" + (S.user ? S.user.uid : "");
+function ficheDejaLue(){
+  if (MP.fiche && MP.fiche.lu) return true;
+  try { return localStorage.getItem(FICHE_LS()) === "1"; } catch(_) { return false; }
+}
+async function ficheMarquerLue(){
+  try { localStorage.setItem(FICHE_LS(), "1"); } catch(_) {}
+  const v = { uid: S.user.uid, pdc: "fiche", type: "fiche", site: S.site || "", chap: "", titre: "Fiche « Comment on travaille »", activite: "",
+    nom: S.nom, classe: S.groupe || "", etape: 1, total: 1, erreurs: 0, lu: true, termine: true, date: serverTimestamp() };
+  MP.fiche = { ...v, date: Date.now() };
+  try { await setDoc(doc(db, "pointsdecours", S.user.uid + "__fiche"), v); } catch(_) {}
+}
+function controleFiche(){
+  if (ficheOuverte || donneesOuvert || !eleveRev() || S.demo || !S.mpCharge || !CAT) return;
+  if (document.querySelector(".donnees-ov") || ficheDejaLue()) return;
+  ficheOuverte = true;
+  const ov = document.createElement("div"); ov.className = "donnees-ov fiche-ov";
+  ov.innerHTML = `<div class="donnees-box fiche-box"><h2>Comment on travaille en physique industrielle</h2>
+    <p>Avant de commencer, prends deux minutes pour lire comment on fonctionne : le parcours d'un dossier, les coups de pouce, tes corrigés, ta jauge et ce qui compte.</p>
+    <iframe class="fiche-cadre" src="${BASE}docs/comment-on-travaille.html?cadre=1" title="Fiche « Comment on travaille »"></iframe>
+    <p class="fiche-liens"><a href="${BASE}docs/comment-on-travaille.html" target="_blank" rel="noopener">Ouvrir en grand</a> · <a href="${BASE}docs/fiche-etudiants.pdf" target="_blank" rel="noopener">Version PDF</a><br>
+    <span style="font-size:.9em">Tu la retrouves ensuite à tout moment dans le bandeau « Comment on travaille cette année » et dans la rubrique « Outils ».</span></p>
+    <button type="button">J'ai lu la fiche</button></div>`;
+  ov.querySelector("button").onclick = async () => {
+    ov.remove(); document.body.style.overflow = ""; await ficheMarquerLue(); render();
   };
   document.body.appendChild(ov); document.body.style.overflow = "hidden";
 }
@@ -2163,7 +2198,7 @@ function renderOutils(view, q){
   if (!q) { const p = document.createElement("p"); p.className = "intro-outils"; p.textContent = "Fiches méthodes des appareils et logiciels utilisés en TP, avec une simulation pour s'entraîner avant la séance."; view.appendChild(p); }
   let grp = null, n = 0;
   /* 25/11/2026 : fiche « Comment on travaille » et information sur les données, en accès direct pour tous les comptes */
-  const fiches = [["Comment on travaille en physique industrielle", "Fiche étudiants (2 pages) : dossiers, coups de pouce, jauge, mini-oral, notes", "docs/fiche-etudiants.pdf"],
+  const fiches = [["Comment on travaille en physique industrielle", "Fiche étudiants (1 page) : parcours du dossier, séance, coups de pouce, corrigés, jauge, notes", "docs/comment-on-travaille.html"],
                   ["Tes données sur le site", "Ce qui est enregistré, qui le voit, les copies anonymes, tes droits (1 page)", "docs/donnees-etudiants.pdf"]]
     .filter(f => !q || (f[0] + " " + f[1] + " fonctionnement données").toLowerCase().includes(q));
   if (fiches.length) {
@@ -2609,7 +2644,7 @@ function route(){
 async function startSession(user){
   if (unsubCorr) { unsubCorr(); unsubCorr = null; }
   demoQuitter();
-  unsubRev.forEach(f => f()); unsubRev = []; MT = {}; MF = {}; MP = {}; VUE_REV = null; S.mpCharge = false; donneesOuvert = false;
+  unsubRev.forEach(f => f()); unsubRev = []; MT = {}; MF = {}; MP = {}; VUE_REV = null; S.mpCharge = false; donneesOuvert = false; ficheOuverte = false;
   S = { user:null, prof:false, evals:false, premium:false, tous:false, nom:"", site:null, groupe:null, keys:{}, maitre:null, evk:null, corr:{}, corrAt:{}, rythme:{} };
   KO = null;
   if (!user) return;
