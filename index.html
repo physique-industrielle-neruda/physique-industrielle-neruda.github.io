@@ -1608,7 +1608,8 @@ function chronoBox(c, ch){
 function jaugeBox(c, ch){
   if (!chapOK(ch)) return null;
   const apercu = !eleveRev();
-  const e = apercu ? (S.prof || S.premium ? apercuRythme(ch) : null) : etatEleve(ch);
+  /* 02/12/2026 : plus d'aperçu fictif de la jauge pour le professeur et les invités (vraies jauges dans l'appli, onglet « Rythme ») */
+  const e = apercu ? null : etatEleve(ch);
   if (!e) return null;
   const st = STATUTS[e.statut], pc = x => Math.max(0, Math.min(100, 100 * x / e.total)).toFixed(1);
   const box = document.createElement("div"); box.className = "rythme";
@@ -2129,6 +2130,8 @@ const EXEMPLE_PROFIL = { APP: { score: 2.6, nP: 3, nA: 0, niveau: "solide" }, AN
   REA: { score: 2.5, nP: 10, nA: 7, niveau: "solide", alerte: null }, VAL: { score: 1.7, nP: 6, nA: 2, niveau: "moyen" }, COM: { score: 2.0, nP: 3, nA: 0, niveau: "moyen" } };
 function profilRow(c, d){
   const li = document.createElement("li"), eleve = eleveRev();
+  /* 02/12/2026 : plus d'aperçu fictif du profil pour le professeur et les invités (vrais profils dans l'appli, onglet « Compétences ») */
+  if (!eleve) { li.hidden = true; return li; }
   let meta = "Graphique de tes compétences, mis à jour au fil du dossier · rien n'est noté";
   if (!eleve) meta = "Aperçu professeur : chaque élève voit son propre profil (détail par élève dans l'appli, onglet « Compétences »)";
   else { const pr = donneesProfil(d._ch), nb = Object.values(pr).filter(x => x.score != null).length; if (!nb) meta = "Se construit au fil du dossier (activités vérifiées, animation) · rien n'est noté"; }
