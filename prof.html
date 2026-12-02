@@ -266,8 +266,12 @@ function loginScreen(){
 }
 
 /* ---------- Données ---------- */
+/* 02/12/2026 : pièces « facultatif » (catalogue) : facultatives pour toute la classe, hors jauge, hors régularité et hors note ;
+   elles restent dans le dossier (papier et site) et sont listées à part dans la jauge (ch.rythme.facultatifs). */
+function normFacultatifs(){ (CAT.classes || []).forEach(k => (k.chapitres || []).forEach(ch => { const R = ch.rythme; if (!R || R.facultatifs) return;
+  const f = R.items.filter(x => x.facultatif); if (f.length) { R.facultatifs = f; R.items = R.items.filter(x => !x.facultatif); } })); }
 async function loadAll(){
-  CAT = await fetch(BASE + "catalogue-v2.json", {cache:"no-cache"}).then(r => r.json());
+  CAT = await fetch(BASE + "catalogue-v2.json", {cache:"no-cache"}).then(r => r.json()); normFacultatifs();
   REV = await fetch(BASE + "revisions.json", {cache:"no-cache"}).then(r => r.ok ? r.json() : REV).catch(() => REV);
   EVAL = await fetch(BASE + "evaluations.json", {cache:"no-cache"}).then(r => r.ok ? r.json() : { evaluations: [] }).catch(() => ({ evaluations: [] }));
   const snap = await getDocs(collection(db, "classes"));

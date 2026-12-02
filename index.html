@@ -1514,7 +1514,7 @@ function jaugeBox(c, ch){
     ${apercu ? "" : DEV.bloc(c, ch, e)}
     ${oralBox(ch, apercu)}
     <details class="ry-liste"><summary>Ce qu'il me reste à faire</summary><ol>${e.items.map(x => `<li class="${x.fait ? "ok" : x.part ? "part" : ""}">${x.fait ? "✓ " : ""}${esc(x.titre)} <span>(${e.ess && x.horsEss ? "facultatif, " : ""}${x.tp ? "en classe avec tout le monde, hors jauge" : heures(x.duree)}${x.part && !x.fait ? ", " + Math.round(100 * x.part) + " % fait" : ""})</span></li>`).join("")}</ol>
-      <p class="ry-note">${e.items.some(x => x.tp) ? "Les TP se font en classe tous ensemble : ils ne comptent pas dans la jauge. Une activité, un TP ou un exercice" : "Une activité ou un exercice"} compte comme fait quand le professeur a débloqué son corrigé. Un exemple du cours compte comme fait quand tu as ouvert sa correction (sous-dossier « Cours », « Correction des exemples »).${e.items.some(x => x.pdc) ? " Un point de cours compte comme fait quand tu l'as terminé en ligne." : ""} Les coups de pouce ne comptent jamais contre toi.${ch.rythme.devoirs ? " Le travail à la maison fait avancer ta jauge comme en classe : il compte dès que le professeur l'a vérifié (corrigé débloqué) ou dès que tu l'as terminé en ligne." : ""}</p></details>`;
+      ${ch.rythme.facultatifs ? `<p class="ry-note"><b>Facultatif</b> (hors jauge, à faire si tu as le temps, en classe ou à la maison) : ${esc(ch.rythme.facultatifs.map(x => x.titre).join(" · "))}.</p>` : ""}<p class="ry-note">${e.items.some(x => x.tp) ? "Les TP se font en classe tous ensemble : ils ne comptent pas dans la jauge. Une activité, un TP ou un exercice" : "Une activité ou un exercice"} compte comme fait quand le professeur a débloqué son corrigé. Un exemple du cours compte comme fait quand tu as ouvert sa correction (sous-dossier « Cours », « Correction des exemples »).${e.items.some(x => x.pdc) ? " Un point de cours compte comme fait quand tu l'as terminé en ligne." : ""} Les coups de pouce ne comptent jamais contre toi.${ch.rythme.devoirs ? " Le travail à la maison fait avancer ta jauge comme en classe : il compte dès que le professeur l'a vérifié (corrigé débloqué) ou dès que tu l'as terminé en ligne." : ""}</p></details>`;
   if (!apercu) DEV.brancher(box, c, ch);
   return box;
 }
@@ -2844,9 +2844,13 @@ function demoEvalRow(e){
   return li;
 }
 
+/* 02/12/2026 : pièces « facultatif » (catalogue) : facultatives pour toute la classe, hors jauge, hors régularité et hors note ;
+   elles restent dans le dossier (papier et site) et sont listées à part dans la jauge (ch.rythme.facultatifs). */
+function normFacultatifs(){ (CAT.classes || []).forEach(k => (k.chapitres || []).forEach(ch => { const R = ch.rythme; if (!R || R.facultatifs) return;
+  const f = R.items.filter(x => x.facultatif); if (f.length) { R.facultatifs = f; R.items = R.items.filter(x => !x.facultatif); } })); }
 (async function init(){
   try {
-    CAT = await fetch(BASE + "catalogue-v2.json", {cache:"no-cache"}).then(r => r.json());
+    CAT = await fetch(BASE + "catalogue-v2.json", {cache:"no-cache"}).then(r => r.json()); normFacultatifs();
     REV = await fetch(BASE + "revisions.json", {cache:"no-cache"}).then(r => r.ok ? r.json() : REV).catch(() => REV);
     EVAL = await fetch(BASE + "evaluations.json", {cache:"no-cache"}).then(r => r.ok ? r.json() : { evaluations: [] }).catch(() => ({ evaluations: [] }));
     $("#who").textContent = CAT.auteur || "";

@@ -834,7 +834,7 @@
       }
      },
      "rythme": {
-      "marge": 1.0,
+      "marge": 0.5,
       "seances": [
        1
       ],
@@ -960,14 +960,16 @@
         "titre": "Exercice 2 – La cuve de fioul du diesel de secours",
         "duree": 0.25,
         "corrige": "et-statique-des-fluides-corrige-exercice-2",
-        "horsEss": true
+        "horsEss": true,
+        "facultatif": true
        },
        {
         "num": "Exercice 3",
         "titre": "Exercice 3 – Le vérin de levage d'un transformateur",
         "duree": 0.25,
         "corrige": "et-statique-des-fluides-corrige-exercice-3",
-        "horsEss": true
+        "horsEss": true,
+        "facultatif": true
        },
        {
         "num": "Activité 3",
@@ -1039,7 +1041,8 @@
        "capteur de pression relatif ou absolu"
       ],
       "devoirs": true,
-      "oral": true
+      "oral": true,
+      "coupes": "02/12/2026 : exercices 2 et 3 facultatifs pour tous (hors jauge, hors note), marge réduite à 30 min, pour tenir dans les heures des 1ETA ; dossier papier inchangé"
      }
     },
     {
