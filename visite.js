@@ -37,7 +37,7 @@
   var ETAPES = [
     { titre: "Bienvenue",
       texte: "Cette visite vous montre le site <b>comme un étudiant le voit</b>, puis <b>l'appli que j'utilise en classe</b>. Elle dure environ <b>15 minutes</b>. Le profil de l'élève fictif se règle tout seul à chaque étape : vous n'avez qu'à suivre les consignes en orange. Rien n'est enregistré et aucune donnée d'élève n'est accessible.",
-      consigne: "Cliquez sur « Commencer »." , bouton: "Commencer" },
+      consigne: "Cliquez sur « Commencer la visite ». Vous pourrez la relancer à tout moment avec le bouton orange « ▶ Visite guidée » du bandeau jaune." , bouton: "Commencer la visite", plusTard: true },
 
     { page: "accueil", partie: "Côté étudiant", titre: "Avant le dossier : le test d'entrée", profil: P("moyen", "test"),
       texte: "L'élève arrive sur sa classe. Le dossier « Sources, conversions et stockage de l'énergie » est encore <b>sous cadenas</b> : seul le <b>test d'entrée</b> est ouvert. Il vérifie les prérequis en 15 minutes.",
@@ -217,7 +217,8 @@
 
   var panel = null, ring = null, i = -1, cibleEl = null, cadreEl = null, gen = 0, pret = -1, attenteTimer = null;
 
-  function sauver() { try { localStorage.setItem(CLE, String(i)); } catch (e) {} }
+  function sauver() { try { localStorage.setItem(CLE, String(i)); localStorage.setItem(CLE + "-vue", "1"); } catch (e) {} }
+  function dejaVue() { try { return !!localStorage.getItem(CLE + "-vue"); } catch (e) { return true; } }
   function oublier() { try { localStorage.removeItem(CLE); } catch (e) {} }
   function lu() { try { var v = localStorage.getItem(CLE); return v === null ? -1 : +v; } catch (e) { return -1; } }
 
@@ -230,7 +231,7 @@
     document.body.appendChild(panel);
     ring = document.createElement("div"); ring.className = "vg-ring"; ring.hidden = true; document.body.appendChild(ring);
     $(".vg-x", panel).onclick = quitter;
-    $(".vg-prec", panel).onclick = function () { if (i > 0) aller(i - 1); };
+    $(".vg-prec", panel).onclick = function () { if (ETAPES[i] && ETAPES[i].plusTard) { quitter(); return; } if (i > 0) aller(i - 1); };
     $(".vg-ok", panel).onclick = function () { suivant(); };
     document.body.classList.add("vg-actif");
     suivreCadre();
@@ -265,7 +266,8 @@
     $(".vg-bar i", panel).style.width = (100 * i / (ETAPES.length - 1)) + "%";
     $(".vg-c", panel).innerHTML = (e.partie ? '<div class="vg-part">' + e.partie + "</div>" : "") + "<p>" + e.texte + "</p>" + (e.consigne ? '<p class="vg-cons">➜ ' + e.consigne + "</p>" : "");
     $(".vg-c", panel).scrollTop = 0;
-    $(".vg-prec", panel).hidden = i === 0; $(".vg-prec", panel).disabled = false;
+    var pr = $(".vg-prec", panel); pr.hidden = false; pr.disabled = false; pr.textContent = e.plusTard ? "Plus tard" : "Précédent";
+    if (i === 0 && !e.plusTard) pr.hidden = true;
     var ok = $(".vg-ok", panel); ok.disabled = false;
     ok.textContent = e.bouton || (e.attendre ? "Passer cette étape" : "Suivant");
     ok.classList.toggle("vg-ok", true);
@@ -336,6 +338,7 @@
   new MutationObserver(function () { if (enDemo()) boutons(); }).observe(document.body, { childList: true, subtree: true });
 
   /* Reprise automatique après un rechargement de la page, si une visite était en cours */
-  attendre(function () { return enDemo(); }, 20000).then(function (ok) { if (ok && lu() >= 0 && !panel) aller(lu()); });
+  /* Reprise d'une visite en cours ; sinon, à la première ouverture du compte de démonstration dans ce navigateur, accueil proposant la visite */
+  attendre(function () { return enDemo(); }, 20000).then(function (ok) { if (!ok || panel) return; if (lu() >= 0) aller(lu()); else if (!dejaVue()) aller(0); });
   window.VISITE = { aller: aller, quitter: quitter, etapes: ETAPES };
 })();
