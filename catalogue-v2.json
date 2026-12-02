@@ -3673,8 +3673,8 @@
       {
        "titre": "Feuille de route du dossier",
        "type": "Document",
-       "fichier": "c4ede25450ebc1e081be5cf4.bin",
-       "taille": 99057,
+       "fichier": "7b708486e62a17f17b9e3fde.bin",
+       "taille": 99065,
        "pages": 1,
        "cv": "et-chap-revisions-e4-electricite",
        "rubrique": "Pour commencer"
@@ -3682,8 +3682,8 @@
       {
        "titre": "Fiche méthode 1 – Puissances et bilan d'une installation",
        "type": "Fiche",
-       "fichier": "d851df980c5f29ea18a526b5.bin",
-       "taille": 143007,
+       "fichier": "8afd918daf173299d47f5747.bin",
+       "taille": 144755,
        "pages": 2,
        "cv": "et-chap-revisions-e4-electricite",
        "rubrique": "Cours"
@@ -3691,7 +3691,7 @@
       {
        "titre": "Fiche méthode 2 – Facteur de puissance et compensation",
        "type": "Fiche",
-       "fichier": "996001b6e8d5c074ce2a7dcf.bin",
+       "fichier": "747d461366607894a2db02ed.bin",
        "taille": 124414,
        "pages": 2,
        "cv": "et-chap-revisions-e4-electricite",
@@ -3700,8 +3700,8 @@
       {
        "titre": "Fiche méthode 3 – Transformateur et lignes de distribution",
        "type": "Fiche",
-       "fichier": "0b7cd17705f295c8b8941bdf.bin",
-       "taille": 128283,
+       "fichier": "20c0c4812df8ef103a241726.bin",
+       "taille": 129471,
        "pages": 2,
        "cv": "et-chap-revisions-e4-electricite",
        "rubrique": "Cours"
@@ -3709,7 +3709,7 @@
       {
        "titre": "Fiche méthode 4 – Sinusoïdal monophasé et triphasé",
        "type": "Fiche",
-       "fichier": "390a4bed5e7cabcbadb941d5.bin",
+       "fichier": "0781eff2c23ad6fa13d382aa.bin",
        "taille": 118060,
        "pages": 2,
        "cv": "et-chap-revisions-e4-electricite",
@@ -3718,7 +3718,7 @@
       {
        "titre": "Fiche méthode 5 – Charges polluantes et sujet d'entraînement",
        "type": "Fiche",
-       "fichier": "bff426fce2aaac3a32d99d0b.bin",
+       "fichier": "a4439f0b95da53393a9a7a92.bin",
        "taille": 117476,
        "pages": 2,
        "cv": "et-chap-revisions-e4-electricite",
@@ -3727,8 +3727,8 @@
       {
        "titre": "Exercice 1 – La volière d'un parc zoologique",
        "type": "Exercices",
-       "fichier": "9d72825581f330eef2aea759.bin",
-       "taille": 129668,
+       "fichier": "b20b70288d2d4b719fc91991.bin",
+       "taille": 131267,
        "pages": 2,
        "cv": "et-chap-revisions-e4-electricite",
        "rubrique": "Exercices"
@@ -3737,8 +3737,8 @@
        "titre": "Exercice 1 - coups de pouce",
        "type": "Exercices",
        "format": "pouce",
-       "fichier": "98989d92f82c631f65b01f0a.bin",
-       "taille": 11598,
+       "fichier": "f62529323f4752195219e88b.bin",
+       "taille": 11586,
        "pouce": "pouce:et-revisions-e4-electricite-corrige-exercice-1",
        "lie": "et-revisions-e4-electricite-corrige-exercice-1",
        "cv": "et-chap-revisions-e4-electricite",
@@ -3747,13 +3747,13 @@
       {
        "titre": "Corrigé Exercice 1",
        "type": "Corrigé",
-       "fichier": "6b8d2a10e33129ef917f55b1.bin",
-       "taille": 137714,
+       "fichier": "4706cbec319a0837a12151cf.bin",
+       "taille": 137565,
        "pages": 2,
        "corrige": {
         "id": "et-revisions-e4-electricite-corrige-exercice-1",
-        "wk": "Nk/VaM0A09v3jUfCn8w3/WKPhq5fVOcDyEt+jnBtXIhHJ/L+PfiiqrYybwKgW88nsn/j7JyWtnnagtVO",
-        "wkc": "67iUyzIgE//FGgEuC6F+WobETptpDLoNUpAf3k9RoXAeGPBClPglMlZA+gg/wr3ceR8tokXbeEAnwfR8",
+        "wk": "4wHy3ZMRiwMzL67KoeLjQF2kfgVPWjFhKoJ8N7JJrr3mmKu21dVV5NJAXHq6oH4I3oie/bscuyMRg746",
+        "wkc": "SNDvp/ZzNph/i5VWLuxGcsKMI7ZBFUbC0Ibm6QFfIebNzplg6eYh8hE7d2HdF2tJlEMfUPlscPMPNrzj",
         "chap": "et-chap-revisions-e4-electricite"
        },
        "rubrique": "Exercices"
@@ -3761,8 +3761,8 @@
       {
        "titre": "Exercice 2 – La station d'épuration",
        "type": "Exercices",
-       "fichier": "c9640e364c0a079f3e8f122a.bin",
-       "taille": 133394,
+       "fichier": "e062b683963fe3c47b6e49de.bin",
+       "taille": 134058,
        "pages": 2,
        "cv": "et-chap-revisions-e4-electricite",
        "rubrique": "Exercices"
@@ -3781,13 +3781,13 @@
       {
        "titre": "Corrigé Exercice 2",
        "type": "Corrigé",
-       "fichier": "cb7b94740bc816cea22c9cf5.bin",
-       "taille": 148221,
+       "fichier": "34691016820d91ae3b5f40b6.bin",
+       "taille": 148412,
        "pages": 2,
        "corrige": {
         "id": "et-revisions-e4-electricite-corrige-exercice-2",
-        "wk": "PxOujrAE+KBjBNa/Z3oOoDjVJqAV8SD2vE/bwwCHU2pY2jHCavdI+bw1bJ+qSncllGP6YgLQJOFhe+yW",
-        "wkc": "2iFT3RonQwUb74k26GvfzdhZuehWMn81tU95utLtIh1l8Ou/H7ey5jxD4ZWGwVRf2IpwgsWBMA0KIbGE",
+        "wk": "OHa6NzIBU0qk6W5oKAfO73ADtW9urZ19wnD3T1p6IypJl+DS2e0DzuLKbSzgpLow3PSfl75Ov/9aWlhC",
+        "wkc": "VHKlKYFQtoozxyj11M9azuzoKsKODqs+yj2o4AKONuwL7POHZFuUDKbxFI7j+PZ/S5SKhCN8kg8WGJBD",
         "chap": "et-chap-revisions-e4-electricite"
        },
        "rubrique": "Exercices"
@@ -3795,8 +3795,8 @@
       {
        "titre": "Exercice 3 – La nouvelle ligne d'impression",
        "type": "Exercices",
-       "fichier": "4c5253cbd3bf100dbee7efd3.bin",
-       "taille": 96255,
+       "fichier": "059ba8fb34ab94b329f6a140.bin",
+       "taille": 96690,
        "pages": 1,
        "cv": "et-chap-revisions-e4-electricite",
        "rubrique": "Exercices"
@@ -3815,22 +3815,22 @@
       {
        "titre": "Corrigé Exercice 3",
        "type": "Corrigé",
-       "fichier": "5662e26a747b639decd5dff3.bin",
-       "taille": 105902,
+       "fichier": "4cb6b8930a22f4ac84dd7f43.bin",
+       "taille": 106191,
        "pages": 1,
        "corrige": {
         "id": "et-revisions-e4-electricite-corrige-exercice-3",
-        "wk": "r+SEtarZEgdocwfNG+Rxfq7PbdE+upmIFtG8XaSrfwdGABwDRI74I5rbg7Cit4pdtzHiEB55VuARC94G",
-        "wkc": "Su64pjJvvjr4Sw5goQhEs1DsymXaLcONKNXY/OMeiupm2UCkxif7iWy1EPIuyDhR+y7CkOXulwORvh22",
+        "wk": "VO41CGOmTVxpGIYtxbVswY1BGZv8o2Awh0Z6hsU7fYxPnYlvyPMnMoxDekskUAHvSEMv7J6HD6/8tYLm",
+        "wkc": "2UZw5pCHu0kot+L7Tft/9/CAynJGKy44e7fNRvUhimLwb4z75QOX0sVq80D2i21w93XdhIq0OwD4Z+YO",
         "chap": "et-chap-revisions-e4-electricite"
        },
        "rubrique": "Exercices"
       },
       {
-       "titre": "Exercice 4 – La batterie de condensateurs de la station d'épuration",
+       "titre": "Exercice 4 – La batterie de condensateurs d'une station d'épuration à l'arrêt",
        "type": "Exercices",
-       "fichier": "0b4e127c7904494e3eac6a54.bin",
-       "taille": 87119,
+       "fichier": "a549438b4aaf0e8d504d73ea.bin",
+       "taille": 87778,
        "pages": 1,
        "cv": "et-chap-revisions-e4-electricite",
        "rubrique": "Exercices"
@@ -3839,8 +3839,8 @@
        "titre": "Exercice 4 - coups de pouce",
        "type": "Exercices",
        "format": "pouce",
-       "fichier": "140bccab4f19d8eeab546d50.bin",
-       "taille": 11388,
+       "fichier": "deff43250bfc99bf165f70cf.bin",
+       "taille": 11398,
        "pouce": "pouce:et-revisions-e4-electricite-corrige-exercice-4",
        "lie": "et-revisions-e4-electricite-corrige-exercice-4",
        "cv": "et-chap-revisions-e4-electricite",
@@ -3849,13 +3849,13 @@
       {
        "titre": "Corrigé Exercice 4",
        "type": "Corrigé",
-       "fichier": "5a8a39fe7a2ac8bcc3846bfc.bin",
-       "taille": 106054,
+       "fichier": "4d50ce23a0d080c11b8ecb58.bin",
+       "taille": 106188,
        "pages": 1,
        "corrige": {
         "id": "et-revisions-e4-electricite-corrige-exercice-4",
-        "wk": "0IbJLSWSUjgq4uLUgg0YdBW34M1TzrDS5YnngXDqoa0PScAiS9Wj7p9LGsdSch+MGkjfxyG0t5OAMcU4",
-        "wkc": "bNDtOdhpkPhgkfo+/rrN+7hyUwjYsiHbw95at8evc4beZw8k+WyQvq0gzgXhOAChcXJD1uk+GjMUC8ZW",
+        "wk": "vov7H9z5RvVL9aDLElc0tFa+u8RK66HoNw1AA46BTRVK4ADpTth10fsOGzSEwWeKRMdHNbhvIjjkbJRF",
+        "wkc": "NYABzTKuArVAnf33IWf9ohqJ+PYzuWcglWbfjqgja97BMQdSJBG7+daSVZHAJAs0dpg8R11AgvagKaNT",
         "chap": "et-chap-revisions-e4-electricite"
        },
        "rubrique": "Exercices"
@@ -3863,7 +3863,7 @@
       {
        "titre": "Exercice 5 – Garder le transformateur de l'imprimerie",
        "type": "Exercices",
-       "fichier": "5d9fe56d49ee3d02e231edc1.bin",
+       "fichier": "cdfcafdfdf025a29a0b03979.bin",
        "taille": 96226,
        "pages": 1,
        "cv": "et-chap-revisions-e4-electricite",
@@ -3883,13 +3883,13 @@
       {
        "titre": "Corrigé Exercice 5",
        "type": "Corrigé",
-       "fichier": "6318a9b9a6e1a74ad139ab60.bin",
+       "fichier": "b58f2fa4417732618b72a329.bin",
        "taille": 105797,
        "pages": 1,
        "corrige": {
         "id": "et-revisions-e4-electricite-corrige-exercice-5",
-        "wk": "rPzX9PpDB2rE4UlySPmQVzLg11XVNm0W499cQIMejq39cpNX+34K3R9mTb74NlUN4THJS7WtPxDi13q4",
-        "wkc": "gc+xLWQ2p5tN5Nxmo4YOW6oWT1e6yBy52u71gy3mXAHw9UQdyWkdzb2QXDUFkUPbEzbA9rpIsI9b7p6E",
+        "wk": "YxYJY0UcC0i3E5KQV2FXziOV+FD2SybSByL8K73iWpyaHNh6HYulwkFKO4v4YCASjMDiiE6WACZ6S/GB",
+        "wkc": "IXdZCWX4TgYt3IZn9BirIMrLVheZ29r+wJRvOTDL7E8vHu3zuqu2WlkUsg96C5SdN+C+x+SyV5LGd6P8",
         "chap": "et-chap-revisions-e4-electricite"
        },
        "rubrique": "Exercices"
@@ -3897,7 +3897,7 @@
       {
        "titre": "Exercice 6 – La compensation du data center",
        "type": "Exercices",
-       "fichier": "f3a1a8a6aebb12c730c38f24.bin",
+       "fichier": "4aff539bf12b3dbacd45690f.bin",
        "taille": 85314,
        "pages": 1,
        "cv": "et-chap-revisions-e4-electricite",
@@ -3917,13 +3917,13 @@
       {
        "titre": "Corrigé Exercice 6",
        "type": "Corrigé",
-       "fichier": "2e58ce370365dab597dc5adb.bin",
-       "taille": 104454,
+       "fichier": "fca5e309240057213a056eff.bin",
+       "taille": 104742,
        "pages": 1,
        "corrige": {
         "id": "et-revisions-e4-electricite-corrige-exercice-6",
-        "wk": "aoplzGyaOGCaL3VNg0lpO8+dbtJMLQHLNawVLJHT9dgL7FKf/IpPmoF+6kgBfW0Un3eIAcl2Pb/u4SoW",
-        "wkc": "YBpW7h1A/vBKxb7kmW/1txShoOjlwGhMpKJWmONA6cgldi1GquAKj3QHOJyxKf8JXiTgw3X+s9y3Lvmz",
+        "wk": "fBbMglB8OApTqswaD6MOA6axY1AZeZKAWSF/0YvXJbDPr1EOeHKGot6Ovit66DzyfWl/5Abq5p9Z8qrU",
+        "wkc": "TDFS7EAZmpahl2kfaUlTON98x2ROfTTXtuRhKJQGharQ0AQ3+gIrj6VNkh3TXVsSLya6UCVRM9hsPK+l",
         "chap": "et-chap-revisions-e4-electricite"
        },
        "rubrique": "Exercices"
@@ -3931,8 +3931,8 @@
       {
        "titre": "Exercice 7 – Le transformateur de la station de pompage",
        "type": "Exercices",
-       "fichier": "14b4251fb7e2864befe1c2fe.bin",
-       "taille": 117924,
+       "fichier": "875118b2efe511de3a7c2d75.bin",
+       "taille": 121067,
        "pages": 2,
        "cv": "et-chap-revisions-e4-electricite",
        "rubrique": "Exercices"
@@ -3941,8 +3941,8 @@
        "titre": "Exercice 7 - coups de pouce",
        "type": "Exercices",
        "format": "pouce",
-       "fichier": "ebb05eadef18a1e14dcc4804.bin",
-       "taille": 11704,
+       "fichier": "f03412c34ff0421f6392529c.bin",
+       "taille": 11753,
        "pouce": "pouce:et-revisions-e4-electricite-corrige-exercice-7",
        "lie": "et-revisions-e4-electricite-corrige-exercice-7",
        "cv": "et-chap-revisions-e4-electricite",
@@ -3951,13 +3951,13 @@
       {
        "titre": "Corrigé Exercice 7",
        "type": "Corrigé",
-       "fichier": "c3d05fe8b049ca1bfe61e85e.bin",
-       "taille": 109916,
+       "fichier": "751ea7e7af732fb54b11667d.bin",
+       "taille": 111257,
        "pages": 1,
        "corrige": {
         "id": "et-revisions-e4-electricite-corrige-exercice-7",
-        "wk": "nHxuEy6phncZEsGj/+JsozQ8F8VefX2kVCkhOwJ1hTOhDv4S3m7iom9sK0faOmwskBLz6DPxkCbM9kmo",
-        "wkc": "lMYEiqq54NdGhyxFWWK21r7B7dRNJpqXBTHbFLrZpRmxglVnAG2bGBlVFylSfcyLt6H6h+rx46JNFmhs",
+        "wk": "OF6IQ1L+kIIfwaL26gXf8e8CYS5uEFFZfZQdLz9pDck8CPrGZeGguoeLuKE8tQOHRsByCYXhKXZDQU5J",
+        "wkc": "thWfCOthnXe/jmtGZPVWUH10Z7usGMTOguu0pHBKpmNVoppSUrPnaWne2rdUhixFQY5Uf77g+02Spiv7",
         "chap": "et-chap-revisions-e4-electricite"
        },
        "rubrique": "Exercices"
@@ -3965,8 +3965,8 @@
       {
        "titre": "Exercice 8 – Le court-circuit au TGBT de l'usine de cartons",
        "type": "Exercices",
-       "fichier": "1ac23d61d6661153dece5a60.bin",
-       "taille": 91444,
+       "fichier": "72b610fe3db1ab0975d1d9cb.bin",
+       "taille": 91708,
        "pages": 1,
        "cv": "et-chap-revisions-e4-electricite",
        "rubrique": "Exercices"
@@ -3985,13 +3985,13 @@
       {
        "titre": "Corrigé Exercice 8",
        "type": "Corrigé",
-       "fichier": "1d2a9cb6efe9d378cf65fb1a.bin",
+       "fichier": "eb07d3998989b4d0b55e1eb5.bin",
        "taille": 104440,
        "pages": 1,
        "corrige": {
         "id": "et-revisions-e4-electricite-corrige-exercice-8",
-        "wk": "hgYstf2vXe8sGNMgFvDIaKXRGaWWMWl1sQxvzjI7+5O/Lh7fBSGWg3/ICP+c1dOBjyZrKFEJUm+cIXfA",
-        "wkc": "pZ4NW2LywTZNoMg3tJBwmANssFQMBpP6YcX2CybjOj+gNsW1ZATpDIbFdDgGjrtsBJ80Gaz6FzdQOkPH",
+        "wk": "pEon2jCAj/zUN2Ys4rUvI+1l3ZTkMBXN8zn/EnPmNHhsBojKHifyb3bDn8nTjEB1plR9vhcE6xv8CeQl",
+        "wkc": "7FIcdQMNeiRYb3CDnLK/g12b3IJINH4+oUa1i4zuprUymKDHmrNo4v7M1KUM5PQAYvevBdGK0riotr0J",
         "chap": "et-chap-revisions-e4-electricite"
        },
        "rubrique": "Exercices"
@@ -3999,8 +3999,8 @@
       {
        "titre": "Exercice 9 – Le câble de la volière",
        "type": "Exercices",
-       "fichier": "f9822b0dd4252dc350a29ee4.bin",
-       "taille": 88841,
+       "fichier": "400185c8b03ab7416c794040.bin",
+       "taille": 89508,
        "pages": 1,
        "cv": "et-chap-revisions-e4-electricite",
        "rubrique": "Exercices"
@@ -4019,13 +4019,13 @@
       {
        "titre": "Corrigé Exercice 9",
        "type": "Corrigé",
-       "fichier": "f71510933b7ea536e709468d.bin",
+       "fichier": "df5636a70769b6b1001840c8.bin",
        "taille": 108107,
        "pages": 1,
        "corrige": {
         "id": "et-revisions-e4-electricite-corrige-exercice-9",
-        "wk": "CbMnx4AWWrgEWrNgrPvN9QuDPKbMLKqwqTEmSIsMcA27c6r8HojDlul0RpwxKd1fxSBRAo35p5xy7Dm+",
-        "wkc": "6VO7LnvIxeMdHX7LyTivCravuJToayclOnGbzF7lj+1kC9/dV4+C29jShdtztsPA3ONUBd2eB+bpsnRD",
+        "wk": "ouaYurpnBDiR6pq1dKyVsgO7pnXC7TgFEjz+pm1wKiS6PUD1YE+/G1toR1hUIc3KFbILtXM9FOBmzCYV",
+        "wkc": "XVrhlr5THRQzusOxcfC17HLssvqLJLlrqPYrfREHx44Uu/5VsFw/W4zPG5Loj1vj57Z6EsHOAvnRdUhJ",
         "chap": "et-chap-revisions-e4-electricite"
        },
        "rubrique": "Exercices"
@@ -4033,8 +4033,8 @@
       {
        "titre": "Exercice 10 – Le moteur du broyeur",
        "type": "Exercices",
-       "fichier": "7ec1824e2566125e24561b7d.bin",
-       "taille": 96836,
+       "fichier": "a89ae5ac6370f097cb9aaf45.bin",
+       "taille": 97031,
        "pages": 1,
        "cv": "et-chap-revisions-e4-electricite",
        "rubrique": "Exercices"
@@ -4053,13 +4053,13 @@
       {
        "titre": "Corrigé Exercice 10",
        "type": "Corrigé",
-       "fichier": "0e7d393cd94620a6b1ba77da.bin",
-       "taille": 101387,
+       "fichier": "cf65554cb83ff637ea1b3780.bin",
+       "taille": 101392,
        "pages": 1,
        "corrige": {
         "id": "et-revisions-e4-electricite-corrige-exercice-10",
-        "wk": "/jUVOs51LzD2F0r3Cg+tzyAuFw2QREdjAeOkZQsZTK3zEgaZRrD4Jc3Y2rQmqxM/PxAu826/+G7+QihD",
-        "wkc": "fgHxwXd9zykeTVBRlJrZASQ/9X9JurjTCjY8KsRx170hqlnbnJysOnRCoZLQw/3cYHpz17CRfqFaDTbP",
+        "wk": "9uCEMP6VTQ+WnI71BLWzuaIttiw7n+Uzt8jM1LnPoUlk2fIUH5mKBRXET/+YV3AJ7mKT5dQDcBC3N1IO",
+        "wkc": "ToRNGNcxib9B/2PM3aisIyMIHQkRDD8uosUxpbYNjAIZ/wBqG0e7J02XQAYYVWzm69HtZP1DN+YYye/q",
         "chap": "et-chap-revisions-e4-electricite"
        },
        "rubrique": "Exercices"
@@ -4067,8 +4067,8 @@
       {
        "titre": "Exercice 11 – Le four de séchage de la céramique",
        "type": "Exercices",
-       "fichier": "eef5e635c3a21dd0e6059181.bin",
-       "taille": 79221,
+       "fichier": "a5001a500e37941c4e40dbb4.bin",
+       "taille": 79135,
        "pages": 1,
        "cv": "et-chap-revisions-e4-electricite",
        "rubrique": "Exercices"
@@ -4087,13 +4087,13 @@
       {
        "titre": "Corrigé Exercice 11",
        "type": "Corrigé",
-       "fichier": "835b9f58a9056ad18127b018.bin",
-       "taille": 102046,
+       "fichier": "ad3a83fbabd08dd63d569720.bin",
+       "taille": 102051,
        "pages": 1,
        "corrige": {
         "id": "et-revisions-e4-electricite-corrige-exercice-11",
-        "wk": "LzYgOJS/gSGI/TTMdc5u64cJC+zDOBDRzZWgQa3wzUURd3Ug4GNbnhqXF0neOsG3Uo8jzVZnbBUbMRRd",
-        "wkc": "kxxFXFC2hBVK1ZNC7sJWMc/UQURXn4AOFMr5fDCjA76VFPFdUi12/Fh4FdRwsqheUPABHOD3tz6b4Kck",
+        "wk": "CVxzMvr0On3G+YwxWm4oXWlfbRHZsOgsoVohbWl/3oGGgDxWBAIoOu1JruQvsiLaEMpjBjDhce9CQbtr",
+        "wkc": "RkuF3sxG6qbQg1tHSG9y0FKd2NNoVmv6fWWwbGFf4ORjsaiV+UZn1D/eiG+hjJn4MvoTAtscFfRYlBih",
         "chap": "et-chap-revisions-e4-electricite"
        },
        "rubrique": "Exercices"
@@ -4101,8 +4101,8 @@
       {
        "titre": "Exercice 12 – L'inductance de ligne du variateur",
        "type": "Exercices",
-       "fichier": "bf643154222797ce750bcc49.bin",
-       "taille": 88244,
+       "fichier": "8b53f1d5c4f1ca49c72fe843.bin",
+       "taille": 88087,
        "pages": 1,
        "cv": "et-chap-revisions-e4-electricite",
        "rubrique": "Exercices"
@@ -4121,13 +4121,13 @@
       {
        "titre": "Corrigé Exercice 12",
        "type": "Corrigé",
-       "fichier": "7446d6a89c7340f640d30ffd.bin",
-       "taille": 106325,
+       "fichier": "6969abd645b8d40166d8835a.bin",
+       "taille": 106270,
        "pages": 1,
        "corrige": {
         "id": "et-revisions-e4-electricite-corrige-exercice-12",
-        "wk": "kJOFdnz8a4X2c6sOZV5W8ZMeNOHD+F10gN4cZC+3KfpBTvtWEw/R0BRUToEZ+c9ZKi9iUZBKXYDvpBw7",
-        "wkc": "e2/6YjHoeiKPmmna7U37z9240JlojFhMLFsGSvCBjvN4c1uihAmxk43ST2uGvS2fG9mBWjpO2BLu4cBQ",
+        "wk": "p0UO3aUwky2ksnZFfsKu0JQUZYrd+NlLDOUkxnkPpZwUYRtwWJ0FBV2pOYuSCYmqNnjWBtTlQUk1IJpz",
+        "wkc": "+Ct/obOeHlSFIg0LRFOjOqYvaCDyX1c2kMKY7v/aL801LYcW4PUHwrmlD4OxGuXefVITWyL6Bppv8FVI",
         "chap": "et-chap-revisions-e4-electricite"
        },
        "rubrique": "Exercices"
@@ -4135,8 +4135,8 @@
       {
        "titre": "Exercice 13 – Le courant absorbé par le variateur de pompe",
        "type": "Exercices",
-       "fichier": "8a7b6f5cc3f8f565aa9a1598.bin",
-       "taille": 113658,
+       "fichier": "08f5dc4caed529d0847b284f.bin",
+       "taille": 114729,
        "pages": 2,
        "cv": "et-chap-revisions-e4-electricite",
        "rubrique": "Exercices"
@@ -4145,8 +4145,8 @@
        "titre": "Exercice 13 - coups de pouce",
        "type": "Exercices",
        "format": "pouce",
-       "fichier": "4531197558324710c75becbd.bin",
-       "taille": 10959,
+       "fichier": "5a50a64b312beb3853766a80.bin",
+       "taille": 11334,
        "pouce": "pouce:et-revisions-e4-electricite-corrige-exercice-13",
        "lie": "et-revisions-e4-electricite-corrige-exercice-13",
        "cv": "et-chap-revisions-e4-electricite",
@@ -4155,22 +4155,22 @@
       {
        "titre": "Corrigé Exercice 13",
        "type": "Corrigé",
-       "fichier": "7bbdf3002f55cee92915651e.bin",
-       "taille": 127589,
-       "pages": 1,
+       "fichier": "cc7d8107bd8aadc29f93a738.bin",
+       "taille": 129748,
+       "pages": 2,
        "corrige": {
         "id": "et-revisions-e4-electricite-corrige-exercice-13",
-        "wk": "5KKEqkeELU3OXMeApzkH9f0OrTU/Y7nW3MaL2us6uJiyX87S5qHpef0c/vtYh5RgsCBh7D3ZGxeuLzYS",
-        "wkc": "mUy7WUAaibt5bcgmQXZXOjx8kQw5gMVDjcdK50YZReJbEAvWmQMbrVM2kWDwpF4VVLxta3390yb7agov",
+        "wk": "NmQQqrvOEvSV4P6sje0GMMiBDu5gkdwIgTa1qMOh48njP8PZPRprnabiKqvQjY6xEWDYS0szqz0v1jck",
+        "wkc": "CA/pzFzyWyLPm8TPjn5MBaCOPqwCNJ0XU/XfCd6IJwcVvg9aIyy7WaL1y9l6mSJdNclQiaj0KU3DGIJN",
         "chap": "et-chap-revisions-e4-electricite"
        },
        "rubrique": "Exercices"
       },
       {
-       "titre": "Exercice 14 – Sujet d'entraînement : la cuverie d'un site de production",
+       "titre": "Exercice 14 – Sujet d'entraînement – la cuverie d'un site de production",
        "type": "Exercices",
-       "fichier": "548297849588a96048091ea3.bin",
-       "taille": 131551,
+       "fichier": "09b4fb26e5ad07a38a02a4f5.bin",
+       "taille": 131578,
        "pages": 2,
        "cv": "et-chap-revisions-e4-electricite",
        "rubrique": "Exercices"
@@ -4179,8 +4179,8 @@
        "titre": "Exercice 14 - coups de pouce",
        "type": "Exercices",
        "format": "pouce",
-       "fichier": "7b2b8d2b2221e6c77d6a21b4.bin",
-       "taille": 11492,
+       "fichier": "66cd7304ad954f8bb12fcd8e.bin",
+       "taille": 11472,
        "pouce": "pouce:et-revisions-e4-electricite-corrige-exercice-14",
        "lie": "et-revisions-e4-electricite-corrige-exercice-14",
        "cv": "et-chap-revisions-e4-electricite",
@@ -4189,13 +4189,13 @@
       {
        "titre": "Corrigé Exercice 14",
        "type": "Corrigé",
-       "fichier": "46e38bb2d7db7cd883400549.bin",
-       "taille": 115220,
+       "fichier": "82b7a75bad0c0bac6692ae69.bin",
+       "taille": 115105,
        "pages": 1,
        "corrige": {
         "id": "et-revisions-e4-electricite-corrige-exercice-14",
-        "wk": "UWxhYdhAu0aseDZtflHAMFjgA2cqM/OE55nxuJdbv02AakuMuPLztaAuvA9QO/zuH3NEGlquayOnErZY",
-        "wkc": "H3PQHF1aKWIA9tS5T+ddzaezhfJtp/4+g5Vk3x6fZrL3d7aZpOgnPIy+F6HfE3SGEmUt+R5+TrXiBqC4",
+        "wk": "K9JDaBpiSWBe71rLBEdK7sdXk+a7Qe+DMNiPOJljTVI2XwCVEOP3XYK9TfUIkS/oSaK5d0AeyESITZ15",
+        "wkc": "/aWigmQArmIrNgjW26JxRzXWzKhE36koUcnyD2PbHYJ7eprEj68CvaoICHQVFultVaf9yzSV7x4AlVf4",
         "chap": "et-chap-revisions-e4-electricite"
        },
        "rubrique": "Exercices"
@@ -4258,7 +4258,7 @@
           "num": "Exercice 4",
           "type": "exercice",
           "min": 20,
-          "titre": "La batterie de condensateurs de la station d'épuration",
+          "titre": "La batterie de condensateurs d'une station d'épuration à l'arrêt",
           "corrige": "et-revisions-e4-electricite-corrige-exercice-4"
          },
          {
@@ -4321,21 +4321,21 @@
          {
           "num": "Exercice 10",
           "type": "exercice",
-          "min": 20,
+          "min": 15,
           "titre": "Le moteur du broyeur",
           "corrige": "et-revisions-e4-electricite-corrige-exercice-10"
          },
          {
           "num": "Exercice 11",
           "type": "exercice",
-          "min": 20,
+          "min": 15,
           "titre": "Le four de séchage de la céramique",
           "corrige": "et-revisions-e4-electricite-corrige-exercice-11"
          },
          {
           "num": "Exercice 12",
           "type": "exercice",
-          "min": 25,
+          "min": 20,
           "titre": "L'inductance de ligne du variateur",
           "corrige": "et-revisions-e4-electricite-corrige-exercice-12"
          }
@@ -4361,7 +4361,7 @@
           "num": "Exercice 14",
           "type": "exercice",
           "min": 60,
-          "titre": "Sujet d'entraînement : la cuverie d'un site de production",
+          "titre": "Sujet d'entraînement – la cuverie d'un site de production",
           "corrige": "et-revisions-e4-electricite-corrige-exercice-14"
          }
         ]
