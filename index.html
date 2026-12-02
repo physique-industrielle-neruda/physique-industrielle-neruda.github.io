@@ -2283,7 +2283,7 @@ const PROG_COUL = ["#2E75B6", "#C55A11", "#3F7A3A", "#7A4E9C", "#5A6577", "#1F38
   + ".pg-vac{position:absolute;top:0;bottom:0;background:repeating-linear-gradient(135deg,#E3E7EE 0 4px,#F4F6F9 4px 8px)}.pg-mois{position:absolute;top:0;bottom:0;border-left:1px solid #E3E7EE}"
   + ".pg-seg{position:absolute;height:20px;border-radius:5px;color:#fff;font-size:.7rem;font-weight:700;line-height:20px;padding:0 5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;box-sizing:border-box;cursor:default}"
   + ".pg-row.mini .pg-seg{height:13px;line-height:13px;font-size:.62rem}.pg-seg.fut{background:#fff!important;border:2px dashed;color:#1F3864}.pg-seg.cours{box-shadow:inset 0 0 0 2px #1F3864}"
-  + ".pg-seg.manque{background:repeating-linear-gradient(135deg,#F8D7C6 0 5px,#fff 5px 10px)!important;border:2px solid #C55A11;color:#C55A11}"
+  + ".pg-seg.libre{background:#fff!important;border:2px dotted #8A95A6;color:#5A6577;font-weight:400}.pg-seg.manque{background:repeating-linear-gradient(135deg,#F8D7C6 0 5px,#fff 5px 10px)!important;border:2px solid #C55A11;color:#C55A11}"
   + ".pg-auj{position:absolute;top:-2px;bottom:-2px;width:2px;background:#C00000;z-index:3}.pg-fin{position:absolute;top:0;bottom:0;width:0;border-left:2px dotted #1F3864;z-index:2}"
   + ".pg-tab{width:100%;border-collapse:collapse;font-size:.86rem;margin-top:8px}.pg-tab th{background:#1F3864;color:#fff;text-align:left;padding:6px 8px}.pg-tab td{padding:6px 8px;border-top:1px solid #D8E0EA;vertical-align:top}"
   + ".pg-pt{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:6px;vertical-align:-1px}.pg-et{font-size:.75rem;font-weight:700;border-radius:999px;padding:2px 8px;white-space:nowrap}"
@@ -2309,7 +2309,7 @@ function progCalc(cid, p, now){
   items.forEach(x => { if (x.fait > 0 && reste(x) < 0.5) x.apres -= 0.5 - reste(x); });   // dossier commencé et dépassé : au moins 1/2 h pour finir
   const unl = items.map(x => x.id ? (CAL_UNL[cid + "|" + x.id] || 0) : 0);
   const S2 = CAL.seances.filter(s => s.classe === cid && s.tenue && (p.type === "tout" || s.type === p.type) && s.d.getTime() > lu && s.d.getTime() < fin).sort((a, b) => a.d - b.d);
-  let hDepuis = 0, libre = 0;
+  let hDepuis = 0, libre = 0, libreDeb = 0, libreFin = 0;
   for (const s of S2) {
     const t = s.d.getTime();
     /* Dossier débloqué sur le site après la lecture de Pronote : il devient le dossier en cours */
@@ -2325,14 +2325,14 @@ function progCalc(cid, p, now){
       if (sg && sg.passe === passe) sg.fin = t; else x.segs.push({ deb: t, fin: t, passe });
       if (x.deb === null) x.deb = t;
     }
-    if (dispo > 1e-6 && s.f > now) libre += dispo;
+    if (dispo > 1e-6 && s.f > now) { libre += dispo; if (!libreDeb) libreDeb = t; libreFin = t; }
   }
   const manque = items.reduce((a, x) => a + (x.clos ? 0 : reste(x)), 0);
   const etat = x => { const fut = x.segs.some(sg => !sg.passe), r = reste(x), f = x.fait + (x.depuis || 0);
     if (x.clos || (r <= 1e-6 && !fut && f > 0)) return "f";
     if (r > 1e-6 && !fut && !f) return "m";
     return f > 0 ? "c" : "a"; };
-  return { D, ordre, items, coul, manque, hDepuis, libre, fin, etat, reste };
+  return { D, ordre, items, coul, manque, hDepuis, libre, libreDeb, libreFin, fin, etat, reste };
 }
 function progFrise(cid, p, now, mini){
   const R = progCalc(cid, p, now), segs = [];
@@ -2346,6 +2346,7 @@ function progFrise(cid, p, now, mini){
     if (!R.D[x.t] && !x.segs.some(s => s.passe)) lane = 1 - lane;
     const l = R.D[x.t] ? R.ordre.indexOf(x.t) % 2 : lane;
     segs.push({ t: x.t, deb: fut[0].deb, fin: fut[fut.length - 1].fin, cls: "fut", c: x.c, lane: l, tip: `${x.t} · prévu jusqu'au ${pgCourt(fut[fut.length - 1].fin)}` }); });
+  if (R.libre > 0.5 && R.libreDeb) segs.push({ t: `${calH(R.libre)} libres`, deb: R.libreDeb, fin: R.libreFin, cls: "libre", c: "#8A95A6", lane: 1 - lane, tip: "Séances sans dossier prévu" });
   if (R.manque > 0.25) { const debM = Math.min(R.fin, PROG_FINAN.getTime() - 20 * 864e5);
     segs.push({ t: `Il manque ${calH(R.manque)}`, deb: debM, fin: PROG_FINAN.getTime(), cls: "manque", c: "#C55A11", lane: 0, tip: "Dossiers qui ne rentrent pas avant la fin de l'année" }); }
   const H = mini ? 13 : 20, top = l => (mini ? 2 : 3) + l * (H + (mini ? 2 : 3));
