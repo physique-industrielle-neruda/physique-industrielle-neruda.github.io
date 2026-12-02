@@ -5,29 +5,34 @@
   "fichier": "prive/planning.bin",
   "corrige": {
    "id": "planning",
-   "wk": "Xw/Oygy7gcQ8lbBUMtz0Evbpfp7c7stTIsbarLtRA8Cf3P2x/l+eRKiKk6hlyihfFBdPrqzwyppcfRq7"
+   "wk": "vTzJKnMMW1XjDvaEk1q0KfxI4ijw4b+lAZ/ET9eaalg81FQ1uQsJC4xKLGObdwQZYCs9tupV9c+Nv3Sz"
   }
  },
  "classes": {
   "cim2": {
    "fichier": "prive/cal-cim2.bin",
-   "site": "cim"
+   "site": "cim",
+   "route": "prive/route-cim2.bin"
   },
   "cira1": {
    "fichier": "prive/cal-cira1.bin",
-   "site": "cira"
+   "site": "cira",
+   "route": "prive/route-cira1.bin"
   },
   "et1a": {
    "fichier": "prive/cal-et1a.bin",
-   "site": "et"
+   "site": "et",
+   "route": "prive/route-et1a.bin"
   },
   "et2": {
    "fichier": "prive/cal-et2.bin",
-   "site": "et"
+   "site": "et",
+   "route": "prive/route-et2.bin"
   },
   "et2a": {
    "fichier": "prive/cal-et2a.bin",
-   "site": "et"
+   "site": "et",
+   "route": "prive/route-et2a.bin"
   }
  }
 }

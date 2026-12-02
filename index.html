@@ -1192,6 +1192,7 @@ function renderClasseNv(view, c, chaps){
   const deMonAn = x => !mon || !x.ch.annee || x.ch.annee === mon;
   const cur = infos.find(x => chapOK(x.ch) && x.ch.verrou && deMonAn(x)) || infos.find(x => chapOK(x.ch) && deMonAn(x)) || infos.find(x => chapOK(x.ch));
   if (cur) box.appendChild(nvHero(c, cur));
+  if (eleve && !S.demo) { const fr = feuilleRouteBox(); if (fr) box.appendChild(fr); }
   const h = document.createElement("h3"); h.className = "nv-h"; h.textContent = "Mes dossiers"; box.appendChild(h);
   /* ET : dossiers rangés par année (celle de l'élève d'abord) */
   const ans = [...new Set(infos.map(x => x.ch.annee || 0))].sort((a, b) => (b === mon) - (a === mon) || b - a);
@@ -2290,13 +2291,14 @@ function dossiersCal(cid){
    et les dossiers restants sont placés sur les vraies séances à venir (emploi du temps Pronote). */
 const PROG_DEB = new Date("2026-09-01T00:00"), PROG_FINAN = new Date("2027-07-03T00:00");
 const PROG_VAC = [["2026-10-17", "2026-11-01"], ["2026-12-19", "2027-01-03"], ["2027-02-20", "2027-03-07"], ["2027-04-17", "2027-05-02"]];
+const PROG_STAGE = { et2: [["2027-01-18", "2027-02-19"]] };   // 02/12/2026 : périodes de stage affichées sur la frise
 const PROG_COUL = ["#2E75B6", "#C55A11", "#3F7A3A", "#7A4E9C", "#5A6577", "#1F3864", "#B8860B", "#A23B5B", "#2B8C8C", "#8C5A2B"];
 (() => { const st = document.createElement("style");
   st.textContent = ".pg-box{background:#fff;border:1px solid #D8E0EA;border-radius:10px;padding:12px 14px;margin:0 0 14px}.pg-box h3{margin:0 0 4px;font-size:1.05rem;color:#1F3864}"
   + ".pg-frise{position:relative;margin:6px 0 2px}.pg-axe{position:relative;height:18px;font-size:.72rem;color:#5A6577}.pg-axe span{position:absolute;top:0;transform:translateX(2px);text-transform:capitalize}"
   + ".pg-row{display:flex;align-items:stretch;gap:8px;margin:4px 0}.pg-lab{flex:none;width:150px;font-size:.8rem;font-weight:700;color:#1F3864;padding-top:4px;line-height:1.2}.pg-lab small{display:block;font-weight:400;color:#5A6577}"
   + ".pg-track{position:relative;flex:1;height:46px;background:#F4F6F9;border-radius:6px;overflow:hidden}.pg-row.mini .pg-track{height:30px}"
-  + ".pg-vac{position:absolute;top:0;bottom:0;background:repeating-linear-gradient(135deg,#E3E7EE 0 4px,#F4F6F9 4px 8px)}.pg-mois{position:absolute;top:0;bottom:0;border-left:1px solid #E3E7EE}"
+  + ".pg-vac{position:absolute;top:0;bottom:0;background:repeating-linear-gradient(135deg,#E3E7EE 0 4px,#F4F6F9 4px 8px)}.pg-stage{position:absolute;top:0;bottom:0;background:repeating-linear-gradient(45deg,#FBE5D6 0 4px,#FFF7F1 4px 8px);border-left:1px solid #F4B183;border-right:1px solid #F4B183;z-index:1}.pg-stage span{position:absolute;bottom:1px;left:3px;font-size:.6rem;font-weight:700;color:#C55A11}.pg-mois{position:absolute;top:0;bottom:0;border-left:1px solid #E3E7EE}"
   + ".pg-seg{position:absolute;height:20px;border-radius:5px;color:#fff;font-size:.7rem;font-weight:700;line-height:20px;padding:0 5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;box-sizing:border-box;cursor:default}"
   + ".pg-row.mini .pg-seg{height:13px;line-height:13px;font-size:.62rem}.pg-seg.fut{background:#fff!important;border:2px dashed;color:#1F3864}.pg-seg.cours{box-shadow:inset 0 0 0 2px #1F3864}"
   + ".pg-seg.libre{background:#fff!important;border:2px dotted #8A95A6;color:#5A6577;font-weight:400}.pg-seg.manque{background:repeating-linear-gradient(135deg,#F8D7C6 0 5px,#fff 5px 10px)!important;border:2px solid #C55A11;color:#C55A11}"
@@ -2341,7 +2343,7 @@ function progCalc(cid, p, now){
       const m = Math.min(r, dispo); x.apres += m; dispo -= m;
       const passe = s.f <= now; if (passe) x.depuis = (x.depuis || 0) + m;
       const sg = x.segs[x.segs.length - 1];
-      if (sg && sg.passe === passe) sg.fin = t; else x.segs.push({ deb: t, fin: t, passe });
+      if (sg && sg.passe === passe && t - sg.fin < 28 * 864e5) sg.fin = t; else x.segs.push({ deb: t, fin: t, passe });   // 02/12/2026 : coupé après plus de 4 semaines sans séance (stage)
       if (x.deb === null) x.deb = t;
     }
     if (dispo > 1e-6 && s.f > now) { libre += dispo; if (!libreDeb) libreDeb = t; libreFin = t; }
@@ -2364,13 +2366,14 @@ function progFrise(cid, p, now, mini){
   R.items.forEach(x => { const fut = x.segs.filter(s => !s.passe); if (!fut.length) return;
     if (!R.D[x.t] && !x.segs.some(s => s.passe)) lane = 1 - lane;
     const l = R.D[x.t] ? R.ordre.indexOf(x.t) % 2 : lane;
-    segs.push({ t: x.t, deb: fut[0].deb, fin: fut[fut.length - 1].fin, cls: "fut", c: x.c, lane: l, tip: `${x.t} · prévu jusqu'au ${pgCourt(fut[fut.length - 1].fin)}` }); });
+    fut.forEach(sg => segs.push({ t: x.t, deb: sg.deb, fin: sg.fin, cls: "fut", c: x.c, lane: l, tip: `${x.t} · prévu jusqu'au ${pgCourt(fut[fut.length - 1].fin)}` })); });
   if (R.libre > 0.5 && R.libreDeb) segs.push({ t: `${calH(R.libre)} libres`, deb: R.libreDeb, fin: R.libreFin, cls: "libre", c: "#8A95A6", lane: 1 - lane, tip: "Séances sans dossier prévu" });
   if (R.manque > 0.25) { const debM = Math.min(R.fin, PROG_FINAN.getTime() - 20 * 864e5);
     segs.push({ t: `Il manque ${calH(R.manque)}`, deb: debM, fin: PROG_FINAN.getTime(), cls: "manque", c: "#C55A11", lane: 0, tip: "Dossiers qui ne rentrent pas avant la fin de l'année" }); }
   const H = mini ? 13 : 20, top = l => (mini ? 2 : 3) + l * (H + (mini ? 2 : 3));
   let h = `<div class="pg-track">`;
   PROG_VAC.forEach(([a, b]) => { const x = pgPos(pgD(a)), y = pgPos(pgD(b)); h += `<span class="pg-vac" style="left:${x}%;width:${y - x}%" title="Vacances"></span>`; });
+  (PROG_STAGE[cid] || []).forEach(([a, b]) => { const x = pgPos(pgD(a)), y = pgPos(pgD(b)); h += `<span class="pg-stage" style="left:${x}%;width:${y - x}%" title="Stage">${mini ? "" : "<span>Stage</span>"}</span>`; });
   for (let m = 0; m < 10; m++) { const d = new Date(2026, 8 + m, 1); h += `<span class="pg-mois" style="left:${pgPos(d)}%"></span>`; }
   segs.forEach(s => { const x = pgPos(s.deb - 1.5 * 864e5), y = pgPos(s.fin + 2 * 864e5);
     h += `<span class="pg-seg ${s.cls}" style="left:${x}%;width:${Math.max(y - x, 1.2)}%;top:${top(s.lane)}px;background:${s.c};border-color:${s.c}" title="${esc(s.tip)}">${esc(s.t)}</span>`; });
@@ -2389,7 +2392,7 @@ function progVueEnsemble(cls, now){
   cls.forEach(id => { const C = CAL.prog.classes[id]; if (!C) return;
     C.pistes.forEach(p => { const F = progFrise(id, p, now, true);
       h += `<div class="pg-row mini cl${p.estimation ? " est" : ""}" data-cal="${id}" style="cursor:pointer"><span class="pg-lab">${esc(CAL_NOMS[id] || id)}${C.pistes.length > 1 ? `<small>${esc(p.nom)}</small>` : ""}</span>${F.html}</div>`; }); });
-  return h + `<p class="cal-leg">Plein : fait (cahier de textes Pronote, lu le ${esc(pgCourt(pgD(CAL.prog.lu)))}). Pointillés : prévu, placé sur les vraies séances à venir. Trait rouge : aujourd'hui. Hachures grises : vacances. Pistes grisées « estimation » : collègues, avancement supposé. Touchez une classe pour le détail.</p></div>`;
+  return h + `<p class="cal-leg">Plein : fait (cahier de textes Pronote, lu le ${esc(pgCourt(pgD(CAL.prog.lu)))}). Pointillés : prévu, placé sur les vraies séances à venir. Trait rouge : aujourd'hui. Hachures grises : vacances. Hachures orangées : stage. Pistes grisées « estimation » : collègues, avancement supposé. Touchez une classe pour le détail.</p></div>`;
 }
 function progVueClasse(id, now){
   const C = CAL.prog && CAL.prog.classes[id]; if (!C) return "";
@@ -2430,7 +2433,7 @@ function progVueBTS(now){
       lignes.push(`<tr><td>${esc(p.nom)}</td><td>${enc ? `<span class="pg-pt" style="background:${enc.c}"></span>${esc(enc.t)}` : "–"}</td><td>${calH(reste)}</td>`
         + `<td>${R.manque > 0.25 ? `<span class="pg-et m">il manque ${calH(R.manque)}</span>` : `<span class="pg-et f">tout rentre</span>${derFin ? ` <small>fini vers le ${esc(pgCourt(derFin))}${R.libre > 0.5 ? `, ${calH(R.libre)} libres` : ""}</small>` : ""}`}</td></tr>`); });
     h += `<table class="pg-mini"><tr><th>Piste</th><th>En cours ou à suivre</th><th>Reste prévu</th><th>Bilan</th></tr>${lignes.join("")}</table>`; });
-  return h + `<p class="cal-leg">Plein : fait. Pointillés : prévu, placé sur les séances à venir. Pistes grisées : estimations pour les collègues (cours : mêmes séances que les tiennes ; TP : mêmes semaines de présence, 2 h par semaine supposées). Touchez une ligne pour le détail de la classe.</p></div>`;
+  return h + `<p class="cal-leg">Plein : fait. Pointillés : prévu, placé sur les séances à venir. Hachures orangées : stage. Pistes grisées : estimations pour les collègues (cours : mêmes séances que les tiennes ; TP : mêmes semaines de présence, 2 h par semaine supposées). Touchez une ligne pour le détail de la classe.</p></div>`;
 }
 async function renderCalendrier(view){
   const head = document.createElement("div"); head.className = "classhead";
@@ -2505,6 +2508,59 @@ async function renderCalendrier(view){
   zone.innerHTML = h;
   zone.querySelectorAll("[data-cal]").forEach(b => b.onclick = () => { CAL_SEL = b.dataset.cal; render(); window.scrollTo(0, 0); });
 }
+
+/* ================= Feuille de route de l'année pour l'élève (02/12/2026) =================
+   Frise simple : seulement les dossiers de Julien (pas ceux des collègues), fait / en cours / à venir,
+   vacances, stage et examens. Aucune heure ni date. Données : docs/prive/route-<classe>.bin (clé du BTS),
+   produites par publier_planning.py à partir du calendrier du professeur. */
+let ROUTE = undefined, ROUTE_EN_COURS = false;
+async function chargerRoute(){
+  const m = await fetch(BASE + "calendrier.json", { cache: "no-cache" }).then(r => r.ok ? r.json() : null).catch(() => null);
+  const v = m && m.classes && m.classes[S.groupe], k = v && S.keys[v.site];
+  if (!v || !v.route || !k) return null;
+  return JSON.parse(await (await decryptBlob(BASE + "docs/" + v.route, k, "application/json")).text());
+}
+function feuilleRouteBox(){
+  const box = document.createElement("section"); box.className = "pg-box fr-box"; box.setAttribute("aria-label", "Ma feuille de route de l'année");
+  const remplir = () => { if (!ROUTE) { box.remove(); return; } box.innerHTML = feuilleRouteHtml(ROUTE); };
+  if (ROUTE !== undefined) { if (!ROUTE) return null; remplir(); return box; }
+  box.innerHTML = `<h3>Ma feuille de route de l'année</h3><p class="cal-leg">Chargement…</p>`;
+  if (!ROUTE_EN_COURS) { ROUTE_EN_COURS = true; chargerRoute().then(r => { ROUTE = r || null; }).catch(() => { ROUTE = null; }).then(() => { ROUTE_EN_COURS = false; document.querySelectorAll(".fr-box").forEach(b => { if (ROUTE) b.innerHTML = feuilleRouteHtml(ROUTE); else b.remove(); }); }); }
+  return box;
+}
+function feuilleRouteHtml(R){
+  const auj = new Date(); auj.setHours(12, 0, 0, 0); const now = auj.getTime();
+  const finAn = R.fin ? pgD(R.fin).getTime() : PROG_FINAN.getTime();
+  const etat = d => pgD(d.fin).getTime() < now - 864e5 ? "f" : pgD(d.deb).getTime() <= now + 864e5 ? "c" : "a";
+  const LIB = { f: "fait", c: "en cours", a: "à venir" };
+  let frise = `<div class="pg-box" style="margin:0;padding:0;border:0;background:transparent">${progAxe()}`, liste = "";
+  R.pistes.forEach(p => {
+    let h = `<div class="pg-track">`;
+    PROG_VAC.forEach(([a, b]) => { const x = pgPos(pgD(a)), y = pgPos(pgD(b)); h += `<span class="pg-vac" style="left:${x}%;width:${y - x}%" title="Vacances"></span>`; });
+    (R.stages || []).forEach(([a, b, t]) => { const x = pgPos(pgD(a)), y = pgPos(pgD(b)); h += `<span class="pg-stage" style="left:${x}%;width:${y - x}%" title="${esc(t || "Stage")}"><span>Stage</span></span>`; });
+    for (let m = 0; m < 10; m++) h += `<span class="pg-mois" style="left:${pgPos(new Date(2026, 8 + m, 1))}%"></span>`;
+    p.dossiers.forEach((d, i) => { const e = etat(d), coul = e === "f" ? "#3F7A3A" : e === "c" ? "#C55A11" : "#1F3864";
+      const mx = d.morceaux || [[d.deb, d.fin]], lg = mx.map(([a, b]) => pgD(b) - pgD(a)), grand = lg.indexOf(Math.max(...lg));   // nom écrit dans le plus grand morceau seulement
+      mx.forEach(([a, b], j) => { const x = pgPos(pgD(a).getTime() - 1.5 * 864e5), y = pgPos(pgD(b).getTime() + 2 * 864e5);
+        h += `<span class="pg-seg ${e === "a" ? "fut" : ""}" style="left:${x}%;width:${Math.max(y - x, 1.2)}%;top:${3 + (i % 2) * 23}px;background:${coul};border-color:${coul}" title="${esc(d.t)} · ${LIB[e]}">${j === grand ? `${i + 1}. ${esc(d.t)}` : ""}</span>`; }); });
+    if (R.fin) h += `<span class="pg-fin" style="left:${pgPos(finAn)}%" title="Examens"></span>`;
+    h += `<span class="pg-auj" style="left:${pgPos(now)}%" title="Aujourd'hui"></span></div>`;
+    frise += `<div class="pg-row"><span class="pg-lab">${esc(p.nom)}</span>${h}</div>`;
+    liste += `${R.pistes.length > 1 ? `<h4 class="fr-h">${esc(p.nom)}</h4>` : ""}<ol class="fr-l">` + p.dossiers.map(d => { const e = etat(d);
+      return `<li class="${e}"><span>${esc(d.t)}</span><span class="pg-et ${e}">${LIB[e]}</span></li>`; }).join("") + `</ol>`;
+  });
+  frise += `</div>`;
+  return `<h3>Ma feuille de route de l'année</h3>`
+    + `<p class="cal-leg" style="margin-top:0">Les dossiers de physique industrielle prévus cette année avec ton professeur, dans l'ordre. C'est un prévisionnel : il peut bouger un peu.</p>`
+    + frise + liste
+    + `<p class="cal-leg">Vert : fait. Orange : en cours. Pointillés : à venir. Hachures grises : vacances${(R.stages || []).length ? ". Hachures orangées : stage" : ""}${R.fin ? ". Trait pointillé : examens" : ""}. Trait rouge : aujourd'hui.</p>`;
+}
+(() => { const st = document.createElement("style");
+  st.textContent = ".fr-box{margin:18px 0 6px}.fr-box .pg-track{height:50px}.fr-box .pg-lab{width:46px}.fr-h{margin:12px 0 4px;font-size:.95rem;color:#1F3864}"
+  + ".fr-l{list-style:none;margin:8px 0 0;padding:0;counter-reset:fr}.fr-l li{counter-increment:fr;display:flex;justify-content:space-between;align-items:center;gap:10px;padding:6px 0;border-top:1px solid #D8E0EA;font-size:.92rem}"
+  + ".fr-l li>span:first-child::before{content:counter(fr) \". \";color:#5A6577}.fr-l li.c>span:first-child{font-weight:700;color:#C55A11}.fr-l li.f>span:first-child{color:#5A6577}"
+  + ".fr-l .pg-et.f{background:#E2EFDA;color:#3F7A3A}.fr-l .pg-et.c{background:#FBE5D6;color:#C55A11}.fr-l .pg-et.a{background:#EEF2F7;color:#5A6577}";
+  document.head.appendChild(st); })();
 
 /* ================= Prévisionnel de l'évaluation pour l'élève (25/11/2026) =================
    Planning de sa classe (docs/prive/cal-<classe>.bin, chiffré avec la clé de son BTS) : séances tenues, cours / TP. */
