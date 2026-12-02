@@ -2333,7 +2333,7 @@ function progCalc(cid, p, now){
     const t = s.d.getTime();
     /* Dossier débloqué sur le site après la lecture de Pronote : il devient le dossier en cours */
     for (let j = items.length - 1; j > cur; j--) if (unl[j] > lu && unl[j] <= t) { for (let k = cur; k < j; k++) items[k].clos = true; cur = j; break; }
-    let dispo = Math.max(0, (+s.h || 0) * fac - 1 / 6);
+    let dispo = Math.max(0, ((+s.h || 0) - 1 / 6) * fac);   // 02/12/2026 : facteur appliqué aussi aux 10 min perdues (heures vues par l'étudiant)
     if (s.f <= now) hDepuis += dispo;
     while (dispo > 1e-6 && cur < items.length) {
       const x = items[cur], r = reste(x);
