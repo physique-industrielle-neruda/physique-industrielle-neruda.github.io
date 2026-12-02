@@ -2288,6 +2288,8 @@ const PROG_COUL = ["#2E75B6", "#C55A11", "#3F7A3A", "#7A4E9C", "#5A6577", "#1F38
   + ".pg-tab{width:100%;border-collapse:collapse;font-size:.86rem;margin-top:8px}.pg-tab th{background:#1F3864;color:#fff;text-align:left;padding:6px 8px}.pg-tab td{padding:6px 8px;border-top:1px solid #D8E0EA;vertical-align:top}"
   + ".pg-pt{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:6px;vertical-align:-1px}.pg-et{font-size:.75rem;font-weight:700;border-radius:999px;padding:2px 8px;white-space:nowrap}"
   + ".pg-et.f{background:#E2EFDA;color:#3F7A3A}.pg-et.c{background:#FFF2CC;color:#8C6A00}.pg-et.a{background:#EEF2F7;color:#5A6577}.pg-et.m{background:#FBE5D6;color:#C55A11}"
+  + ".pg-row.est .pg-track{background:#FAFBFD;outline:1px dashed #C9D3E0}.pg-row.est .pg-seg{opacity:.72}.pg-row.est .pg-lab{font-weight:600;color:#5A6577}"
+  + ".pg-cl{margin:14px 0 4px;font-size:1rem;color:#C55A11;font-weight:700}.pg-mini{width:100%;border-collapse:collapse;font-size:.84rem;margin:4px 0 4px}.pg-mini td,.pg-mini th{padding:5px 8px;border-top:1px solid #D8E0EA;text-align:left;vertical-align:top}.pg-mini th{color:#5A6577;font-weight:600;border-top:none}"
   + ".pg-bilan{margin:8px 0 0;padding:8px 10px;border-radius:8px;font-size:.9rem}.pg-bilan.ok{background:#E2EFDA;color:#2F5E2B}.pg-bilan.ko{background:#FBE5D6;color:#8A3B0B}";
   document.head.appendChild(st); })();
 const pgD = s => new Date(s + "T12:00");
@@ -2308,13 +2310,14 @@ function progCalc(cid, p, now){
   const reste = x => Math.max(x.h - x.fait - x.apres, 0);
   items.forEach(x => { if (x.fait > 0 && reste(x) < 0.5) x.apres -= 0.5 - reste(x); });   // dossier commencé et dépassé : au moins 1/2 h pour finir
   const unl = items.map(x => x.id ? (CAL_UNL[cid + "|" + x.id] || 0) : 0);
-  const S2 = CAL.seances.filter(s => s.classe === cid && s.tenue && (p.type === "tout" || s.type === p.type) && s.d.getTime() > lu && s.d.getTime() < fin).sort((a, b) => a.d - b.d);
+  const ty = p.base || p.type, fac = p.facteur || 1;   // 02/12/2026 : pistes « estimation » des collègues (TP calés sur les semaines de cours de la classe)
+  const S2 = CAL.seances.filter(s => s.classe === cid && s.tenue && (ty === "tout" || s.type === ty) && s.d.getTime() > lu && s.d.getTime() < fin).sort((a, b) => a.d - b.d);
   let hDepuis = 0, libre = 0, libreDeb = 0, libreFin = 0;
   for (const s of S2) {
     const t = s.d.getTime();
     /* Dossier débloqué sur le site après la lecture de Pronote : il devient le dossier en cours */
     for (let j = items.length - 1; j > cur; j--) if (unl[j] > lu && unl[j] <= t) { for (let k = cur; k < j; k++) items[k].clos = true; cur = j; break; }
-    let dispo = Math.max(0, (+s.h || 0) - 1 / 6);
+    let dispo = Math.max(0, (+s.h || 0) * fac - 1 / 6);
     if (s.f <= now) hDepuis += dispo;
     while (dispo > 1e-6 && cur < items.length) {
       const x = items[cur], r = reste(x);
@@ -2369,14 +2372,14 @@ function progVueEnsemble(cls, now){
   let h = `<div class="pg-box"><h3>Progression annuelle</h3>${progAxe()}`;
   cls.forEach(id => { const C = CAL.prog.classes[id]; if (!C) return;
     C.pistes.forEach(p => { const F = progFrise(id, p, now, true);
-      h += `<div class="pg-row mini cl" data-cal="${id}" style="cursor:pointer"><span class="pg-lab">${esc(CAL_NOMS[id] || id)}${C.pistes.length > 1 ? `<small>${esc(p.nom)}</small>` : ""}</span>${F.html}</div>`; }); });
-  return h + `<p class="cal-leg">Plein : fait (cahier de textes Pronote, lu le ${esc(pgCourt(pgD(CAL.prog.lu)))}). Pointillés : prévu, placé sur les vraies séances à venir. Trait rouge : aujourd'hui. Hachures grises : vacances. Touchez une classe pour le détail.</p></div>`;
+      h += `<div class="pg-row mini cl${p.estimation ? " est" : ""}" data-cal="${id}" style="cursor:pointer"><span class="pg-lab">${esc(CAL_NOMS[id] || id)}${C.pistes.length > 1 ? `<small>${esc(p.nom)}</small>` : ""}</span>${F.html}</div>`; }); });
+  return h + `<p class="cal-leg">Plein : fait (cahier de textes Pronote, lu le ${esc(pgCourt(pgD(CAL.prog.lu)))}). Pointillés : prévu, placé sur les vraies séances à venir. Trait rouge : aujourd'hui. Hachures grises : vacances. Pistes grisées « estimation » : collègues, avancement supposé. Touchez une classe pour le détail.</p></div>`;
 }
 function progVueClasse(id, now){
   const C = CAL.prog && CAL.prog.classes[id]; if (!C) return "";
   let h = `<div class="pg-box"><h3>Progression annuelle</h3>${progAxe()}`, tab = "";
   C.pistes.forEach(p => { const F = progFrise(id, p, now, false), R = F.R;
-    h += `<div class="pg-row"><span class="pg-lab">${esc(p.nom)}</span>${F.html}</div>`;
+    h += `<div class="pg-row${p.estimation ? " est" : ""}"><span class="pg-lab">${esc(p.nom)}</span>${F.html}</div>`;
     const lignes = [];
     R.ordre.filter(t => !R.items.some(x => x.t === t)).forEach(t => { const d = R.D[t];
       lignes.push(`<tr><td><span class="pg-pt" style="background:${R.coul[t]}"></span>${esc(t)}</td><td><span class="pg-et f">fait</span></td><td>${calH(d.h)}</td><td>–</td><td>${esc(pgCourt(d.deb))} → ${esc(pgCourt(d.fin))}</td></tr>`); });
@@ -2393,6 +2396,26 @@ function progVueClasse(id, now){
   });
   return h + tab + `<p class="cal-leg">Fait : d'après le cahier de textes Pronote (lu le ${esc(calLong(pgD(CAL.prog.lu).getTime()))}) ; une séance non renseignée n'est pas comptée. Depuis, chaque séance tenue de l'emploi du temps fait avancer le dossier en cours, et un dossier débloqué sur le site devient le dossier en cours. Prévu : durée du rythme du site + 1 h d'évaluation (sinon estimée), placée sur les séances à venir. Pour recaler sur ce qui a vraiment été fait, demandez à Claude de relire le cahier de textes.</p></div>`;
 }
+/* ================= Vue d'ensemble du BTS ET (02/12/2026) =================
+   Les trois classes d'ET, avec toutes les pistes : Julien (réel, cahier de textes) et collègues (« estimation » : même rythme supposé
+   que les séances de Julien dans la classe). Pour chaque piste : dossier en cours, heures prévues restantes, bilan avant la fin. */
+const BTS_ET = ["et2", "et2a", "et1a"];
+function progVueBTS(now){
+  if (!CAL.prog) return `<div class="cal-box"><p>Progression annuelle indisponible.</p></div>`;
+  let h = `<div class="pg-box"><h3>BTS électrotechnique – vue d'ensemble</h3><p class="cal-leg" style="margin-top:0">Tes pistes sont réelles (cahier de textes, puis séances de l'emploi du temps) ; celles de tes collègues sont des estimations, sur la répartition décidée le 2 décembre.</p>`;
+  BTS_ET.forEach(id => { const C = CAL.prog.classes[id]; if (!C) return;
+    h += `<div class="pg-cl">${esc(CAL_NOMS[id] || id)}${CAL_FIN[id] ? " · fin le 14 mai (examens)" : " · fin début juillet"}</div>${progAxe()}`;
+    const lignes = [];
+    C.pistes.forEach(p => { const F = progFrise(id, p, now, false), R = F.R;
+      h += `<div class="pg-row${p.estimation ? " est" : ""} cl" data-cal="${id}" style="cursor:pointer"><span class="pg-lab">${esc(p.nom)}</span>${F.html}</div>`;
+      const enc = R.items.find(x => R.etat(x) === "c") || R.items.find(x => R.etat(x) === "a");
+      const reste = R.items.reduce((a, x) => a + (x.clos ? 0 : Math.max(x.h - x.fait - (x.depuis || 0), 0)), 0);
+      const der = R.items.filter(x => x.segs.length).slice(-1)[0], derFin = der && der.segs.length ? der.segs[der.segs.length - 1].fin : null;
+      lignes.push(`<tr><td>${esc(p.nom)}</td><td>${enc ? `<span class="pg-pt" style="background:${enc.c}"></span>${esc(enc.t)}` : "–"}</td><td>${calH(reste)}</td>`
+        + `<td>${R.manque > 0.25 ? `<span class="pg-et m">il manque ${calH(R.manque)}</span>` : `<span class="pg-et f">tout rentre</span>${derFin ? ` <small>fini vers le ${esc(pgCourt(derFin))}${R.libre > 0.5 ? `, ${calH(R.libre)} libres` : ""}</small>` : ""}`}</td></tr>`); });
+    h += `<table class="pg-mini"><tr><th>Piste</th><th>En cours ou à suivre</th><th>Reste prévu</th><th>Bilan</th></tr>${lignes.join("")}</table>`; });
+  return h + `<p class="cal-leg">Plein : fait. Pointillés : prévu, placé sur les séances à venir. Pistes grisées : estimations pour les collègues (cours : mêmes séances que les tiennes ; TP : mêmes semaines de présence, 2 h par semaine supposées). Touchez une ligne pour le détail de la classe.</p></div>`;
+}
 async function renderCalendrier(view){
   const head = document.createElement("div"); head.className = "classhead";
   head.innerHTML = `<h2>Calendrier</h2><span class="status is-open">Visible par vous seul</span>`;
@@ -2403,8 +2426,10 @@ async function renderCalendrier(view){
   if (current !== "calendrier") return;
   const now = new Date(), cls = CAL_ORDRE.filter(id => CAL.seances.some(s => s.classe === id));
   const du = new Date(CAL.du + "T12:00").toLocaleDateString("fr-FR", { day: "numeric", month: "long" }), maj = new Date(CAL.maj + "T12:00").toLocaleDateString("fr-FR", { day: "numeric", month: "long" });
-  let h = `<div class="cal-sel">${[["tout", "Vue d'ensemble"]].concat(cls.map(id => [id, CAL_NOMS[id] || id])).map(([id, n]) => `<button type="button" data-cal="${id}" aria-pressed="${CAL_SEL === id}">${esc(n)}</button>`).join("")}</div>`;
-  if (CAL_SEL === "tout" || !cls.includes(CAL_SEL)) {
+  let h = `<div class="cal-sel">${[["tout", "Vue d'ensemble"]].concat(cls.some(id => BTS_ET.includes(id)) ? [["bts-et", "BTS ET complet"]] : []).concat(cls.map(id => [id, CAL_NOMS[id] || id])).map(([id, n]) => `<button type="button" data-cal="${id}" aria-pressed="${CAL_SEL === id}">${esc(n)}</button>`).join("")}</div>`;
+  if (CAL_SEL === "bts-et") {
+    h += progVueBTS(now);
+  } else if (CAL_SEL === "tout" || !cls.includes(CAL_SEL)) {
     h += `<table class="cal-tab"><tr><th>Classe</th><th>Faites</th><th>Restantes</th><th>Prochaine séance</th><th>Prochaine évaluation</th><th>Fin</th></tr>`
       + cls.map(id => { const s = calStats(id, now), ev = dossiersCal(id).filter(x => x.evalT && x.evalT >= now.getTime() - 864e5).sort((a, b) => a.evalT - b.evalT)[0];
         return `<tr class="cl" data-cal="${id}"><td><b>${esc(CAL_NOMS[id] || id)}</b></td><td>${calH(s.hFait)}</td><td><b>${calH(s.hReste)}</b>${s.aTp ? `<br><small>cours ${calH(s.hResteCours)} · TP ${calH(s.hResteTp)}</small>` : ""}</td>`
