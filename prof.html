@@ -1066,6 +1066,7 @@ function paneJour(c){
        Devoirs à vérifier sur papier (morceaux d'activité) : ceux de la dernière séance (encore « en attente » tant que la séance
        du jour n'est pas cochée) et ceux déjà « À vérifier ». Le choix fait / en partie / pas fait s'enregistre tout de suite
        (même champ « maison » que la colonne Maison du tableau du rythme) et reste valable après la coche. */
+    /* 03/12/2026 : un devoir coché (fait / en partie / pas fait) disparaît de la liste ; lien « Afficher » pour corriger. */
     if (R.devoirs && lance && !Object.values(DOCS).some(v => v.fige)) {
       const MJ = [["fait", "Fait"], ["partiel", "En partie"], ["non", "Pas fait"]];
       const kser = k.seances.filter(x => !x.tp), derS = kser.length ? kser[kser.length - 1].t : 0;
@@ -1086,14 +1087,15 @@ function paneJour(c){
       if (lignes.length || sansRep.length || auto.length) {
         const nv = lignes.filter(l => !l.choisi).length;
         h += `<p class="sec">Travail à la maison${nv ? ` <span class="j-n">· ${nv} à vérifier</span>` : ""}</p><div class="card j-dv">`
-          + lignes.map(({ e, x, choisi, apprenti }) => `<div class="jr"><span class="n"><b>${esc(e.nom)}</b><small>${esc((x.taches || []).map(texteTache).join(" · "))} · donné le ${new Date(x.t).toLocaleDateString("fr-FR", { weekday: "short", day: "numeric", month: "numeric" })}${apprenti ? " · alternant, hors note" : ""}</small></span>`
+          + lignes.filter(l => window.__voirVerifies || !l.choisi).map(({ e, x, choisi, apprenti }) => `<div class="jr"><span class="n"><b>${esc(e.nom)}</b><small>${esc((x.taches || []).map(texteTache).join(" · "))} · donné le ${new Date(x.t).toLocaleDateString("fr-FR", { weekday: "short", day: "numeric", month: "numeric" })}${apprenti ? " · alternant, hors note" : ""}</small></span>`
             + MJ.map(([st, lib]) => { const m = MAISON[st]; acts.push(() => { const mm = { ...((DOCS[e.uid] || {}).maison || {}) };
                 if (mm[x.t] === st) delete mm[x.t]; else mm[x.t] = st;
                 ecrireR(e.uid, { maison: mm }, mm[x.t] ? e.nom + " : " + lib.toLowerCase() + "." : e.nom + " : statut automatique."); });
               return `<button class="ry-pill" data-act="${acts.length - 1}" aria-pressed="${choisi === st}" style="color:${m.couleur};background:${choisi === st ? m.fond : "#fff"}">${lib}</button>`; }).join(" ") + `</div>`).join("")
           + (auto.length ? `<div class="jr"><span class="n"><small>Se valideront tout seuls (corrigé, point de cours ou exemple suivis par le site) : ${esc(auto.join(", "))}</small></span></div>` : "")
           + (sansRep.length ? `<div class="jr"><span class="n"><small><b style="color:#C0392B">N'ont pas dit où ils s'étaient arrêtés</b> à la dernière séance : ${esc(sansRep.join(", "))}. S'ils ne répondent pas avant ta coche de fin d'heure, leur devoir compte « pas fait (sans réponse) ».</small></span></div>` : "")
-          + `</div><p class="note">Coup d'œil au papier quand tu passes voir l'élève. Touche à nouveau un choix pour revenir au statut automatique.</p>`;
+          + (lignes.length - nv ? `<div class="jr"><span class="n"><small>${plur(lignes.length - nv, "devoir")} déjà vérifié${lignes.length - nv > 1 ? "s" : ""}</small></span>${btn(window.__voirVerifies ? "Masquer" : "Afficher", () => { window.__voirVerifies = !window.__voirVerifies; render(); }, "linkbtn")}</div>` : "")
+          + `</div><p class="note">Coup d'œil au papier quand tu passes voir l'élève. Dès que tu choisis, l'élève disparaît de la liste ; « Afficher » le fait revenir pour corriger (touche à nouveau le choix pour revenir au statut automatique).</p>`;
       }
     }
 
@@ -1184,18 +1186,21 @@ function paneJour(c){
          « Non fait » masque la ligne jusqu'au rechargement de l'appli (le corrigé reste fermé). */
       const TV = (window.__tourVus ||= new Set());
       const cle = x => x.nom + "|" + x.quoi;
-      const vis = tour.filter(x => !TV.has(cle(x)));
+      /* 03/12/2026 : tout choix (fait, en partie, pas fait) fait disparaître l'élève de la liste pour la séance ;
+         il ne revient que s'il signale avoir fini une autre pièce (« attend la vérification »). */
+      const TVN = (window.__tourVusN ||= new Set());
+      const vis = tour.filter(x => !TV.has(cle(x)) && !(TVN.has(x.nom) && x.u !== 0));
       const plage = p => !p.length ? "" : " · " + (p.length > 1 ? "p. " + p[0] + " à " + p[p.length - 1] : "p. " + p[0]);
       const coul = { attend: "#C55A11", devoir: "#B58A00", autre: "#5A6577" };
       const ST = { fait: "background:#3F7A3A;color:#fff", part: "background:#FBE5D6;color:#C55A11", non: "background:#FBE5E1;color:#C0392B" };
-      const bt = (x, b) => btn(esc(b.lib), async () => { try { await b.fn(); } catch (e) {} if (b.masque) TV.add(cle(x)); render(); }, "mini")
+      const bt = (x, b) => btn(esc(b.lib), async () => { try { await b.fn(); } catch (e) {} TV.add(cle(x)); TVN.add(x.nom); render(); }, "mini")
         .replace("<button ", `<button style="${ST[b.cls] || ""};border:0;border-radius:8px;padding:6px 10px;font-weight:700" `);
       /* Activité sans devoir : deux boutons seulement, Fait (débloque) / Non fait (masque la ligne, corrigé fermé) */
       vis.forEach(x => { if (x.boutons.length === 2) x.boutons = [{ ...x.boutons[0], lib: "Fait → débloquer" }, { lib: "Non fait", cls: "non", statut: "non", masque: true, fn: async () => {} }]; });
       h = h.replace("%%TOURNEE%%", !vis.length ? "" : `<p class="sec">Élèves à aller voir (dossier papier), par ordre de priorité</p><div class="card" style="border-color:#3F7A3A">`
         + vis.map((x, k) => `<div class="jr"><span class="n"><b>${k + 1}. ${esc(x.nom)}</b><small>${x.quoi ? esc(x.quoi) + esc(plage(x.pages)) + " · " : ""}<span style="color:${coul[x.urg]};font-weight:700">${esc(x.urgLib)}</span></small>${x.dev ? `<small style="display:block;margin-top:3px;padding:4px 8px;background:#FFF2CC;border-radius:6px;color:#5A4A00">📝 ${esc(x.dev)}${x.quoi ? "" : esc(plage(x.pages))}</small>` : ""}</span>`
           + x.boutons.map(b => bt(x, b)).join(" ") + `</div>`).join("")
-        + `</div><p class="note">${plur(vis.length, "élève")} à voir${nU ? " · " + nU + " attend" + (nU > 1 ? "ent" : "") + " la vérification" : ""}${nD ? " · " + plur(nD, "devoir") : ""}. Tu vérifies et tu coches : « Fait » débloque le corrigé, « Non fait » le laisse fermé. Devoir sur une partie de l'activité : « Fait » valide le devoir, le corrigé reste fermé.${TV.size ? " (" + TV.size + " masqué" + (TV.size > 1 ? "s" : "") + " pour cette séance.)" : ""}</p>`);
+        + `</div><p class="note">${plur(vis.length, "élève")} à voir${nU ? " · " + nU + " attend" + (nU > 1 ? "ent" : "") + " la vérification" : ""}${nD ? " · " + plur(nD, "devoir") : ""}. Tu vérifies et tu coches : « Fait » débloque le corrigé, « Non fait » le laisse fermé. Devoir sur une partie de l'activité : « Fait » valide le devoir, le corrigé reste fermé.${TVN.size ? " (" + plur(TVN.size, "élève") + " déjà vu" + (TVN.size > 1 ? "s" : "") + ", masqué" + (TVN.size > 1 ? "s" : "") + " jusqu'au rechargement de l'appli.)" : ""}</p>`);
     }
 
     /* 4. Mini-oraux à faire */
