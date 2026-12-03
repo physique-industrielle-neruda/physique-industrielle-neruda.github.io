@@ -1071,6 +1071,9 @@ function paneJour(c){
       const MJ = [["fait", "Fait"], ["partiel", "En partie"], ["non", "Pas fait"]];
       const kser = k.seances.filter(x => !x.tp), derS = kser.length ? kser[kser.length - 1].t : 0;
       const papier = x => (x.taches || []).some(y => !y.num || !y.complet);
+      /* 03/12/2026 : 🎤 si l'activité du devoir est celle que l'élève doit présenter au mini-oral */
+      const oralDv = (e, x) => { const ci = RY.aOral ? RY.cibleDe(e.uid) : null; if (!ci || ci.fait) return false;
+        return ci.libre || (x.taches || []).some(y => { const it = items.find(z => z.num === y.num); return it && it.corrige === ci.corrige; }); };
       /* Séance déjà cochée aujourd'hui (fin d'heure) : le devoir qu'elle vient de donner est pour la prochaine fois, on ne l'affiche pas. */
       const cocheeAuj = derS && new Date(derS).toDateString() === new Date().toDateString();
       const lignes = [], sansRep = [], auto = [];
@@ -1087,7 +1090,7 @@ function paneJour(c){
       if (lignes.length || sansRep.length || auto.length) {
         const nv = lignes.filter(l => !l.choisi).length;
         h += `<p class="sec">Travail à la maison${nv ? ` <span class="j-n">· ${nv} à vérifier</span>` : ""}</p><div class="card j-dv">`
-          + lignes.filter(l => window.__voirVerifies || !l.choisi).map(({ e, x, choisi, apprenti }) => `<div class="jr"><span class="n"><b>${esc(e.nom)}</b><small>${esc((x.taches || []).map(texteTache).join(" · "))} · donné le ${new Date(x.t).toLocaleDateString("fr-FR", { weekday: "short", day: "numeric", month: "numeric" })}${apprenti ? " · alternant, hors note" : ""}</small></span>`
+          + lignes.filter(l => window.__voirVerifies || !l.choisi).map(({ e, x, choisi, apprenti }) => `<div class="jr"><span class="n"><b>${oralDv(e, x) ? "🎤 " : ""}${esc(e.nom)}</b><small>${esc((x.taches || []).map(texteTache).join(" · "))} · donné le ${new Date(x.t).toLocaleDateString("fr-FR", { weekday: "short", day: "numeric", month: "numeric" })}${apprenti ? " · alternant, hors note" : ""}</small></span>`
             + MJ.map(([st, lib]) => { const m = MAISON[st]; acts.push(() => { const mm = { ...((DOCS[e.uid] || {}).maison || {}) };
                 if (mm[x.t] === st) delete mm[x.t]; else mm[x.t] = st;
                 ecrireR(e.uid, { maison: mm }, mm[x.t] ? e.nom + " : " + lib.toLowerCase() + "." : e.nom + " : statut automatique."); });
@@ -1137,7 +1140,7 @@ function paneJour(c){
             return d ? `<div class="jr"><span class="n"><b>Corrigé du ${esc(it.num)}</b><small>TP fait en classe · ${n}/${el.length} débloqués</small></span>${btn("Débloquer pour la classe", () => debloquerClasse(d, "le corrigé du " + it.num))}</div>` : ""; }).join("")
         + lignesC.map(({ e, it }) => { const d = docDe(it.corrige), s = etatE(e.uid), ci = RY.aOral ? RY.cibleDe(e.uid) : null;
             const oral = ci && !ci.fait && ci.corrige === it.corrige;
-            return `<div class="jr"><span class="n"><b>${esc(e.nom)}</b><small>${esc(it.titre || it.num)}${oral ? ' · <span class="j-now">🎤 mini-oral à cette activité</span>' : ""}</small></span>${s ? pill(s) + (s.frein ? ' <span title="Frein : plus d\'1 h d\'avance">🔒</span>' : "") : ""}`
+            return `<div class="jr"><span class="n"><b>${oral ? "🎤 " : ""}${esc(e.nom)}</b><small>${esc(it.titre || it.num)}${oral ? ' · <span class="j-now">🎤 mini-oral à cette activité</span>' : ""}</small></span>${s ? pill(s) + (s.frein ? ' <span title="Frein : plus d\'1 h d\'avance">🔒</span>' : "") : ""}`
               + (d ? btn(busy.has(it.corrige + "_" + e.uid) ? "…" : "Débloquer", () => debloquerUn(d, e.uid)) : "") + `</div>`; }).join("")
         + `</div><p class="note">L'appli ne sait pas si l'élève a fini : débloque quand tu as vérifié son travail.${finis ? " " + plur(finis, "élève") + (finis > 1 ? " ont" : " a") + " déjà tout débloqué." : ""}</p>`;
     }
@@ -1176,7 +1179,9 @@ function paneJour(c){
             { lib: "Pas fait", cls: "non", statut: "non", fn: () => ecrireM(e, dv.x, "non", "Pas fait") }]
           : [{ lib: "Fait → débloquer le corrigé", cls: "fait", statut: "fait", fn: () => debloquerUn(d, e.uid) },
              { lib: "Pas fini : corrigé fermé", cls: "part", statut: "partiel", statuts: ["non"], fn: async () => {} }];
-        tour.push({ u, t: u === 0 ? ((s && s.arretAt) || 0) : 0, nom: e.nom, quoi: it.titre || it.num, pages: pagesDe([it.num]), urg: CLS[u], urgLib: URG[u] + (dv && u === 0 ? " · devoir aussi" : "") + (partielDv ? " · devoir sur une partie seulement" : ""), dev: dv ? devTxt(dv.x) : "", boutons }); });
+        /* 03/12/2026 : 🎤 devant l'élève qui doit présenter cette activité au mini-oral */
+        const ciO = RY.aOral ? RY.cibleDe(e.uid) : null, oralA = !!(ciO && !ciO.fait && (ciO.libre || ciO.corrige === it.corrige));
+        tour.push({ u, t: u === 0 ? ((s && s.arretAt) || 0) : 0, nom: e.nom, oral: oralA, quoi: it.titre || it.num, pages: pagesDe([it.num]), urg: CLS[u], urgLib: URG[u] + (dv && u === 0 ? " · devoir aussi" : "") + (partielDv ? " · devoir sur une partie seulement" : ""), dev: dv ? devTxt(dv.x) : "", boutons }); });
       tourM.filter(l => !pris.has(l)).forEach(({ e, x, apprenti }) => tour.push({ u: 1, t: x.t, nom: e.nom,
         quoi: "", dev: devTxt(x), pages: pagesDe(papierNums(x)), urg: CLS[1], urgLib: URG[1] + (apprenti ? " (hors note)" : ""),
         boutons: MJ3.map(([st, lib, cls]) => ({ lib, cls, statut: st, fn: () => ecrireM(e, x, st, lib) })) }));
@@ -1198,7 +1203,7 @@ function paneJour(c){
       /* Activité sans devoir : deux boutons seulement, Fait (débloque) / Non fait (masque la ligne, corrigé fermé) */
       vis.forEach(x => { if (x.boutons.length === 2) x.boutons = [{ ...x.boutons[0], lib: "Fait → débloquer" }, { lib: "Non fait", cls: "non", statut: "non", masque: true, fn: async () => {} }]; });
       h = h.replace("%%TOURNEE%%", !vis.length ? "" : `<p class="sec">Élèves à aller voir (dossier papier), par ordre de priorité</p><div class="card" style="border-color:#3F7A3A">`
-        + vis.map((x, k) => `<div class="jr"><span class="n"><b>${k + 1}. ${esc(x.nom)}</b><small>${x.quoi ? esc(x.quoi) + esc(plage(x.pages)) + " · " : ""}<span style="color:${coul[x.urg]};font-weight:700">${esc(x.urgLib)}</span></small>${x.dev ? `<small style="display:block;margin-top:3px;padding:4px 8px;background:#FFF2CC;border-radius:6px;color:#5A4A00">📝 ${esc(x.dev)}${x.quoi ? "" : esc(plage(x.pages))}</small>` : ""}</span>`
+        + vis.map((x, k) => `<div class="jr"><span class="n"><b>${k + 1}. ${x.oral ? '<span title="Mini-oral : il présente cette activité">🎤</span> ' : ""}${esc(x.nom)}</b>${x.oral ? '<small style="color:#3F7A3A;font-weight:700">🎤 mini-oral : il présente cette activité (1 min) avant que tu débloques</small>' : ""}<small>${x.quoi ? esc(x.quoi) + esc(plage(x.pages)) + " · " : ""}<span style="color:${coul[x.urg]};font-weight:700">${esc(x.urgLib)}</span></small>${x.dev ? `<small style="display:block;margin-top:3px;padding:4px 8px;background:#FFF2CC;border-radius:6px;color:#5A4A00">📝 ${esc(x.dev)}${x.quoi ? "" : esc(plage(x.pages))}</small>` : ""}</span>`
           + x.boutons.map(b => bt(x, b)).join(" ") + `</div>`).join("")
         + `</div><p class="note">${plur(vis.length, "élève")} à voir${nU ? " · " + nU + " attend" + (nU > 1 ? "ent" : "") + " la vérification" : ""}${nD ? " · " + plur(nD, "devoir") : ""}. Tu vérifies et tu coches : « Fait » débloque le corrigé, « Non fait » le laisse fermé. Devoir sur une partie de l'activité : « Fait » valide le devoir, le corrigé reste fermé.${TVN.size ? " (" + plur(TVN.size, "élève") + " déjà vu" + (TVN.size > 1 ? "s" : "") + ", masqué" + (TVN.size > 1 ? "s" : "") + " jusqu'au rechargement de l'appli.)" : ""}</p>`);
     }
