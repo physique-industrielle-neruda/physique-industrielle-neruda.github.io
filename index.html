@@ -300,6 +300,11 @@ li.fresh{animation:fresh 2.4s ease-out}
 li.pdc-fait .meta{color:#1f7a3f;font-weight:600}
 li.pdc-cours .meta{color:#b45309;font-weight:600}
 li.pdc-gris{opacity:.6}
+.rap-ligne{margin:14px 0;padding:12px 14px;border:1px solid var(--accent);border-left:5px solid var(--accent);border-radius:10px;background:var(--accent-soft)}
+.rap-ligne .rap-t{display:block;color:var(--accent);text-transform:uppercase;letter-spacing:.03em;font-size:.9rem;margin-bottom:4px}
+.rap-ligne ul{margin:6px 0;padding-left:18px}.rap-ligne li{margin:3px 0}.rap-ligne p{margin:6px 0 0;font-size:.92rem}
+.rap-ligne .rap-d{color:var(--muted);font-size:.88rem}
+.rap-ligne .rap-btn{display:inline-block;margin-top:8px;padding:7px 14px;border-radius:8px;background:var(--accent);color:#fff;font-weight:700;text-decoration:none}
 /* ===== Nouvelle présentation (26/11/2026) : en-tête sobre, cartes de dossiers, bouton « Reprendre », parcours à pastilles ===== */
 body.nv header{background:#1F3864;border-bottom:0}
 body.nv .head{padding:18px 16px 16px}
@@ -1193,6 +1198,31 @@ function nvAvancement(E){
   return { total: suivies.length, faites, pc: suivies.length ? faites / suivies.length : 0, actuelle };
 }
 
+/* 03/12/2026 : rappel automatique « À faire en ligne » (accueil de la classe et page du dossier).
+   Pièces suivies par le site (point de cours, exemples) pas faites alors que l'élève est déjà plus loin sur le papier
+   (pièce déclarée à « Où t'es-tu arrêté ? » ou première pièce papier pas encore vérifiée). Point de cours : seulement s'il est ouvert. */
+function rappelEnLigne(c, ch, lien){
+  if (!eleveRev() || !rythmeDe(ch) || !chapOK(ch)) return null;
+  let e = null; try { e = etatEleve(ch); } catch(_) {}
+  if (!e || !e.items) return null;
+  const L = e.items.filter(x => !x.parcours && !(e.ess && x.horsEss));
+  const papier = x => !!(x.corrige && !x.tp);
+  let front = L.findIndex(x => papier(x) && !x.fait);
+  const a = e.arret;
+  if (a && a.num) { const i = L.findIndex(x => x.num === a.num); if (i > front) front = i; }
+  if (front < 0) front = L.length;
+  const ouvert = x => { if (!x.pdc) return true;
+    const src = L.find(y => y.num === String(x.num).replace(/^Point de cours\s*[–-]\s*/, "")); return !src || !!src.fait; };
+  const manque = L.slice(0, front).filter(x => (x.pdc || x.exemple) && !x.fait && ouvert(x));
+  if (!manque.length) return null;
+  const quoi = x => x.pdc ? "à construire sur le site (bouton « Vérifier »)" : "fais l'exemple, puis ouvre sa correction en ligne";
+  const box = document.createElement("section"); box.className = "rap-ligne"; box.setAttribute("role", "status");
+  box.innerHTML = `<b class="rap-t">À faire en ligne avant d'avancer</b>
+    <ul>${manque.map(x => `<li><b>${esc(x.titre || x.num)}</b> : ${quoi(x)} <span class="rap-d">(≈ ${esc(heures(x.duree))})</span></li>`).join("")}</ul>
+    <p>Ces étapes se valident <b>sur le site</b>, pas sur le papier : tant qu'elles ne sont pas faites en ligne, ta jauge ne les compte pas.</p>
+    ${lien ? `<a class="rap-btn" href="${lien}">Ouvrir le dossier</a>` : ""}`;
+  return box;
+}
 function renderClasseNv(view, c, chaps){
   if (DOSSIER_VU) { const x = chaps.find(y => y.ch.titre === DOSSIER_VU); if (x) { renderDossierNv(view, c, x.ch, x.docs); return; } }
   const box = document.createElement("div"); box.className = "nv"; view.appendChild(box);
@@ -1206,6 +1236,7 @@ function renderClasseNv(view, c, chaps){
   const deMonAn = x => !mon || !x.ch.annee || x.ch.annee === mon;
   const cur = infos.find(x => chapOK(x.ch) && x.ch.verrou && deMonAn(x)) || infos.find(x => chapOK(x.ch) && deMonAn(x)) || infos.find(x => chapOK(x.ch));
   if (cur) box.appendChild(nvHero(c, cur));
+  if (cur) { const rp = rappelEnLigne(c, cur.ch, nvLien(c, cur.ch)); if (rp) box.appendChild(rp); }
   if (eleve && !S.demo) { const fr = feuilleRouteBox(); if (fr) box.appendChild(fr); }
   const h = document.createElement("h3"); h.className = "nv-h"; h.textContent = "Mes dossiers"; box.appendChild(h);
   /* ET : dossiers rangés par année (celle de l'élève d'abord) */
@@ -1290,6 +1321,7 @@ function renderDossierNv(view, c, ch, docs){
   if (rythmeDe(ch)) { const j = jaugeBox(c, ch); if (j) cote.appendChild(j); }
   if (ch.chrono) { const j = chronoBox(c, ch); if (j) cote.appendChild(j); }   // 02/12/2026 : séances chronométrées
   if (!cote.children.length) cote.remove();
+  { const rp = rappelEnLigne(c, ch, null); if (rp) corpsD.parentNode.insertBefore(rp, corpsD); }
   const ol = document.createElement("ol"); ol.className = "nv-parcours"; ol.setAttribute("aria-label", "Déroulé du dossier");
   let cible = null;
   E.forEach((e, i) => { const li = nvEtape(c, e, i + 1, e === av.actuelle, false); if (e === av.actuelle) cible = li; ol.appendChild(li); });
