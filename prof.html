@@ -1160,13 +1160,21 @@ function paneJour(c){
       lignesC.forEach(({ e, it }) => { const s = etatE(e.uid), d = docDe(it.corrige); if (!d) return;
         const dv = tourM.find(l => l.e.uid === e.uid && papierNums(l.x).includes(it.num)); if (dv) pris.add(dv);
         const u = attend(s, it) ? 0 : dv ? 1 : 2;
-        const boutons = dv ? [
+        /* 03/12/2026 : devoir qui ne couvre qu'une partie de l'activité (ex. « fais les questions A1 à A5 ») et élève qui n'a pas
+           signalé l'activité finie : « Fait » valide le devoir seulement, le corrigé de l'activité reste fermé. */
+        const tdv = dv && (dv.x.taches || []).find(y => y.num === it.num);
+        const partielDv = !!(tdv && tdv.complet === false && u !== 0);
+        const boutons = dv && partielDv ? [
+            { lib: "Fait (devoir) · corrigé fermé", cls: "fait", statut: "fait", fn: () => ecrireM(e, dv.x, "fait", "Fait") },
+            { lib: "En partie", cls: "part", statut: "partiel", fn: () => ecrireM(e, dv.x, "partiel", "En partie") },
+            { lib: "Pas fait", cls: "non", statut: "non", fn: () => ecrireM(e, dv.x, "non", "Pas fait") }]
+          : dv ? [
             { lib: "Fait → débloquer", cls: "fait", statut: "fait", fn: async () => { await debloquerUn(d, e.uid); await ecrireM(e, dv.x, "fait", "Fait"); } },
             { lib: "En partie", cls: "part", statut: "partiel", fn: () => ecrireM(e, dv.x, "partiel", "En partie") },
             { lib: "Pas fait", cls: "non", statut: "non", fn: () => ecrireM(e, dv.x, "non", "Pas fait") }]
           : [{ lib: "Fait → débloquer le corrigé", cls: "fait", statut: "fait", fn: () => debloquerUn(d, e.uid) },
              { lib: "Pas fini : corrigé fermé", cls: "part", statut: "partiel", statuts: ["non"], fn: async () => {} }];
-        tour.push({ u, t: u === 0 ? ((s && s.arretAt) || 0) : 0, nom: e.nom, quoi: it.titre || it.num, pages: pagesDe([it.num]), urg: CLS[u], urgLib: URG[u] + (dv && u === 0 ? " · devoir aussi" : ""), dev: dv ? devTxt(dv.x) : "", boutons }); });
+        tour.push({ u, t: u === 0 ? ((s && s.arretAt) || 0) : 0, nom: e.nom, quoi: it.titre || it.num, pages: pagesDe([it.num]), urg: CLS[u], urgLib: URG[u] + (dv && u === 0 ? " · devoir aussi" : "") + (partielDv ? " · devoir sur une partie seulement" : ""), dev: dv ? devTxt(dv.x) : "", boutons }); });
       tourM.filter(l => !pris.has(l)).forEach(({ e, x, apprenti }) => tour.push({ u: 1, t: x.t, nom: e.nom,
         quoi: "", dev: devTxt(x), pages: pagesDe(papierNums(x)), urg: CLS[1], urgLib: URG[1] + (apprenti ? " (hors note)" : ""),
         boutons: MJ3.map(([st, lib, cls]) => ({ lib, cls, statut: st, fn: () => ecrireM(e, x, st, lib) })) }));
@@ -1187,7 +1195,7 @@ function paneJour(c){
       h = h.replace("%%TOURNEE%%", !vis.length ? "" : `<p class="sec">Élèves à aller voir (dossier papier), par ordre de priorité</p><div class="card" style="border-color:#3F7A3A">`
         + vis.map((x, k) => `<div class="jr"><span class="n"><b>${k + 1}. ${esc(x.nom)}</b><small>${x.quoi ? esc(x.quoi) + esc(plage(x.pages)) + " · " : ""}<span style="color:${coul[x.urg]};font-weight:700">${esc(x.urgLib)}</span></small>${x.dev ? `<small style="display:block;margin-top:3px;padding:4px 8px;background:#FFF2CC;border-radius:6px;color:#5A4A00">📝 ${esc(x.dev)}${x.quoi ? "" : esc(plage(x.pages))}</small>` : ""}</span>`
           + x.boutons.map(b => bt(x, b)).join(" ") + `</div>`).join("")
-        + `</div><p class="note">${plur(vis.length, "élève")} à voir${nU ? " · " + nU + " attend" + (nU > 1 ? "ent" : "") + " la vérification" : ""}${nD ? " · " + plur(nD, "devoir") : ""}. Tu vérifies et tu coches : « Fait » débloque le corrigé, « Non fait » le laisse fermé.${TV.size ? " (" + TV.size + " masqué" + (TV.size > 1 ? "s" : "") + " pour cette séance.)" : ""}</p>`);
+        + `</div><p class="note">${plur(vis.length, "élève")} à voir${nU ? " · " + nU + " attend" + (nU > 1 ? "ent" : "") + " la vérification" : ""}${nD ? " · " + plur(nD, "devoir") : ""}. Tu vérifies et tu coches : « Fait » débloque le corrigé, « Non fait » le laisse fermé. Devoir sur une partie de l'activité : « Fait » valide le devoir, le corrigé reste fermé.${TV.size ? " (" + TV.size + " masqué" + (TV.size > 1 ? "s" : "") + " pour cette séance.)" : ""}</p>`);
     }
 
     /* 4. Mini-oraux à faire */
