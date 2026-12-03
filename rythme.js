@@ -103,6 +103,22 @@ function declarations(devDoc){
   return Object.keys(liste).map(Number).filter(t => t > 0 && liste[t] && liste[t].arret)
     .map(t => ({ t, at: toMs(liste[t].at) || t, arret: liste[t].arret })).sort((a, b) => a.at - b.at);
 }
+/* 03/12/2026 : devoir sur une partie d'activité (« fais les questions A1 à A5 ») coché « Fait » par le professeur :
+   la position de l'élève avance d'elle-même à la question suivante (A6), comme s'il l'avait déclarée juste après.
+   Une réponse plus récente de l'élève à « Où t'es-tu arrêté ? » reste prioritaire. */
+function declarationsProf(items, devDoc, r){
+  const liste = (devDoc && devDoc.liste) || {}, prof = (r && r.maison) || {}, out = [];
+  Object.keys(liste).map(Number).forEach(t => { const d = liste[t];
+    if (!(t > 0) || !d || prof[t] !== "fait") return;
+    (d.taches || []).forEach(y => {
+      if (!y.num || y.complet !== false || !y.qs || !y.qs.length) return;
+      const it = items.find(x => x.num === y.num); if (!it || !it.parties) return;
+      const qs = []; it.parties.forEach(p => (p.questions && p.questions.length ? p.questions : [p.id + "1"]).forEach(q => qs.push(q)));
+      const i = qs.indexOf(y.qs[y.qs.length - 1]); if (i < 0) return;
+      out.push({ t, at: (toMs(d.at) || t) + 1, arret: { num: y.num, q: i + 1 < qs.length ? qs[i + 1] : "fini" }, prof: true });
+    }); });
+  return out;
+}
 function partsDecl(items, d, ess, T){
   const fait = x => !!(x.t && x.t <= T);
   const papier = x => !!(x.corrige && !x.tp && !x.parcours && !(ess && x.horsEss));
@@ -162,7 +178,7 @@ export function etat(ch, src){
   const faitA = (t, e = ess) => items.reduce((s, x) => s + (!x.tp && !(e && x.horsEss) && x.t && x.t <= t ? x.duree : 0), 0);
   const verifie = faitA(now);
   /* Jauge = vérifié + déclaré en fin de cours ; régularité et note = vérifié seulement */
-  const decls = ch.rythme.devoirs ? declarations(mp[devoirId(chapId)]) : [];
+  const decls = ch.rythme.devoirs ? declarations(mp[devoirId(chapId)]).concat(declarationsProf(R.items, mp[devoirId(chapId)], r)).sort((a, b) => a.at - b.at) : [];
   const presents = seances.filter(s => !absentA(r, s.t)).map(s => s.t);
   const declH = (T, e = ess) => { if (!decls.length) return 0; let h = 0; declareA(items, decls, e, T, presents).forEach((v, x) => { h += v * x.duree; }); return h; };
   const decNow = decls.length ? declareA(items, decls, ess, now, presents) : new Map();
