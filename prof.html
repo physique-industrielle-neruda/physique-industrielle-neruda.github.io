@@ -192,8 +192,8 @@ import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/fireba
 import { getAuth, onAuthStateChanged, signInWithEmailAndPassword, createUserWithEmailAndPassword, signOut, setPersistence, browserLocalPersistence } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
 import { getFirestore, doc, getDoc, getDocs, setDoc, deleteDoc, collection, query, where, onSnapshot, serverTimestamp, writeBatch, updateDoc } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 import { profil as calcProfil, profilHtml, synthese, PROFIL_CSS, COMPS, LIBS as CLIBS, NIVEAUX, niveauDe, pointsAnim, bilanAnnee, anneeHtml, ANNEE_CSS } from "./competences.js";
-import { etat as etatRythme, STATUTS, heures, baremeDe, rythmeDoc, rythmeDocId, oralActs, oralCible, comDe, ORAL_NIVEAUX, estApprenti, MAISON, absentA, traceDansSeance, devoirId } from "./rythme.js?v=20261203a";
-import { texteTache } from "./devoirs.js?v=20261203a";
+import { etat as etatRythme, STATUTS, heures, baremeDe, rythmeDoc, rythmeDocId, oralActs, oralCible, comDe, ORAL_NIVEAUX, estApprenti, MAISON, absentA, traceDansSeance, devoirId } from "./rythme.js?v=20261203b";
+import { texteTache } from "./devoirs.js?v=20261203b";
 import { calculer as chronoCalc, seanceCourante, chronoPdc, pieceId, CHRONO_ST, minTxt, ecartTxt } from "./chrono.js?v=20261202a";
 /* 02/12/2026 : caméra mise de côté (tournee.js conservé, non chargé) ; tournée = liste manuelle fait / non fait */
 /* Documents « rythme » de chaque élève (mini-oral, tutorats) pour le profil de compétences (25/11/2026) */
@@ -1038,7 +1038,7 @@ function paneJour(c){
     try { await setDoc(A.ref(uid), { uid, doc: A.docId, classe: c.id, ...data, maj: serverTimestamp() }, { merge: true }); if (msg) toast(msg); }
     catch(x){ toast("Échec (" + (x.code || x.message) + ")."); } };
   const pill = s => { const st = STATUTS[s.statut];
-    return `<span class="ry-pill" style="color:${st.couleur};background:${st.fond}">${s.statut === "avance" ? "+" + heures(s.avance) : s.statut === "vert" ? "à jour" : "−" + heures(s.retard)}</span>`; };
+    return `<span class="ry-pill" style="color:${st.couleur};background:${st.fond}">${s.statut === "avance" ? "+" + heures(s.avance) : s.statut === "vert" ? (s.retard > 1e-6 ? "−" + heures(s.retard) : "à jour") : "−" + heures(s.retard)}</span>`; };
   const court = t => String(t || "").replace(/\s*[–-]\s*coups de pouce$/i, "");
 
   const render = () => {
@@ -1324,7 +1324,7 @@ function paneRythme(c){
   const ouverts_ = new Set();   // élèves dont le détail est déplié (gardé entre deux mises à jour)
   const pc = (x, tot) => Math.max(0, Math.min(100, 100 * x / tot)).toFixed(1);
   const pill = s => { const st = STATUTS[s.statut];
-    return `<span class="ry-pill" style="color:${st.couleur};background:${st.fond}">${s.statut === "avance" ? "+" + heures(s.avance) : s.statut === "vert" ? "à jour" : "−" + heures(s.retard)}</span>`; };
+    return `<span class="ry-pill" style="color:${st.couleur};background:${st.fond}">${s.statut === "avance" ? "+" + heures(s.avance) : s.statut === "vert" ? (s.retard > 1e-6 ? "−" + heures(s.retard) : "à jour") : "−" + heures(s.retard)}</span>`; };
   const render = () => {
     if (!pret) return;
     const ch = choisir();

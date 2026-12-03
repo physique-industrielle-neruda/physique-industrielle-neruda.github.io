@@ -35,6 +35,7 @@ export const devoirId = chapId => "devoir:" + chapId;
    (l'appli propose « absent ? » pour chaque élève sans aucune trace de travail sur le site pendant la séance).
    Effets : la séance ne compte pas dans sa régularité ; sa jauge continue (la date d'évaluation ne bouge pas) ;
    le devoir de cette séance devient un rattrapage non compté, et le devoir précédent se vérifie à sa séance suivante où il est présent. */
+export const TOL = 0.25;   // 03/12/2026 : jusqu'à 15 min de retard = « Dans les temps » (jauge et régularité)
 export const absentA = (r, t) => !!(r && r.absences && r.absences[t]);
 export const FENETRE_AVANT = 10 * 60e3;   // marge avant le début de la séance
 /* Présent pendant la séance (t = fin, h heures) si au moins une trace de travail tombe dans la séance */
@@ -189,7 +190,8 @@ export function etat(ch, src){
   const attendu = (cum, e = ess) => e ? Math.min(Math.max(0, cum - ecart), contenuEss) : Math.min(cum, contenuTout);
   const retard = attendu(ecoule) - fait;
   const deuxTiers = ecoule >= (2 / 3) * total - 1e-6;   // alerte aux deux tiers du dossier
-  const statut = retard < -1e-6 ? "avance" : retard <= 1e-6 ? "vert" : retard <= 1 ? "orange" : "rouge";
+  /* 03/12/2026 : tolérance de 15 min (TOL) avant « Léger retard », pour ne pas inquiéter les élèves pour quelques minutes */
+  const statut = retard < -1e-6 ? "avance" : retard <= TOL + 1e-6 ? "vert" : retard <= 1 ? "orange" : "rouge";
   const avance = fait - (ess ? attendu(ecoule) : ecoule);
   const frein = !ess && avance >= marge && ecoule < contenu;
   const reste = Math.max(0, contenu - fait), resteCours = Math.max(0, total - ecoule);
@@ -198,7 +200,7 @@ export function etat(ch, src){
   const sv = seances.filter(s => s.t <= limite);
   sv.forEach((s, k) => { cum += s.h; const tn = k + 1 < sv.length ? sv[k + 1].t : Math.min(now, limite);
     if (absentA(r, s.t)) return;   // absent à cette séance : elle ne compte pas dans sa régularité
-    const e = ess && s.t >= essDepuis, rr = attendu(cum, e) - faitA(tn, e) - declH(tn, e); scores.push(rr <= 0 ? 1 : rr <= 1 ? 0.5 : 0); });
+    const e = ess && s.t >= essDepuis, rr = attendu(cum, e) - faitA(tn, e) - declH(tn, e); scores.push(rr <= TOL + 1e-6 ? 1 : rr <= 1 ? 0.5 : 0); });
   const corr = items.filter(x => x.corrige), avant = x => x.t && x.t <= limite;
   const B = baremeDe(ch, !!src.apprenti);
   /* Maison (27/11/2026) : moyenne des devoirs vérifiés avant la fin du jour de l'évaluation (fait 1, en partie ½, pas fait 0) */
