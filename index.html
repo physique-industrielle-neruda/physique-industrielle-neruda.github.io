@@ -1671,6 +1671,7 @@ let ORAL_ATTENTE = false;
 const oralCle = (ch, ci) => "oral-vu." + (S.user ? S.user.uid : "") + "." + chapIdDe(ch) + "." + ci.num;
 function oralVu(k){ if (ORAL_VUS.has(k)) return true; try { return !!localStorage.getItem(k); } catch(_) { return false; } }
 function oralFenetre(ch, force){
+  if (S.demo) return;   // 04/12/2026 : pas de fenêtre modale pendant les visites guidées du compte de démonstration
   const ci = oralEnCours(ch); if (!ci) return;
   if (!force && !oralCommence(ch, ci)) return;
   const k = oralCle(ch, ci); if (oralVu(k) || document.querySelector(".oral-ov")) return;

@@ -83,7 +83,7 @@
       attendre: function () { return !!$(".fiche-ov"); } },
 
     { page: "dossier", titre: "Les coups de pouce en cascade",
-      texte: "Rien n'est visible au départ. L'élève clique sur « voir le coup de pouce 1 » en face de la question qui le bloque. S'il bloque encore, le niveau suivant n'apparaît qu'après <b>un compte à rebours de 2 minutes</b>, pour l'inciter à chercher encore avec la première aide. L'étiquette violette indique la compétence travaillée.",
+      texte: "Rien n'est visible au départ. L'élève clique sur « voir le coup de pouce 1 » en face de la question qui le bloque. S'il bloque encore, un <b>compte à rebours de 2 minutes</b> l'incite d'abord à chercher avec la première aide ; à la fin, il <b>confirme</b> qu'il en a toujours besoin (« Oui, je l'ouvre » ou « Non, j'ai trouvé »). Seul un niveau vraiment ouvert est compté. L'étiquette violette indique la compétence travaillée.",
       consigne: "Essayez un coup de pouce si vous le souhaitez, puis cliquez sur « Suivant » (la fiche se fermera).",
       cible: function () { return $(".fiche-ov"); }, apres: function () { fermerFiche(); } },
 
@@ -187,7 +187,7 @@
       attendre: function () { return !!$(".fiche-ov"); } },
 
     { page: "dossier", titre: "Une aide à la demande",
-      texte: "Un rappel, puis la méthode, puis le début du calcul : chaque niveau n'apparaît qu'après un court délai, pour inciter l'élève à chercher. Les coups de pouce <b>ne sont jamais notés</b>. Chacun est relié à une <b>compétence</b> (étiquette violette) : de mon côté, je vois qui a eu besoin de quelle aide.",
+      texte: "Un rappel, puis la méthode, puis le début du calcul : avant chaque niveau, un court délai incite l'élève à chercher, puis il confirme qu'il en a encore besoin. Les coups de pouce <b>ne sont jamais notés</b>. Chacun est relié à une <b>compétence</b> (étiquette violette) : de mon côté, je vois qui a eu besoin de quelle aide.",
       consigne: "Cliquez sur « Suivant » (la fiche se fermera).",
       cible: function () { return $(".fiche-ov"); }, apres: function () { fermerFiche(); } },
 
