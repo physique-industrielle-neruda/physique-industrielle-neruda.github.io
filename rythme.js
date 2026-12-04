@@ -6,8 +6,12 @@
    - Travail fait : corrigé débloqué (activités, TP, exercices), correction de l'exemple ouverte (une partie du cours
      par exemple, « Correction des exemples » → pointsdecours « exemples:<dossier> »), animation terminée,
      point de cours en ligne terminé (25/11/2026 : compte aussi dans le critère « Cours »), parcours avant l'évaluation terminé.
-   - TP (25/11/2026) : faits par toute la classe en même temps, hors jauge : une séance « J'ai TP » (tp: true) ne compte pas
-     dans le temps écoulé et le TP ne compte pas dans le travail fait ; son corrigé rapporte toujours ses points « Corrigés ».
+   - TP (04/12/2026, remplace la règle du 25/11 « TP hors jauge ») : les TP comptent dans la jauge COMME UNE ACTIVITÉ.
+     Durée du dossier = activités, cours, exercices, animation, parcours ET TP (+ marge) ; une séance « J'ai TP » (tp: true)
+     compte dans le temps écoulé ; le TP compte comme fait quand son corrigé est débloqué, et entre-temps ce que l'élève
+     déclare en fin de TP (« Fin de TP : où en es-tu ? », devoirs.js) compte en clair : fini = tout, « il me reste x min »
+     = durée − x. Même garde-fou que les activités (le déclaré expire après deux séances sans vérification).
+     Exception : dossier marqué rythme.tpSepares (TP en demi-groupes sur des créneaux à part, ex. 2ET) → TP hors jauge comme avant.
    - Frein : plus d'1 h d'avance sur le temps écoulé -> la suite (hors TP et cours) attend la prochaine séance.
    - Note /20 (25/11/2026 : critère « attitude » supprimé, la note ne porte que sur le travail) :
      corrigés 10, cours 2, animation 3, régularité 5 (dossier avec points de cours en ligne : corrigés 9, cours 3)
@@ -151,6 +155,21 @@ function declareA(items, decls, ess, T, presents){
   });
   return out;
 }
+/* TP dans la jauge (04/12/2026) */
+export const tpDansJauge = ch => !(ch && ch.rythme && ch.rythme.tpSepares);
+export const dureeJauge = (ch, x) => x.tp && !tpDansJauge(ch) ? 0 : x.duree;
+/* Part déclarée de chaque TP à l'instant T (réponses « Fin de TP »), garde-fou de deux séances où l'élève est présent */
+function declareTP(items, devDoc, T, presents){
+  const liste = (devDoc && devDoc.liste) || {}, out = new Map();
+  const ents = Object.keys(liste).map(Number).filter(t => t > 0 && liste[t] && liste[t].tpArret)
+    .map(t => ({ t, at: toMs(liste[t].at) || t, a: liste[t].tpArret })).filter(d => d.at <= T).sort((a, b) => a.at - b.at);
+  items.forEach(x => { if (!x.tp || (x.t && x.t <= T)) return;
+    const mes = ents.filter(d => d.a.num === x.num); if (!mes.length) return;
+    const d = mes[mes.length - 1], n = presents.filter(t => t > d.t + 60e3 && t <= T).length; if (n >= 2) return;
+    const tot = x.duree * 60, v = d.a.fini ? 1 : Math.max(0, Math.min(1, (tot - (+d.a.min || 0)) / tot));
+    if (v > 0) out.set(x, v); });
+  return out;
+}
 export function etat(ch, src){
   const R = ch.rythme, chapId = ch.verrou ? ch.verrou.id : ch.titre, now = src.now || Date.now();
   const r = src.r || {}, corrAt = src.corrAt || {}, mp = src.mp || {};
@@ -167,22 +186,27 @@ export function etat(ch, src){
     else if (it.parcours) { const v = mp["parcours:" + it.parcours]; if (v && v.fini) { t = toMs(v.date) || now; part = 1; } }
     return { ...it, t, part, fait: !!t };
   });
-  const contenuTout = items.reduce((s, x) => s + (x.tp ? 0 : x.duree), 0), marge = R.marge ?? 1, total = contenuTout + marge;
-  const contenuEss = items.reduce((s, x) => s + (x.tp || x.horsEss ? 0 : x.duree), 0);
+  const tpJ = tpDansJauge(ch), horsJ = x => x.tp && !tpJ;   // 04/12/2026 : TP dans la jauge (sauf rythme.tpSepares)
+  const contenuTout = items.reduce((s, x) => s + (horsJ(x) ? 0 : x.duree), 0), marge = R.marge ?? 1, total = contenuTout + marge;
+  const contenuEss = items.reduce((s, x) => s + (horsJ(x) || x.horsEss ? 0 : x.duree), 0);
   const essDepuis = toMs(r.essentiel), ess = !!essDepuis && contenuEss < contenuTout;
   const ecart = contenuTout - contenuEss;   // temps gagné par le chemin essentiel
   const contenu = ess ? contenuEss : contenuTout;
   const limite = finJour(r.evalDate);
   const toutes = (r.seances || []).map(s => ({ t: toMs(s.t), h: +s.h || 0, tp: !!s.tp })).filter(s => s.t).sort((a, b) => a.t - b.t);
-  const seances = toutes.filter(s => !s.tp);   // séances de TP : hors jauge
+  const seances = toutes.filter(s => tpJ || !s.tp);   // 04/12/2026 : séances de TP dans le temps écoulé (sauf rythme.tpSepares)
+  const seancesCours = toutes.filter(s => !s.tp);   // devoirs du dossier, absences : séances de cours seulement
   const ecoule = seances.reduce((s, x) => s + x.h, 0);
-  const faitA = (t, e = ess) => items.reduce((s, x) => s + (!x.tp && !(e && x.horsEss) && x.t && x.t <= t ? x.duree : 0), 0);
+  const faitA = (t, e = ess) => items.reduce((s, x) => s + (!horsJ(x) && !(e && x.horsEss) && x.t && x.t <= t ? x.duree : 0), 0);
   const verifie = faitA(now);
   /* Jauge = vérifié + déclaré en fin de cours ; régularité et note = vérifié seulement */
   const decls = ch.rythme.devoirs ? declarations(mp[devoirId(chapId)]).concat(declarationsProf(R.items, mp[devoirId(chapId)], r)).sort((a, b) => a.at - b.at) : [];
   const presents = seances.filter(s => !absentA(r, s.t)).map(s => s.t);
-  const declH = (T, e = ess) => { if (!decls.length) return 0; let h = 0; declareA(items, decls, e, T, presents).forEach((v, x) => { h += v * x.duree; }); return h; };
-  const decNow = decls.length ? declareA(items, decls, ess, now, presents) : new Map();
+  const devD = ch.rythme.devoirs && tpJ ? mp[devoirId(chapId)] : null;   // déclarations de fin de TP (04/12/2026)
+  const declTot = (T, e) => { const m = decls.length ? declareA(items, decls, e, T, presents) : new Map();
+    if (devD) declareTP(items, devD, T, presents).forEach((v, x) => m.set(x, v)); return m; };
+  const declH = (T, e = ess) => { let h = 0; declTot(T, e).forEach((v, x) => { h += v * x.duree; }); return h; };
+  const decNow = declTot(now, ess);
   items.forEach(x => { x.decl = decNow.get(x) || 0; });
   const declare = items.reduce((s, x) => s + x.decl * x.duree, 0);
   const fait = verifie + declare;
@@ -204,7 +228,7 @@ export function etat(ch, src){
   const corr = items.filter(x => x.corrige), avant = x => x.t && x.t <= limite;
   const B = baremeDe(ch, !!src.apprenti);
   /* Maison (27/11/2026) : moyenne des devoirs vérifiés avant la fin du jour de l'évaluation (fait 1, en partie ½, pas fait 0) */
-  const maison = ch.rythme.devoirs ? statutsMaison(items, mp[devoirId(chapId)], r, seances, now) : [];
+  const maison = ch.rythme.devoirs ? statutsMaison(items, mp[devoirId(chapId)], r, seancesCours, now) : [];
   const mv = maison.filter(x => x.evaluable && MAISON[x.statut] && MAISON[x.statut].pts != null && x.t <= limite);
   const anim = items.find(x => x.anim), exs = items.filter(x => x.exemple || x.pdc);   // critère « Cours » : exemples + points de cours en ligne
   const pts = {
@@ -216,7 +240,7 @@ export function etat(ch, src){
   if (B.maison) pts.maison = mv.length ? B.maison * mv.reduce((a, x) => a + MAISON[x.statut].pts, 0) / mv.length : B.maison;
   const brut = Object.values(pts).reduce((a, b) => a + b, 0) + (+r.ajust || 0);
   const note = Math.max(0, Math.min(20, Math.round(brut * 2) / 2));
-  const absences = seances.filter(s => absentA(r, s.t)).map(s => s.t);
+  const absences = seancesCours.filter(s => absentA(r, s.t)).map(s => s.t);
   return { bareme: B, maison, absences, apprenti: !!src.apprenti, toutes, items, contenu, contenuTout, contenuEss, ess, deuxTiers, marge, total, ecoule, fait, verifie, declare, arret: decls.length ? decls[decls.length - 1].arret : null, arretAt: decls.length ? decls[decls.length - 1].at : null, retard, statut, avance, frein, reste, resteCours, seances, scores, pts, note, limite, evalDate: r.evalDate || "" };
 }
 export const STATUTS = {
@@ -267,7 +291,9 @@ export function comDe(r){
 export const dureeReelle = h => Math.max(0, (+h || 0) - 1 / 6);
 export function prevision(ch, seances, debut){
   const R = ch && ch.rythme; if (!R || !debut || !seances) return null;
-  const total = R.items.reduce((s, x) => s + (x.tp ? 0 : x.duree), 0) + (R.marge ?? 1);
+  /* 04/12/2026 : TP compris, sauf quand la classe a des créneaux de TP à part dans Pronote (2ET) ou rythme.tpSepares */
+  const tpAPart = !tpDansJauge(ch) || seances.some(s => s.type === "tp");
+  const total = R.items.reduce((s, x) => s + (x.tp && tpAPart ? 0 : x.duree), 0) + (R.marge ?? 1);
   const cours = seances.filter(s => s.type !== "tp" && s.t > debut).sort((a, b) => a.t - b.t);
   let cum = 0, i = 0;
   for (; i < cours.length && cum < total - 1e-6; i++) cum += dureeReelle(cours[i].h);

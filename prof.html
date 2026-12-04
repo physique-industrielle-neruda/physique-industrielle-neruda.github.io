@@ -192,8 +192,8 @@ import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/fireba
 import { getAuth, onAuthStateChanged, signInWithEmailAndPassword, createUserWithEmailAndPassword, signOut, setPersistence, browserLocalPersistence } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
 import { getFirestore, doc, getDoc, getDocs, setDoc, deleteDoc, collection, query, where, onSnapshot, serverTimestamp, writeBatch, updateDoc } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 import { profil as calcProfil, profilHtml, synthese, PROFIL_CSS, COMPS, LIBS as CLIBS, NIVEAUX, niveauDe, pointsAnim, bilanAnnee, anneeHtml, ANNEE_CSS } from "./competences.js";
-import { etat as etatRythme, STATUTS, heures, baremeDe, rythmeDoc, rythmeDocId, oralActs, oralCible, comDe, ORAL_NIVEAUX, estApprenti, MAISON, absentA, traceDansSeance, devoirId } from "./rythme.js?v=20261203b";
-import { texteTache } from "./devoirs.js?v=20261203b";
+import { etat as etatRythme, STATUTS, heures, baremeDe, rythmeDoc, rythmeDocId, oralActs, oralCible, comDe, ORAL_NIVEAUX, estApprenti, MAISON, absentA, traceDansSeance, devoirId, tpDansJauge } from "./rythme.js?v=20261204b";
+import { texteTache } from "./devoirs.js?v=20261204b";
 import { calculer as chronoCalc, seanceCourante, chronoPdc, pieceId, CHRONO_ST, minTxt, ecartTxt } from "./chrono.js?v=20261202a";
 /* 02/12/2026 : caméra mise de côté (tournee.js conservé, non chargé) ; tournée = liste manuelle fait / non fait */
 /* Documents « rythme » de chaque élève (mini-oral, tutorats) pour le profil de compétences (25/11/2026) */
@@ -648,7 +648,7 @@ function choisirOral(nom, act, fini, avecDeblocage){
   st.textContent = ".or-ov{position:fixed;inset:0;background:rgba(15,25,40,.45);display:flex;align-items:center;justify-content:center;z-index:99;padding:16px}"
   + ".or-box{background:var(--surface,#fff);border-radius:10px;padding:16px;max-width:460px;width:100%}.or-box p{margin:8px 0}"
   + ".or-btns{display:flex;flex-wrap:wrap;gap:8px;margin:8px 0}.btn.or-clair,.or-clair{background:#E2EFDA;color:#3F7A3A}.btn.or-partiel,.or-partiel{background:#FBE5D6;color:#C55A11}"
-  + ".btn.or-reprendre,.or-reprendre{background:#FBE5E1;color:#C0392B}.ry-or{white-space:nowrap;font-size:.82rem}.ry-dv{font-size:.82rem;min-width:130px;line-height:1.5}.ry-dv .ry-pill{font-size:.75rem}";
+  + ".btn.or-reprendre,.or-reprendre{background:#FBE5E1;color:#C0392B}.ry-or{white-space:nowrap;font-size:.82rem}.ry-dv{font-size:.82rem;min-width:130px;line-height:1.5}.ry-dv .ry-pill{font-size:.75rem}.ry-tp{margin:6px 0 8px;padding:8px 10px;border-radius:8px;background:#DEEAF6;line-height:1.5}";
   document.head.appendChild(st); })();
 /* Absents à une séance (27/11/2026) : « absent ? » pré-coché pour les élèves sans aucune trace de travail sur le site
    pendant la séance (corrigé débloqué, coup de pouce, point de cours, exemple, animation, test…). Le professeur confirme. */
@@ -717,7 +717,7 @@ function rythmePanel(c, g, el, getP, rerender){
   const kc = R.classeCours && R.classeCours !== c.id ? CLASSES.find(k => k.id === R.classeCours) : null;
   const ailleurs = kc ? el.filter(e => (kc.eleves || []).some(x => x.login === e.login)) : [];
   el = el.filter(e => !ailleurs.includes(e));
-  const aTP = R.items.some(x => x.tp), aEss = R.items.some(x => x.horsEss);   // chemin essentiel (25/11/2026)
+  const aTP = R.items.some(x => x.tp), tpJ = tpDansJauge(ch), enJauge = x => tpJ || !x.tp, aEss = R.items.some(x => x.horsEss);   // chemin essentiel (25/11/2026)
   const aOral = oralActs(ch).length > 0 && !(R.groupes && !R.groupes.includes(c.id));   // mini-oral et tutorat (25/11/2026)
   let AT = {}, DOCS = {}, busy = false, charge = false;
   const ref = uid => doc(db, "deblocages", rythmeDocId(chapId, uid));
@@ -734,7 +734,7 @@ function rythmePanel(c, g, el, getP, rerender){
   const aDev = !!R.devoirs;
   const jourC = t => new Date(t).toLocaleDateString("fr-FR", { day: "numeric", month: "numeric" });
   const maisonCellule = (e, s, fige) => {
-    const lst = s.maison || [], lr = lst.filter(x => !x.sansReponse), der = lr[lr.length - 1], v = DOCS[e.uid] || {}, kser = commun().seances.filter(x => !x.tp);
+    const lst = s.maison || [], lr = lst.filter(x => !x.sansReponse && x.type !== "tpfini"), der = lr[lr.length - 1], v = DOCS[e.uid] || {}, kser = commun().seances.filter(x => !x.tp);
     const derS = kser.length ? kser[kser.length - 1].t : 0;
     let h = "";
     if (der && der.t >= derS) h += `<button class="linkbtn" data-dvedit="${esc(e.uid)}" data-t="${der.t}" title="${esc((der.taches || []).map(texteTache).join(" · "))}">📝 ≈ ${der.min} min${der.taches && der.taches.some(x => x.prof) ? " (toi)" : ""}</button>`;
@@ -746,7 +746,7 @@ function rythmePanel(c, g, el, getP, rerender){
     h += `<br><button class="linkbtn" data-dvapp="${esc(e.uid)}" title="Cas particulier : même devoir, mais hors note pour cet élève (régularité sur 5)">${s.apprenti ? "maison hors note" : "+ hors note ?"}</button>`;
     return h;
   };
-  const commun = () => { const v = Object.values(DOCS)[0] || {}; return { seances: v.seances || [], evalDate: v.evalDate || "" }; };
+  const commun = () => { const v = Object.values(DOCS)[0] || {}; return { seances: v.seances || [], evalDate: v.evalDate || "", tpDebut: v.tpDebut || null }; };
   const figee = () => { const f = Object.values(DOCS).map(v => v.fige).find(Boolean); return f || null; };
   const ecrireTous = async (data, msg, parEleve) => {
     if (busy) return; busy = true;
@@ -782,11 +782,33 @@ function rythmePanel(c, g, el, getP, rerender){
     absLive = () => fen.maj(repondu); absLive();
   };
   /* Séance de cours cochée : enregistrement puis choix des absents (pas pour les TP, hors jauge) */
+  /* 04/12/2026 : « Passer en TP » — le professeur touche le bouton quand le TP commence (tpDebut). En fin de créneau, la coche
+     habituelle (créneau complet ou durée de la grille = durée TOTALE du créneau) est partagée : avant le bouton = cours,
+     après = TP (les deux comptent dans la jauge depuis le 04/12/2026, sauf rythme.tpSepares). Moins de 15 min de cours : tout le créneau compte en TP. Chaque séance de TP porte le TP en cours
+     (num : premier TP dont le corrigé n'est pas encore débloqué pour la moitié de la classe), pour le devoir de fin de TP. */
+  const tpsR = R.items.filter(x => x.tp);
+  const tpCourant = () => { const t = tpsR.find(it => el.filter(e => (AT[e.uid] || {})[it.corrige]).length < el.length / 2) || tpsR[tpsR.length - 1]; return t ? t.num : null; };
+  const tpActif = k => k.tpDebut && Date.now() - k.tpDebut > 0 && Date.now() - k.tpDebut < 3 * 3600e3 ? k.tpDebut : null;
+  const passerTP = () => ecrireTous({ tpDebut: Date.now() }, "TP lancé : le reste du créneau comptera comme TP.");
+  const annulerTP = () => ecrireTous({ tpDebut: null }, "Retour au cours : pas de TP sur ce créneau.");
   const cocher = async (h, tp) => {
-    const t = Date.now(), k = commun();
-    const ok = await ecrireTous({ seances: k.seances.concat([{ t, h, ...(tp ? { tp: true } : {}) }]) }, (tp ? "Séance de TP" : "Séance de " + h + " h") + " enregistrée.");
+    const t = Date.now(), k = commun(), tpD = tpActif(k), num = tpCourant();
+    if (tpD && !tp) {
+      const htp = Math.min(h, Math.max(0.25, Math.round((t - tpD) / 3600e3 * 4) / 4)), hc = Math.round((h - htp) * 60) / 60;
+      const coupe = hc >= 0.25 - 1e-6;
+      const add = coupe ? [{ t: tpD, h: hc }, { t, h: htp, tp: true, ...(num ? { num } : {}) }] : [{ t, h, tp: true, ...(num ? { num } : {}) }];
+      const ok = await ecrireTous({ seances: k.seances.concat(add), tpDebut: null }, coupe ? "Créneau enregistré : " + heures(hc) + " de cours (jauge) + " + heures(htp) + " de TP." : "Séance de TP enregistrée (" + heures(h) + ").");
+      if (ok && coupe) noterAbsences(tpD, hc, true);
+      return;
+    }
+    const ok = await ecrireTous({ seances: k.seances.concat([{ t, h, ...(tp ? { tp: true, ...(num ? { num } : {}) } : {}) }]), tpDebut: null }, (tp ? "Séance de TP" : "Séance de " + h + " h") + " enregistrée.");
     if (ok && !tp) noterAbsences(t, h, true);
   };
+  /* Bandeau « Passer en TP » (onglet du dossier et « Aujourd'hui ») */
+  const tpHtml = (bloque, mk) => { if (!aTP) return ""; const tpD = tpActif(commun());
+    const hm = x => new Date(x).toLocaleTimeString("fr-FR", { hour: "2-digit", minute: "2-digit" });
+    return tpD ? `<div class="ry-tp"><b>🧪 En TP depuis ${hm(tpD)}</b> : le temps qui passe compte pour le TP. En fin de créneau, coche le <b>créneau complet</b> comme d'habitude : l'appli compte le cours avant ${hm(tpD)} et le TP après. ${mk("annuler", "Annuler (pas de TP)", "linkbtn")}</div>`
+      : `<div class="ry-tp">${mk("passer", "🧪 Passer en TP", "btn", bloque)} <small class="tsc">à toucher au moment où le TP commence (même en milieu de créneau)</small></div>`; };
   /* 27/11/2026 : durées de cours. Créneau complet Pronote de x h = x h − 10 min réelles (1 h → 50 min, 2 h → 1 h 50) ;
      grille de 15 min à 2 h (pas de 15 min) pour un cours partiel, surtout le premier cours du dossier. */
   const modifierDerniere = () => { const k = commun(), i = k.seances.map(x => !x.tp).lastIndexOf(true); if (i < 0) return;
@@ -817,16 +839,16 @@ function rythmePanel(c, g, el, getP, rerender){
     const dosOuvert = !ch.verrou || el.some(e => (AT[e.uid] || {})[ch.verrou.id]);
     const bloque = dosOuvert ? "" : ' disabled title="Ouvre d\'abord le dossier"';
     const msgBloque = dosOuvert ? "" : `<p class="note" style="color:#C55A11"><b>🔒 Ouvre d'abord le dossier</b> (onglet Corrigés, colonne « Accès au chapitre ») : tant qu'il est verrouillé, les séances ne sont pas comptées.</p>`;
-    const contenu = R.items.reduce((s, x) => s + (x.tp ? 0 : x.duree), 0), marge = R.marge ?? 1;
+    const contenu = R.items.reduce((s, x) => s + (enJauge(x) ? x.duree : 0), 0), marge = R.marge ?? 1;
     let h = `<p class="sec">Rythme du dossier et note d'investissement</p><div class="card ry">`;
-    if (!actif) return h + `<p class="note">Travail en autonomie prévu : ${heures(contenu)} + ${heures(marge)} de marge = <b>${heures(contenu + marge)}</b>${aTP ? " (les TP, faits en classe tous ensemble, sont hors jauge)" : ""}. Le suivi n'est pas encore démarré : les élèves ne voient pas encore la jauge.</p>
+    if (!actif) return h + `<p class="note">Travail en autonomie prévu : ${heures(contenu)} + ${heures(marge)} de marge = <b>${heures(contenu + marge)}</b>${aTP ? (tpJ ? " (TP compris)" : " (les TP, faits en demi-groupes sur leurs créneaux, sont hors jauge)") : ""}. Le suivi n'est pas encore démarré : les élèves ne voient pas encore la jauge.</p>
       ${msgBloque}<button class="btn" id="ryStart"${bloque}>Démarrer le suivi du rythme pour la classe</button></div>`;
     const auto = k.seances.filter(x => !x.tp), tps = k.seances.filter(x => x.tp);
-    const ecoule = auto.reduce((s, x) => s + (+x.h || 0), 0), der = k.seances[k.seances.length - 1];
+    const ecoule = k.seances.filter(enJauge).reduce((s, x) => s + (+x.h || 0), 0), der = k.seances[k.seances.length - 1];
     const sc = sc_();
-    h += `<p class="note">Travail en autonomie prévu : ${heures(contenu)} + ${heures(marge)} de marge = <b>${heures(contenu + marge)}</b> · Cours écoulés : <b>${heures(ecoule)}</b> (${auto.length} séance${auto.length > 1 ? "s" : ""})${tps.length ? ` · TP faits : ${tps.length}` : ""}</p>
-      <div class="btns">${sc.map(x => `<button class="btn ok" data-h="${reel(x)}"${bloque}>Créneau complet : ${x} h</button>`).join("")}${aTP ? `<button class="btn ok" data-h="${tpH}" data-tp="1"${bloque}>J'ai TP : ${tpH} h</button>` : ""}</div>${grilleHtml(!auto.length, x => `<button class="mini" data-h="${x}"${bloque}>${heures(x)}</button>`)}${msgBloque}
-      <p class="note">Coche la séance <b>en fin de cours</b>. « Créneau complet » compte le temps réel (1 h → 50 min, 2 h → 1 h 50).${aDev ? " Chaque élève voit alors la fenêtre « Où t'es-tu arrêté ? » et reçoit son travail à la maison (environ 15 min), visible dans la colonne « Maison »." : ""}${aTP ? " Une séance de TP ne fait pas avancer la jauge." : ""}${ailleurs.length ? ` ${ailleurs.map(e => esc(e.nom)).join(", ")} : suivi${ailleurs.length > 1 ? "s" : ""} avec la classe ${esc(kc.nom)} (séances cochées là-bas).` : ""} ${der ? `Dernière : ${jour(der.t)} (${der.tp ? "TP, " : ""}${heures(+der.h)}) · ${auto.length ? `<button class="linkbtn" id="ryDuree">corriger la durée du dernier cours</button> · ` : ""}<button class="linkbtn" id="ryUndo">annuler la dernière séance</button>` : ""}</p>${absHtml()}
+    h += `<p class="note">Durée du dossier : ${heures(contenu)}${aTP && tpJ ? " (TP compris)" : ""} + ${heures(marge)} de marge = <b>${heures(contenu + marge)}</b> · Séances écoulées : <b>${heures(ecoule)}</b> (${auto.length} de cours${tps.length ? `, ${tps.length} de TP` : ""})</p>
+      ${tpHtml(!!bloque, (k2, lib, cls, dis) => `<button class="${cls}" data-rytp="${k2}"${dis ? bloque : ""}>${lib}</button>`)}<div class="btns">${sc.map(x => `<button class="btn ok" data-h="${reel(x)}"${bloque}>Créneau complet : ${x} h</button>`).join("")}${aTP ? `<button class="btn ok" data-h="${tpH}" data-tp="1"${bloque}>J'ai TP : ${tpH} h</button>` : ""}</div>${grilleHtml(!auto.length, x => `<button class="mini" data-h="${x}"${bloque}>${heures(x)}</button>`)}${msgBloque}
+      <p class="note">Coche la séance <b>en fin de cours</b>. « Créneau complet » compte le temps réel (1 h → 50 min, 2 h → 1 h 50).${aDev ? " Chaque élève voit alors la fenêtre « Où t'es-tu arrêté ? » et reçoit son travail à la maison (environ 15 min), visible dans la colonne « Maison »." : ""}${aTP ? (tpJ ? " Le TP compte dans la jauge comme une activité : fait quand tu débloques son corrigé, et en attendant selon ce que l'élève indique en fin de TP. TP commencé en cours de créneau : touche « Passer en TP » à ce moment-là, puis coche le créneau complet en fin d'heure." : " Une séance de TP ne fait pas avancer la jauge (TP en demi-groupes).") : ""}${ailleurs.length ? ` ${ailleurs.map(e => esc(e.nom)).join(", ")} : suivi${ailleurs.length > 1 ? "s" : ""} avec la classe ${esc(kc.nom)} (séances cochées là-bas).` : ""} ${der ? `Dernière : ${jour(der.t)} (${der.tp ? "TP, " : ""}${heures(+der.h)}) · ${auto.length ? `<button class="linkbtn" id="ryDuree">corriger la durée du dernier cours</button> · ` : ""}<button class="linkbtn" id="ryUndo">annuler la dernière séance</button>` : ""}</p>${absHtml()}
       <label class="note ry-date">Date de l'évaluation (la note est arrêtée ce jour-là) : <input type="date" id="ryEval" value="${esc(k.evalDate)}"></label></div>`;
     const lignes = el.map(e => ({ e, ...valeurs(e), v: DOCS[e.uid] || {} }));
     /* 25/11/2026 : alerte aux deux tiers du dossier (chemin essentiel + 20 min de reprise avec le professeur) */
@@ -879,12 +901,16 @@ function rythmePanel(c, g, el, getP, rerender){
     const st = $("#ryStart"); if (st) st.onclick = () => { if (confirm("Démarrer le suivi du rythme pour toute la classe ? Les élèves verront la jauge dans le dossier.")) ecrireTous({ seances: [], evalDate: "" }, "Suivi démarré."); };
     document.querySelectorAll(".ry [data-h]").forEach(b => b.onclick = () => {
       const h = +b.dataset.h, tp = !!b.dataset.tp, k = commun();
-      if (!confirm("Enregistrer une séance " + (tp ? "de TP " : "de cours ") + "de " + heures(h) + " pour la classe ?")) return;
+      if (!confirm(!tp && tpActif(k) ? "Fin du créneau (" + heures(h) + " en tout) : enregistrer le cours avant le TP, puis le TP ?" : "Enregistrer une séance " + (tp ? "de TP " : "de cours ") + "de " + heures(h) + " pour la classe ?")) return;
       cocher(h, tp);
     });
     bindAbs();
+    document.querySelectorAll(".ry [data-rytp]").forEach(b => b.onclick = () => b.dataset.rytp === "passer" ? passerTP() : annulerTP());
     const rd = $("#ryDuree"); if (rd) rd.onclick = modifierDerniere;
-    const u = $("#ryUndo"); if (u) u.onclick = () => { const k = commun(); if (!k.seances.length || !confirm("Annuler la dernière séance cochée ?")) return; ecrireTous({ seances: k.seances.slice(0, -1) }, "Dernière séance annulée."); };
+    const u = $("#ryUndo"); if (u) u.onclick = () => { const k = commun(); if (!k.seances.length || !confirm("Annuler la dernière séance cochée ?")) return;
+      /* 04/12/2026 : créneau partagé cours + TP (TP coché juste après le cours, même créneau) : les deux partent ensemble */
+      const n = k.seances.length, a = k.seances[n - 2], b = k.seances[n - 1], paire = n >= 2 && b.tp && !a.tp && b.t - a.t < 3 * 3600e3 && b.t - a.t > 0 && Math.abs(b.t - a.t - b.h * 3600e3) < 20 * 60e3;
+      ecrireTous({ seances: k.seances.slice(0, paire ? -2 : -1) }, paire ? "Dernier créneau (cours + TP) annulé." : "Dernière séance annulée."); };
     const d = $("#ryEval"); if (d) d.onchange = () => ecrireTous({ evalDate: d.value || "" }, d.value ? "Date de l'évaluation enregistrée." : "Date de l'évaluation effacée.");
     document.querySelectorAll(".ryg [data-ess]").forEach(b => b.onclick = async () => {
       const uid = b.dataset.ess, v = DOCS[uid] || {}, nom = (el.find(e => e.uid === uid) || {}).nom || "";
@@ -970,7 +996,7 @@ function rythmePanel(c, g, el, getP, rerender){
       catch(x){ toast("Échec (" + (x.code || x.message) + ")."); } });
   };
   /* Accès pour l'onglet « Aujourd'hui » (25/11/2026) : mêmes données et mêmes écritures que ce tableau */
-  const api = { charge: () => charge, el: () => el, docs: () => DOCS, etatDe, commun, ecrireTous, ref, docId, tpH, aTP, aEss, ailleurs, kc, cocher, modifierDerniere, absHtml, bindAbs, live: () => absLive && absLive(), sc: sc_ };
+  const api = { charge: () => charge, el: () => el, docs: () => DOCS, etatDe, commun, ecrireTous, ref, docId, tpH, aTP, aEss, ailleurs, kc, cocher, passerTP, annulerTP, tpHtml, modifierDerniere, absHtml, bindAbs, live: () => absLive && absLive(), sc: sc_ };
   return { html, bind: () => { bind(); if (aOral) bindOral(); }, stop, cibleDe, noterOral, aOral, api };
 }
 
@@ -1116,12 +1142,13 @@ function paneJour(c){
     else if (!lance) h += `<p class="note">Le suivi du rythme n'est pas encore démarré : les élèves ne voient pas encore la jauge.</p>`
       + `<div class="btns">${btn("Démarrer le suivi du rythme", () => { if (confirm("Démarrer le suivi du rythme pour toute la classe ? Les élèves verront la jauge dans le dossier.")) A.ecrireTous({ seances: [], evalDate: "" }, "Suivi démarré."); }, "btn", !dosOuvert)}</div>`;
     else {
-      const auto = k.seances.filter(x => !x.tp), ecoule = auto.reduce((s, x) => s + (+x.h || 0), 0), der = k.seances[k.seances.length - 1];
-      const seance = (hh, tp) => { if (!confirm("Enregistrer une séance " + (tp ? "de TP " : "de cours ") + "de " + heures(hh) + " pour la classe ?")) return;
+      const auto = k.seances.filter(x => !x.tp), ecoule = k.seances.filter(x => tpDansJauge(ch) || !x.tp).reduce((s, x) => s + (+x.h || 0), 0), der = k.seances[k.seances.length - 1];
+      const seance = (hh, tp) => { if (!confirm(!tp && k.tpDebut && Date.now() - k.tpDebut < 3 * 3600e3 ? "Fin du créneau (" + heures(hh) + " en tout) : enregistrer le cours avant le TP, puis le TP ?" : "Enregistrer une séance " + (tp ? "de TP " : "de cours ") + "de " + heures(hh) + " pour la classe ?")) return;
         A.cocher(hh, tp); };
+      h += A.tpHtml(!dosOuvert, (k2, lib, cls, dis) => btn(lib, k2 === "passer" ? () => A.passerTP() : () => A.annulerTP(), cls, dis));
       h += `<div class="btns">${A.sc().map(x => btn("Créneau complet : " + x + " h", () => seance(reel(x), false), "btn ok", !dosOuvert)).join("")}${A.aTP ? btn("J'ai TP : " + A.tpH + " h", () => seance(A.tpH, true), "btn ok", !dosOuvert) : ""}</div>`
         + grilleHtml(!auto.length, x => btn(heures(x), () => seance(x, false), "mini", !dosOuvert))
-        + `<p class="note">Coche la séance <b>en fin de cours</b>. « Créneau complet » compte le temps réel (1 h → 50 min, 2 h → 1 h 50). Cours écoulés : <b>${heures(ecoule)}</b>${der ? ` · dernière : ${new Date(der.t).toLocaleString("fr-FR", { weekday: "short", day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" })} (${der.tp ? "TP, " : ""}${heures(+der.h)})` : ""}.${auto.length ? " " + btn("Corriger la durée du dernier cours", () => A.modifierDerniere(), "linkbtn") : ""}${A.ailleurs.length ? " " + A.ailleurs.map(e => esc(e.nom)).join(", ") + " : séances cochées avec la classe " + esc(A.kc.nom) + "." : ""}</p>${A.absHtml()}`;
+        + `<p class="note">Coche la séance <b>en fin de cours</b>. « Créneau complet » compte le temps réel (1 h → 50 min, 2 h → 1 h 50). Séances écoulées : <b>${heures(ecoule)}</b>${der ? ` · dernière : ${new Date(der.t).toLocaleString("fr-FR", { weekday: "short", day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" })} (${der.tp ? "TP, " : ""}${heures(+der.h)})` : ""}.${auto.length ? " " + btn("Corriger la durée du dernier cours", () => A.modifierDerniere(), "linkbtn") : ""}${A.ailleurs.length ? " " + A.ailleurs.map(e => esc(e.nom)).join(", ") + " : séances cochées avec la classe " + esc(A.kc.nom) + "." : ""}</p>${A.absHtml()}`;
     }
     if (!dosOuvert) h += `<p class="note" style="color:#C55A11"><b>🔒 Ouvre d'abord le dossier</b> (Déblocages ci-dessus) : tant qu'il est verrouillé, les séances ne sont pas comptées.</p>`;
     h += `</div>`;
@@ -1133,7 +1160,8 @@ function paneJour(c){
     const lignesC = el.filter(e => !lockD || D.has(lockD.corrige.id + "_" + e.uid)).map(e => ({ e, it: prochain(e) })).filter(x => x.it);
     const finis = el.filter(e => (!lockD || D.has(lockD.corrige.id + "_" + e.uid)) && !prochain(e)).length;
     const tpSeances = k.seances.filter(x => x.tp).length;
-    const tps = items.filter(it => it.tp && it.corrige).slice(0, tpSeances).filter(it => el.some(e => !D.has(it.corrige + "_" + e.uid)));
+    const numsTP = new Set(k.seances.filter(x => x.tp && x.num).map(x => x.num));
+    const tps = (numsTP.size ? items.filter(it => it.tp && it.corrige && numsTP.has(it.num)) : items.filter(it => it.tp && it.corrige).slice(0, tpSeances)).filter(it => el.some(e => !D.has(it.corrige + "_" + e.uid)));
     if (lignesC.length || tps.length) {
       h += `<p class="sec">Corrigés à vérifier</p><div class="card">`
         + tps.map(it => { const d = docDe(it.corrige), n = el.filter(e => D.has(it.corrige + "_" + e.uid)).length;
@@ -1342,19 +1370,19 @@ function paneRythme(c){
     if (tri === "retard") S.sort((a, b) => b.s.retard - a.s.retard || a.e.nom.localeCompare(b.e.nom, "fr"));
     else S.sort((a, b) => a.e.nom.localeCompare(b.e.nom, "fr"));
     const nb = st => S.filter(x => x.s.statut === st).length, nFrein = S.filter(x => x.s.frein).length, nEss = S.filter(x => x.s.ess).length;
-    const auto = k.seances.filter(x => !x.tp), ecoule = auto.reduce((s, x) => s + (+x.h || 0), 0);
+    const ecoule = k.seances.filter(x => tpDansJauge(ch) || !x.tp).reduce((s, x) => s + (+x.h || 0), 0);
     const tot = S.length ? S[0].s.total : 1, contenu = S.length ? S[0].s.contenuTout : 0;
     const chip = (st, n) => n ? `<span class="ry-pill" style="color:${STATUTS[st].couleur};background:${STATUTS[st].fond}">${n} ${STATUTS[st].lib.toLowerCase()}</span>` : "";
     h += `<p class="sec">Vue d'ensemble</p><div class="card"><div class="rv-res">${chip("avance", nb("avance"))}${chip("vert", nb("vert"))}${chip("orange", nb("orange"))}${chip("rouge", nb("rouge"))}${nFrein ? `<span class="ry-pill" style="background:var(--grid)">🔒 ${nFrein} freiné${nFrein > 1 ? "s" : ""}</span>` : ""}${nEss ? `<span class="ry-pill" style="background:var(--grid)">${nEss} sur le chemin essentiel</span>` : ""}</div>
-      <p class="note" style="padding:0 12px;margin-top:0">Cours écoulés : <b>${heures(ecoule)}</b> sur ${heures(tot)} (${heures(contenu)} de travail + ${heures(tot - contenu)} de marge)${k.evalDate ? ` · évaluation le ${esc(new Date(k.evalDate + "T12:00:00").toLocaleDateString("fr-FR", { weekday: "long", day: "numeric", month: "long" }))}` : ""}${S.some(x => x.s.deuxTiers) ? ' · <b style="color:#C55A11">⚠ deux tiers du dossier écoulés</b>' : ""}.</p></div>`;
+      <p class="note" style="padding:0 12px;margin-top:0">Séances écoulées : <b>${heures(ecoule)}</b> sur ${heures(tot)} (${heures(contenu)} de travail${tpDansJauge(ch) && ch.rythme.items.some(x => x.tp) ? ", TP compris," : ""} + ${heures(tot - contenu)} de marge)${k.evalDate ? ` · évaluation le ${esc(new Date(k.evalDate + "T12:00:00").toLocaleDateString("fr-FR", { weekday: "long", day: "numeric", month: "long" }))}` : ""}${S.some(x => x.s.deuxTiers) ? ' · <b style="color:#C55A11">⚠ deux tiers du dossier écoulés</b>' : ""}.</p></div>`;
     h += `<div class="rv-tri">Trier : <button data-tri="retard" aria-pressed="${tri === "retard"}">du plus en retard au plus en avance</button><button data-tri="nom" aria-pressed="${tri === "nom"}">par nom</button></div>`;
     h += `<div class="card rv" style="margin-top:8px">` + S.map(({ e, s }) => { const st = STATUTS[s.statut];
-      const items = s.items.filter(x => !x.tp);
+      const items = s.items.filter(x => tpDansJauge(ch) || !x.tp);
       return `<details data-uid="${esc(e.uid)}"${ouverts_.has(e.uid) ? " open" : ""}><summary><div class="rv-l1"><b>${esc(e.nom)} <small>· ${heures(s.fait)} faites${s.declare > 1e-6 ? " (dont " + heures(s.declare) + " déclarées)" : ""}${s.arret ? " · 📍 " + esc(arretLib(s)) : " · 📍 pas de réponse"}${s.ess ? " · chemin essentiel" : ""}</small></b>${s.frein ? '<span title="Freiné : plus d\'1 h d\'avance">🔒</span>' : ""}${pill(s)}</div>
         <div class="rv-bar" role="img" aria-label="${esc(e.nom)} : travail fait ${heures(s.fait)}, cours écoulés ${heures(s.ecoule)} sur ${heures(s.total)}"><span class="rv-fill" style="width:${pc(s.fait, tot)}%;background:${st.couleur};opacity:.4"></span><span class="rv-fill" style="width:${pc(s.verifie ?? s.fait, tot)}%;background:${st.couleur}"></span><span class="rv-marge" style="left:${pc(s.contenuTout, tot)}%"></span><span class="rv-now" style="left:${pc(s.ecoule, tot)}%"></span></div></summary>
         <div class="rv-det">Reste <b>${heures(s.reste)}</b> de travail pour ${heures(s.resteCours)} de cours.<ol>${items.map(x => `<li class="${x.fait ? "ok" : x.part ? "part" : ""}">${x.fait ? "✓ " : ""}${esc(x.titre || x.num)} <span>(${heures(x.duree)}${s.ess && x.horsEss ? ", facultatif" : ""}${x.part && !x.fait ? ", " + Math.round(100 * x.part) + " % fait" : ""})</span></li>`).join("")}</ol></div></details>`; }).join("") + `</div>`;
     h += `<div class="rv-leg"><span><i class="rv-k" style="background:#3F7A3A"></i>travail fait (couleur = rythme)</span><span><i class="rv-k" style="width:3px;background:var(--ink)"></i>cours écoulés</span><span><i class="rv-k" style="background:repeating-linear-gradient(45deg,transparent 0 3px,rgba(90,101,119,.5) 3px 5px)"></i>marge</span></div>
-      <p class="note">Toutes les jauges sont à la même échelle, hors TP (faits en classe tous ensemble). Touche un élève pour voir ce qu'il a fait et ce qui lui reste. Cet onglet ne modifie rien : séances, chemin essentiel et déblocages se gèrent dans « Aujourd'hui » ou dans le tableau du dossier.${A.ailleurs.length ? " " + A.ailleurs.map(x => esc(x.nom)).join(", ") + " : suivi" + (A.ailleurs.length > 1 ? "s" : "") + " avec la classe " + esc(A.kc.nom) + "." : ""}</p>`;
+      <p class="note">Toutes les jauges sont à la même échelle${tpDansJauge(ch) ? ", TP compris" : ", hors TP (demi-groupes)"}. Touche un élève pour voir ce qu'il a fait et ce qui lui reste. Cet onglet ne modifie rien : séances, chemin essentiel et déblocages se gèrent dans « Aujourd'hui » ou dans le tableau du dossier.${A.ailleurs.length ? " " + A.ailleurs.map(x => esc(x.nom)).join(", ") + " : suivi" + (A.ailleurs.length > 1 ? "s" : "") + " avec la classe " + esc(A.kc.nom) + "." : ""}</p>`;
     $("#pane").innerHTML = h;
     bindSel(opts);
     $("#pane").querySelectorAll("[data-tri]").forEach(b => b.onclick = () => { RVTRI[c.id] = b.dataset.tri; render(); });

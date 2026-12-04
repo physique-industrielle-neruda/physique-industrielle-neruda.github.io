@@ -8,7 +8,7 @@
    - Enregistrement : pointsdecours/<uid>__devoir:<dossier>  { type: "devoir", liste: { <séance t>: { arret, taches, min, type, at } } }.
      La partie déclarée ne fait JAMAIS avancer la jauge (seul le travail vérifié compte).
    - Vérification et note : rythme.js (statutsMaison, critère « Maison »). Pronote garde la trace collective et l'annonce de l'évaluation. */
-import { toMs, heures, devoirId, absentA } from "./rythme.js?v=20261203b";
+import { toMs, heures, devoirId, absentA } from "./rythme.js?v=20261204b";
 
 export const BUDGET = 15, MAX = 20;
 const arrondi = m => Math.max(5, Math.round(m / 5) * 5);
@@ -19,6 +19,15 @@ const estPapier = x => !!(x && x.corrige && !x.tp);   // activité ou exercice :
 export function derniereSeance(r){
   const s = ((r && r.seances) || []).map(x => ({ t: toMs(x.t), h: +x.h || 0, tp: !!x.tp })).filter(x => x.t && !x.tp).sort((a, b) => a.t - b.t);
   return s.length ? s[s.length - 1] : null;
+}
+/* 04/12/2026 : dernière séance de TP cochée (avec le TP en cours, num) */
+export function derniereSeanceTP(r){
+  const s = ((r && r.seances) || []).map(x => ({ t: toMs(x.t), h: +x.h || 0, tp: !!x.tp, num: x.num || null })).filter(x => x.t && x.tp).sort((a, b) => a.t - b.t);
+  return s.length ? s[s.length - 1] : null;
+}
+/* Séance de TP du même créneau qu'une séance de cours (créneau partagé « Passer en TP ») */
+export function tpDuCreneau(r, tCours){
+  return ((r && r.seances) || []).map(x => ({ t: toMs(x.t), h: +x.h || 0, tp: !!x.tp, num: x.num || null })).find(x => x.tp && x.t > tCours && x.t - tCours < 3 * 3600e3) || null;
 }
 /* Pièces encore à faire (hors TP, hors parcours, hors pièces facultatives du chemin essentiel) */
 export function aFaire(e){ return e.items.filter(x => !x.fait && !x.tp && !x.parcours && !(e.ess && x.horsEss)); }
@@ -97,6 +106,9 @@ export function calculer(ch, e, arret){
   if (attente || bloque) return { type: "attente", min: 10, taches: [{ quoi: "Rien de nouveau à commencer : ton travail attend la vérification du professeur. Relis la partie de « L'essentiel du dossier » déjà vue et refais un exemple de tête.", min: 10, complet: false }] };
   return { type: "avance", min: 10, taches: [{ quoi: "Tout est fait : révise avec les cartes de révision du dossier (rubrique « Réviser »).", min: 10, complet: false }] };
 }
+/* Tâche de fin de TP (04/12/2026) : complet false → toujours « À vérifier » par le professeur */
+export const tacheTP = (x, q, min) => ({ num: x.num, titre: x.titre, tp: true, complet: false, min,
+  quoi: (q ? "reprends à la question " + q + " et " : "") + "termine ton compte rendu (mesures déjà faites ; Excel possible chez toi)" });
 export const texteTache = t => (t.num ? (t.titre || t.num) + " : " : "") + t.quoi;
 
 /* ================= Branchement sur le site (index.html) ================= */
@@ -131,6 +143,12 @@ export function creerDevoirs(ctx){
   /* Appelé après chaque affichage : fenêtre si une séance vient d'être cochée sans réponse */
   function verifier(){
     if (ouvert || ctx.S().demo) return;   // compte de démonstration : pas d'ouverture automatique, lien dans l'encadré
+    /* 04/12/2026 : fin de TP d'abord (« Où en es-tu dans le TP ? »), puis la fin de cours du dossier */
+    for (const { c, ch } of actifs()) {
+      const r = ctx.S().rythme[ctx.chapIdDe(ch)], s = derniereSeanceTP(r);
+      if (!s || Date.now() - s.t > 5 * 864e5 || reponse(ch, s.t) || reporte.has(ch.titre + s.t) || !tpDe(ch, s)) continue;
+      fenetreTP(c, ch, s); return;
+    }
     for (const { c, ch } of actifs()) {
       const s = derniereSeance(ctx.S().rythme[ctx.chapIdDe(ch)]);
       if (!s || Date.now() - s.t > 5 * 864e5 || reponse(ch, s.t) || reporte.has(ch.titre + s.t)) continue;
@@ -151,7 +169,10 @@ export function creerDevoirs(ctx){
     const abs = absentA(ctx.S().rythme[ctx.chapIdDe(ch)], s.t);   // absence notée par le professeur (27/11/2026)
     const dessine = () => {
       const x = pieces.find(y => y.num === num), arret = attente ? { attente: true } : x && x.parties ? { num, q: q || questions(x)[0].q } : { num, etat };
-      const dv = calculer(ch, e, arret);
+      let dv = calculer(ch, e, arret);
+      /* 04/12/2026 : créneau partagé cours + TP : si le TP n'est pas fini, le travail du soir est de finir le TP */
+      const sTP = tpDuCreneau(ctx.S().rythme[ctx.chapIdDe(ch)], s.t), rTP = sTP && reponse(ch, sTP.t);
+      if (sTP && !abs && (!rTP || rTP.type === "travail")) dv = { type: "libre", min: 0, taches: [{ quoi: "Ce soir, ton seul travail est de finir le TP (voir « Mon travail à faire »). Rien de plus sur le dossier.", min: 0, complet: false }] };
       ov.innerHTML = `<div class="dv-box" role="dialog" aria-modal="true" aria-label="Où t'es-tu arrêté ?">
         ${abs ? `<h2>📝 Tu n'étais pas en cours le ${esc(jour)}</h2>
         <p class="dv-sous">${esc(ch.titre)}. Cette séance ne compte pas contre toi dans ta note d'investissement. Ta jauge, elle, continue d'avancer (la date de l'évaluation ne change pas) : voici un rattrapage d'environ 15 min pour revenir à jour. Indique où tu en es.</p>`
@@ -163,7 +184,7 @@ export function creerDevoirs(ctx){
         ${attente || !x ? "" : x.parties ? `<label for="dv-q">Prochaine question à faire</label><select id="dv-q">${questions(x).map(y => `<option value="${y.q}"${y.q === (q || questions(x)[0].q) ? " selected" : ""}>${y.q} (partie ${y.partie})</option>`).join("")}<option value="fini"${q === "fini" ? " selected" : ""}>J'ai fini l'activité</option></select>`
           : x.corrige ? `<label>Où en es-tu ?</label><div class="dv-et">${[["pas", "Pas commencé"], ["commence", "Commencé, pas fini"], ["fini", "Fini"]].map(([k, l]) => `<button type="button" data-e="${k}" aria-pressed="${etat === k}">${l}</button>`).join("")}</div>`
           : `<p class="dv-sous" style="margin-top:8px">Le site suit cette pièce tout seul (en ligne) : rien d'autre à indiquer.</p>`}
-        <div class="dv-prev"><b>${abs ? "Ton rattrapage" : "Ton travail pour la prochaine séance"} : environ ${dv.min} min</b><ul>${dv.taches.map(t => `<li>${esc(texteTache(t))} <span class="dv-d">(≈ ${t.min} min)</span></li>`).join("")}</ul></div>
+        <div class="dv-prev"><b>${abs ? "Ton rattrapage" : "Ton travail pour la prochaine séance"}${dv.min ? " : environ " + dv.min + " min" : ""}</b><ul>${dv.taches.map(t => `<li>${esc(texteTache(t))} <span class="dv-d">(≈ ${t.min} min)</span></li>`).join("")}</ul></div>
         <p class="dv-sous">Les coups de pouce sont sur le site, comme en classe.${abs ? " Ce rattrapage n'est pas noté." : " Ton professeur vérifiera au début de la prochaine séance."}</p>
         <div class="dv-btns">${modif ? "" : `<button type="button" class="dv-plus">Plus tard</button>`}<button type="button" class="dv-ok">${modif ? "Enregistrer" : "Valider"}</button></div></div>`;
       ov.querySelector("#dv-p").onchange = ev => { const v = ev.target.value; attente = v === "__attente"; if (!attente) { num = v; q = ""; etat = "pas"; } dessine(); };
@@ -174,6 +195,52 @@ export function creerDevoirs(ctx){
     };
     const fermer = () => { ov.remove(); document.body.style.overflow = ""; ouvert = false; ctx.render(); };
     dessine(); document.body.appendChild(ov); document.body.style.overflow = "hidden";
+  }
+  /* ================= Fin de TP (04/12/2026) =================
+     Les mesures sont toujours finies en classe : ce qui reste (exploitation, courbes Excel, conclusion) se finit à la maison.
+     L'élève écrit la prochaine question à faire et estime ce qu'il lui reste. Devoir « À vérifier » par le professeur
+     (fait / en partie / pas fait), à la séance de cours suivante. Pas de « sans réponse » automatique pour un TP. */
+  function tpDe(ch, s){
+    const e = ctx.etatEleve(ch); const L = ((e && e.items) || (ch.rythme.items || [])).filter(x => x.tp); if (!L.length) return null;
+    return (s && s.num && L.find(x => x.num === s.num)) || L.find(x => !x.fait) || L[L.length - 1];
+  }
+  function fenetreTP(c, ch, s, modif){
+    const x = tpDe(ch, s); if (!x) return;
+    ouvert = true;
+    const av = (reponse(ch, s.t) || {}).tpArret || {};
+    let fini = !!av.fini, q = av.q || "", min = av.min || 30;
+    const ov = document.createElement("div"); ov.className = "dv-ov";
+    const jour = new Date(s.t).toLocaleDateString("fr-FR", { weekday: "long", day: "numeric", month: "long" });
+    const dessine = () => {
+      ov.innerHTML = `<div class="dv-box" role="dialog" aria-modal="true" aria-label="Où en es-tu dans le TP ?">
+        <h2>🧪 Fin de TP : où en es-tu ?</h2>
+        <p class="dv-sous">${esc(x.titre || x.num)} · séance du ${esc(jour)}. Les mesures sont faites : ce qui reste (exploitation, courbes sur Excel, conclusion) se termine chez toi. Ton compte rendu est individuel, même en binôme. Ta réponse fait avancer ta jauge (en clair, jusqu'au corrigé du TP).</p>
+        <div class="dv-et">${[["non", "Il me reste une partie à finir"], ["oui", "J'ai fini le TP"]].map(([k, l]) => `<button type="button" data-f="${k}" aria-pressed="${(k === "oui") === fini}">${l}</button>`).join("")}</div>
+        ${fini ? "" : `<label for="dv-tq">Prochaine question à faire</label><input id="dv-tq" maxlength="12" placeholder="ex. C3" value="${esc(q)}" style="width:100%;font:inherit;padding:9px 10px;border:1px solid var(--grid,#D8E0EA);border-radius:8px;box-sizing:border-box">
+        <label>Il te reste environ</label><div class="dv-et">${[15, 30, 45, 60].map(m => `<button type="button" data-m="${m}" aria-pressed="${m === min}">${m === 60 ? "1 h" : m + " min"}</button>`).join("")}</div>`}
+        <div class="dv-prev"><b>${fini ? "Rien à finir pour ce TP" : "Ton travail pour la prochaine séance : environ " + min + " min"}</b>${fini ? `<p style="margin:6px 0 0">Ton professeur débloquera le corrigé au cours suivant.</p>` : `<ul><li>${esc(texteTache(tacheTP(x, q, min)))} <span class="dv-d">(≈ ${min} min)</span></li></ul>`}</div>
+        <p class="dv-sous">${fini ? "" : "Les coups de pouce du TP sont sur le site. Ton professeur vérifiera ton compte rendu au début de la prochaine séance."}</p>
+        <div class="dv-btns">${modif ? "" : `<button type="button" class="dv-plus">Plus tard</button>`}<button type="button" class="dv-ok"${!fini && !q.trim() ? " disabled" : ""}>${modif ? "Enregistrer" : "Valider"}</button></div></div>`;
+      ov.querySelectorAll("[data-f]").forEach(b => b.onclick = () => { fini = b.dataset.f === "oui"; dessine(); });
+      ov.querySelectorAll("[data-m]").forEach(b => b.onclick = () => { min = +b.dataset.m; dessine(); });
+      const iq = ov.querySelector("#dv-tq"); if (iq) iq.oninput = ev => { q = ev.target.value.toUpperCase().replace(/\s+/g, ""); ev.target.value = q; ov.querySelector(".dv-ok").disabled = !q;
+        const li = ov.querySelector(".dv-prev li"); if (li) li.innerHTML = esc(texteTache(tacheTP(x, q, min))) + ` <span class="dv-d">(≈ ${min} min)</span>`; };
+      const pl = ov.querySelector(".dv-plus"); if (pl) pl.onclick = () => { reporte.add(ch.titre + s.t); fermer(); toast("D'accord : la question reviendra à ta prochaine connexion."); };
+      ov.querySelector(".dv-ok").onclick = async ev => { ev.target.disabled = true;
+        await enregistrerTP(c, ch, s, { num: x.num, fini, ...(fini ? {} : { q, min }) }, fini ? { type: "tpfini", min: 0, taches: [] } : { type: "travail", min, taches: [tacheTP(x, q, min)] }); fermer(); };
+    };
+    const fermer = () => { ov.remove(); document.body.style.overflow = ""; ouvert = false; ctx.render(); };
+    dessine(); document.body.appendChild(ov); document.body.style.overflow = "hidden";
+  }
+  async function enregistrerTP(c, ch, s, tpArret, dv){
+    const S = ctx.S(), id = devoirId(ctx.chapIdDe(ch)), ancien = docDe(ch) || {};
+    const ent = { tpArret, taches: dv.taches, min: dv.min, type: dv.type, at: Date.now() };
+    const v = { ...ancien, uid: S.user.uid, pdc: id, type: "devoir", site: c.id, chap: ctx.chapIdDe(ch), titre: "Travail à la maison – " + ch.titre, activite: "",
+      nom: S.nom, classe: S.groupe || "", liste: { ...(ancien.liste || {}), [s.t]: ent },
+      etape: Object.keys(ancien.liste || {}).length + 1, total: 0, erreurs: 0, termine: false, date: serverTimestamp() };
+    ctx.MP()[id] = { ...v, date: Date.now() };
+    try { await setDoc(doc(db, "pointsdecours", S.user.uid + "__" + id), v); toast(dv.type === "travail" ? "C'est noté : la fin du TP est dans « Mon travail à faire »." : "C'est noté : TP fini."); }
+    catch(_) { toast("Enregistrement impossible, vérifie ta connexion."); }
   }
   async function enregistrer(c, ch, s, arret, dv){
     const S = ctx.S(), id = devoirId(ctx.chapIdDe(ch)), ancien = docDe(ch) || {};
@@ -190,16 +257,25 @@ export function creerDevoirs(ctx){
     if (!ch.rythme || !ch.rythme.devoirs || !ctx.eleveRev()) return "";
     const r = ctx.S().rythme[ctx.chapIdDe(ch)]; if (!r) return "";
     const s = derniereSeance(r), d = docDe(ch), lst = (e.maison || []);
-    const der = lst.filter(x => !x.sansReponse)[lst.filter(x => !x.sansReponse).length - 1];
+    /* 04/12/2026 : devoir de dossier et devoir de fin de TP affichés chacun (un « TP fini » ne cache plus le devoir du dossier) */
+    const estTP = x => (x.taches || []).some(y => y.tp) || x.type === "tpfini";
+    const lD = lst.filter(x => !x.sansReponse && !estTP(x)), der = lD[lD.length - 1];
+    const sT = derniereSeanceTP(r), lT = lst.filter(x => x.type === "travail" && (x.taches || []).some(y => y.tp)), derT = lT[lT.length - 1];
+    const tpAff = derT && (!s || derT.t >= s.t) && derT.statut !== "fait";
+    const manqueTP = sT && Date.now() - sT.t < 5 * 864e5 && !reponse(ch, sT.t) && tpDe(ch, sT);
     const manque = s && !reponse(ch, s.t);
     const M = ctx.MAISON;
     let h = `<div class="dv-bloc"><div class="dv-h"><b>📝 Mon travail à faire</b>`;
+    let hTP = "";
+    if (tpAff) hTP = `<p style="margin:8px 0 2px"><b>🧪 Fin de TP</b> <span class="dv-d">donnée le ${esc(new Date(derT.t).toLocaleDateString("fr-FR", { weekday: "long", day: "numeric", month: "long" }))} · environ <b>${derT.min} min</b></span></p><ul>${(derT.taches || []).map(t => `<li>${esc(texteTache(t))}</li>`).join("")}</ul><p class="dv-d">Ton professeur vérifiera ton compte rendu au début de la prochaine séance. <button type="button" class="dv-lien" data-dv-modiftp="${derT.t}">modifier</button></p>`;
+    if (manqueTP) hTP += `<button type="button" class="dv-lien" data-dv-tp="${sT.t}">➜ Dire où j'en suis dans le TP</button><br>`;
     if (der && (!s || der.t >= s.t)) {
       const jour = new Date(der.t).toLocaleDateString("fr-FR", { weekday: "long", day: "numeric", month: "long" });
-      h += `<span class="dv-d">donné le ${esc(jour)} · environ <b>${der.min} min</b></span></div><ul>${(der.taches || []).map(t => `<li>${esc(texteTache(t))} <span class="dv-d">(≈ ${t.min} min)</span></li>`).join("")}</ul>
+      h += `<span class="dv-d">donné le ${esc(jour)}${der.min ? ` · environ <b>${der.min} min</b>` : ""}</span></div><ul>${(der.taches || []).map(t => `<li>${esc(texteTache(t))} <span class="dv-d">(≈ ${t.min} min)</span></li>`).join("")}</ul>
         ${der.type === "travail" ? `<p class="dv-d">Ton professeur le vérifiera au début de la prochaine séance.</p>` : der.type === "rattrapage" ? `<p class="dv-d">Rattrapage de ton absence : pas noté, mais il te remet à jour.</p>` : ""}
         ${!der.taches || !der.taches.some(t => t.prof) ? `<button type="button" class="dv-lien" data-dv-modif>Je me suis trompé : modifier où je me suis arrêté</button>` : `<p class="dv-d">Devoir donné par ton professeur.</p>`}`;
-    } else h += `</div><p class="dv-d">${manque ? "" : "Pas encore de travail : il sera calculé à la fin de la prochaine séance, quand ton professeur la cochera."}</p>`;
+    } else h += `</div><p class="dv-d">${manque || hTP ? "" : "Pas encore de travail : il sera calculé à la fin de la prochaine séance, quand ton professeur la cochera."}</p>`;
+    if (hTP) h = h.replace(/(<b>📝 Mon travail à faire<\/b>[\s\S]*?<\/div>)/, "$1" + hTP);
     if (manque) h += `<button type="button" class="dv-lien" data-dv-dire>${absentA(r, s.t) ? "➜ Absent à la dernière séance : voir mon rattrapage" : "➜ Dire où je me suis arrêté à la dernière séance"}</button>${absentA(r, s.t) ? "" : `<p class="dv-d" style="color:#C0392B">Sans réponse avant le prochain cours, cette séance compte comme un devoir non fait.</p>`}`;
     if (e.absences && e.absences.length) h += `<p class="dv-d">Absence${e.absences.length > 1 ? "s" : ""} notée${e.absences.length > 1 ? "s" : ""} : ${e.absences.map(t => esc(new Date(t).toLocaleDateString("fr-FR", { day: "numeric", month: "numeric" }))).join(", ")} · ces séances ne comptent pas dans ta régularité.</p>`;
     const vus = lst.filter(x => x.evaluable && x.suiv && M[x.statut]).slice(-4);
@@ -210,6 +286,9 @@ export function creerDevoirs(ctx){
     const S = ctx.S(), r = S.rythme[ctx.chapIdDe(ch)], s = derniereSeance(r);
     const a = box.querySelector("[data-dv-dire]"); if (a && s) a.onclick = () => { reporte.delete(ch.titre + s.t); fenetre(c, ch, s); };
     const m = box.querySelector("[data-dv-modif]"); if (m && s) m.onclick = () => fenetre(c, ch, s, true);
+    const sT = derniereSeanceTP(r);
+    const a2 = box.querySelector("[data-dv-tp]"); if (a2 && sT) a2.onclick = () => { reporte.delete(ch.titre + sT.t); fenetreTP(c, ch, sT); };
+    const m2 = box.querySelector("[data-dv-modiftp]"); if (m2) m2.onclick = () => { const t = +m2.dataset.dvModiftp, s2 = ((r && r.seances) || []).map(x => ({ t: toMs(x.t), num: x.num || null, tp: !!x.tp })).find(x => x.t === t) || sT; if (s2) fenetreTP(c, ch, s2, true); };
   }
   return { css: DEVOIRS_CSS, verifier, bloc, brancher };
 }
