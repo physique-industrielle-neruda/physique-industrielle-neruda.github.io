@@ -192,8 +192,8 @@ import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/fireba
 import { getAuth, onAuthStateChanged, signInWithEmailAndPassword, createUserWithEmailAndPassword, signOut, setPersistence, browserLocalPersistence } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
 import { getFirestore, doc, getDoc, getDocs, setDoc, deleteDoc, collection, query, where, onSnapshot, serverTimestamp, writeBatch, updateDoc } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 import { profil as calcProfil, profilHtml, synthese, PROFIL_CSS, COMPS, LIBS as CLIBS, NIVEAUX, niveauDe, pointsAnim, bilanAnnee, anneeHtml, ANNEE_CSS } from "./competences.js";
-import { etat as etatRythme, STATUTS, heures, baremeDe, rythmeDoc, rythmeDocId, oralActs, oralCible, comDe, ORAL_NIVEAUX, estApprenti, MAISON, absentA, traceDansSeance, devoirId, tpDansJauge } from "./rythme.js?v=20261204d";
-import { texteTache } from "./devoirs.js?v=20261204d";
+import { etat as etatRythme, STATUTS, heures, baremeDe, rythmeDoc, rythmeDocId, oralActs, oralCible, comDe, ORAL_NIVEAUX, estApprenti, MAISON, absentA, traceDansSeance, devoirId, tpDansJauge } from "./rythme.js?v=20261204e";
+import { texteTache } from "./devoirs.js?v=20261204e";
 import { calculer as chronoCalc, seanceCourante, chronoPdc, pieceId, CHRONO_ST, minTxt, ecartTxt } from "./chrono.js?v=20261202a";
 /* 02/12/2026 : caméra mise de côté (tournee.js conservé, non chargé) ; tournée = liste manuelle fait / non fait */
 /* Documents « rythme » de chaque élève (mini-oral, tutorats) pour le profil de compétences (25/11/2026) */
@@ -657,7 +657,7 @@ const reel = x => (x * 60 - 10) / 60;
 /* 27/11/2026 : ce que l'élève a indiqué en fin de cours (« Où t'es-tu arrêté ? ») */
 const arretLib = s => { const a = s && s.arret; if (!a) return "";
   if (a.tp) return a.fini ? a.num + " fini" : a.num + (a.q ? " · reprend à " + a.q : "") + (a.min ? " · reste ≈ " + a.min + " min" : "");
-  return a.attente ? "a fini, attend la vérification" : a.q ? (a.q === "fini" ? a.num + " finie" : a.num + " · reprend à " + a.q) : a.num + " · " + ({ pas: "pas commencé", commence: "commencé", fini: "fini" }[a.etat] || ""); };
+  return a.attente ? "a fini, attend la vérification" : a.q ? (a.q === "fini" ? a.num + (/^TP/.test(a.num) ? " fini" : " finie") : a.num + " · reprend à " + a.q) : a.num + " · " + ({ pas: "pas commencé", commence: "commencé", fini: "fini" }[a.etat] || ""); };
 const arretTxt = s => { if (!s || !s.arret) return `<br><small class="tsc">📍 pas encore de réponse</small>`;
   const quand = s.arretAt ? new Date(s.arretAt).toLocaleString("fr-FR", { weekday: "short", hour: "2-digit", minute: "2-digit" }) : "";
   return `<br><small class="tsc" title="Réponse à « Où t'es-tu arrêté ? »${quand ? " (" + quand + ")" : ""}">📍 ${esc(arretLib(s))}</small>`; };
@@ -1182,10 +1182,11 @@ function paneJour(c){
       const pagesDe = nums => { const p = new Set(); nums.forEach(n => { const r = PG && PG.pages && PG.pages[n]; if (r) for (let q = r[0]; q <= r[1]; q++) p.add(q); }); return [...p].sort((a, b) => a - b); };
       const iNum = n => items.findIndex(it => it.num === n);
       const attend = (s, it) => { const a = s && s.arret; if (!a) return false; if (a.attente) return true;
-        if (iNum(a.num) > iNum(it.num)) return true; return a.num === it.num && (a.etat === "fini" || a.q === "fini"); };
+        if (iNum(a.num) > iNum(it.num)) return true; return a.num === it.num && (a.tp ? !!a.fini : (a.etat === "fini" || a.q === "fini")); };
       const ecrireM = (e, x, st, lib) => { const mm = { ...((RY.api.docs()[e.uid] || {}).maison || {}) }; mm[x.t] = st;
         return ecrireR(e.uid, { maison: mm }, e.nom + " : " + lib.toLowerCase() + "."); };
-      const papierNums = x => (x.taches || []).filter(y => y.num && items.some(it => it.num === y.num && it.corrige && !it.tp)).map(y => y.num);
+      /* 04/12/2026 : en CIRA/CIM, un devoir de fin de TP est rattaché à la ligne du TP (comme une activité) */
+      const papierNums = x => (x.taches || []).filter(y => y.num && items.some(it => it.num === y.num && it.corrige && (!it.tp || A.tpJ))).map(y => y.num);
       /* 02/12/2026 : texte du devoir affiché directement sur la ligne (plus besoin de descendre à « Travail à la maison ») */
       const devTxt = x => "Devoir : " + (x.taches || []).map(texteTache).join(" · ") + " · donné le " + new Date(x.t).toLocaleDateString("fr-FR", { weekday: "short", day: "numeric", month: "numeric" });
       const MJ3 = [["fait", "Fait", "fait"], ["partiel", "En partie", "part"], ["non", "Pas fait", "non"]];

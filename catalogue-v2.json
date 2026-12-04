@@ -6636,7 +6636,56 @@
         "titre": "TP 1 – Amplificateurs non inverseur et inverseur",
         "duree": 2.0,
         "corrige": "cira-amplification-corrige-tp-1-amplificateurs-non-inverseur-et-inver",
-        "tp": true
+        "tp": true,
+        "parties": [
+         {
+          "id": "A",
+          "min": 30,
+          "questions": [
+           "A1",
+           "A2",
+           "A3",
+           "A4",
+           "A5"
+          ]
+         },
+         {
+          "id": "B",
+          "min": 35,
+          "questions": [
+           "B1",
+           "B2",
+           "B3",
+           "B4"
+          ]
+         },
+         {
+          "id": "C",
+          "min": 20,
+          "questions": [
+           "C1",
+           "C2",
+           "C3"
+          ]
+         },
+         {
+          "id": "D",
+          "min": 25,
+          "questions": [
+           "D1",
+           "D2",
+           "D3",
+           "D4"
+          ]
+         },
+         {
+          "id": "E",
+          "min": 10,
+          "questions": [
+           "E1"
+          ]
+         }
+        ]
        },
        {
         "num": "Point de cours – TP 1",
@@ -6713,7 +6762,44 @@
         "titre": "TP 2 – Conditionneur à deux ADI pour la sonde Pt100",
         "duree": 2.0,
         "corrige": "cira-amplification-corrige-tp-2-conditionneur-a-deux-adi-pour-la-sond",
-        "tp": true
+        "tp": true,
+        "parties": [
+         {
+          "id": "A",
+          "min": 30,
+          "questions": [
+           "A1",
+           "A2",
+           "A3",
+           "A4"
+          ]
+         },
+         {
+          "id": "B",
+          "min": 45,
+          "questions": [
+           "B1",
+           "B2",
+           "B3",
+           "B4"
+          ]
+         },
+         {
+          "id": "C",
+          "min": 35,
+          "questions": [
+           "C1",
+           "C2"
+          ]
+         },
+         {
+          "id": "D",
+          "min": 10,
+          "questions": [
+           "D1"
+          ]
+         }
+        ]
        },
        {
         "num": "Point de cours – TP 2",
@@ -7468,9 +7554,47 @@
        {
         "num": "TP 1",
         "titre": "TP 1 – Étalonner et utiliser un pH-mètre",
-        "duree": 2.0,
+        "duree": 1.75,
         "corrige": "cira-acides-bases-et-ph-corrige-tp-1-etalonner-et-utiliser-un-ph-metre",
-        "tp": true
+        "tp": true,
+        "parties": [
+         {
+          "id": "A",
+          "min": 30,
+          "questions": [
+           "A1",
+           "A2",
+           "A3"
+          ]
+         },
+         {
+          "id": "B",
+          "min": 25,
+          "questions": [
+           "B1",
+           "B2",
+           "B3",
+           "B4"
+          ]
+         },
+         {
+          "id": "C",
+          "min": 40,
+          "questions": [
+           "C1",
+           "C2",
+           "C3",
+           "C4"
+          ]
+         },
+         {
+          "id": "D",
+          "min": 10,
+          "questions": [
+           "D1"
+          ]
+         }
+        ]
        },
        {
         "num": "Point de cours – TP 1",
@@ -7537,9 +7661,46 @@
        {
         "num": "TP 2",
         "titre": "TP 2 – Doser la soude du bain de NEP",
-        "duree": 2.0,
+        "duree": 1.75,
         "corrige": "cira-acides-bases-et-ph-corrige-tp-2-doser-la-soude-du-bain-de-nep",
-        "tp": true
+        "tp": true,
+        "parties": [
+         {
+          "id": "A",
+          "min": 15,
+          "questions": [
+           "A1",
+           "A2",
+           "A3"
+          ]
+         },
+         {
+          "id": "B",
+          "min": 35,
+          "questions": [
+           "B1"
+          ]
+         },
+         {
+          "id": "C",
+          "min": 45,
+          "questions": [
+           "C1",
+           "C2",
+           "C3",
+           "C4",
+           "C5",
+           "C6"
+          ]
+         },
+         {
+          "id": "D",
+          "min": 10,
+          "questions": [
+           "D1"
+          ]
+         }
+        ]
        },
        {
         "num": "Point de cours – TP 2",
@@ -8082,9 +8243,46 @@
        {
         "num": "TP 1",
         "titre": "TP 1 – Suivre la fermentation par la pression",
-        "duree": 2.0,
+        "duree": 1.8333,
         "corrige": "cira-statique-des-fluides-corrige-tp-1-suivre-la-fermentation-par-la-pressio",
-        "tp": true
+        "tp": true,
+        "parties": [
+         {
+          "id": "A",
+          "min": 15,
+          "questions": [
+           "A1"
+          ]
+         },
+         {
+          "id": "B",
+          "min": 45,
+          "questions": [
+           "B1",
+           "B2",
+           "B3",
+           "B4"
+          ]
+         },
+         {
+          "id": "C",
+          "min": 35,
+          "questions": [
+           "C1",
+           "C2",
+           "C3"
+          ]
+         },
+         {
+          "id": "D",
+          "min": 15,
+          "questions": [
+           "D1",
+           "D2",
+           "D3"
+          ]
+         }
+        ]
        },
        {
         "num": "Point de cours – TP 1",
@@ -8840,9 +9038,42 @@
        {
         "num": "TP 1",
         "titre": "TP 1 – L'astable du buzzer",
-        "duree": 2.0,
+        "duree": 1.8333,
         "corrige": "cim-discretisation-et-conversion-corrige-tp-1-l-astable-du-buzzer",
-        "tp": true
+        "tp": true,
+        "parties": [
+         {
+          "id": "A",
+          "min": 40,
+          "questions": [
+           "A1",
+           "A2",
+           "A3",
+           "A4",
+           "A5"
+          ]
+         },
+         {
+          "id": "B",
+          "min": 40,
+          "questions": [
+           "B1",
+           "B2",
+           "B3",
+           "B4"
+          ]
+         },
+         {
+          "id": "C",
+          "min": 30,
+          "questions": [
+           "C1",
+           "C2",
+           "C3",
+           "C4"
+          ]
+         }
+        ]
        },
        {
         "num": "Point de cours – TP 1",
@@ -8909,9 +9140,49 @@
        {
         "num": "TP 2",
         "titre": "TP 2 – Le CAN du banc de force des couronnes",
-        "duree": 2.0,
+        "duree": 1.6667,
         "corrige": "cim-discretisation-et-conversion-corrige-tp-2-le-can-du-banc-de-force-des-couronnes",
-        "tp": true
+        "tp": true,
+        "parties": [
+         {
+          "id": "A",
+          "min": 25,
+          "questions": [
+           "A1",
+           "A2",
+           "A3",
+           "A4"
+          ]
+         },
+         {
+          "id": "B",
+          "min": 35,
+          "questions": [
+           "B1",
+           "B2",
+           "B3",
+           "B4"
+          ]
+         },
+         {
+          "id": "C",
+          "min": 25,
+          "questions": [
+           "C1",
+           "C2",
+           "C3"
+          ]
+         },
+         {
+          "id": "D",
+          "min": 15,
+          "questions": [
+           "D1",
+           "D2",
+           "D3"
+          ]
+         }
+        ]
        },
        {
         "num": "Point de cours – TP 2",

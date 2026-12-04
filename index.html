@@ -455,8 +455,8 @@ import { getAuth, onAuthStateChanged, signInWithEmailAndPassword, signOut, setPe
 import { getFirestore, doc, getDoc, getDocs, setDoc as fbSetDoc, collection, query, where, onSnapshot, serverTimestamp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 import { profil as calcProfil, profilHtml, synthese, PROFIL_CSS, bilanAnnee, anneeHtml, ANNEE_CSS } from "./competences.js";
 import { creerBinomes } from "./binomes.js";
-import { etat as etatRythme, tpDansJauge, STATUTS, heures, exemplesId, itemDuDoc, rythmeDoc, oralCible, comDe, prevision, estApprenti, MAISON } from "./rythme.js?v=20261204d";
-import { creerDevoirs } from "./devoirs.js?v=20261204d";
+import { etat as etatRythme, tpDansJauge, STATUTS, heures, exemplesId, itemDuDoc, rythmeDoc, oralCible, comDe, prevision, estApprenti, MAISON } from "./rythme.js?v=20261204e";
+import { creerDevoirs } from "./devoirs.js?v=20261204e";
 import { calculer as chronoCalc, seanceCourante, chronoPdc, CHRONO_ST, minTxt, ecartTxt } from "./chrono.js?v=20261202a";
 import { creerStore } from "./demo-store.js?v=1";
 
@@ -1206,7 +1206,7 @@ function rappelEnLigne(c, ch, lien){
   let e = null; try { e = etatEleve(ch); } catch(_) {}
   if (!e || !e.items) return null;
   const L = e.items.filter(x => !x.parcours && !(e.ess && x.horsEss));
-  const papier = x => !!(x.corrige && !x.tp);
+  const papier = x => !!(x.corrige && (!x.tp || tpDansJauge(ch)));   // 04/12/2026 : TP comme une activité en CIRA/CIM
   let front = L.findIndex(x => papier(x) && !x.fait);
   const a = e.arret;
   if (a && a.num) { const i = L.findIndex(x => x.num === a.num); if (i > front) front = i; }

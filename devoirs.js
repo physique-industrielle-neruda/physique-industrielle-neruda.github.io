@@ -8,7 +8,7 @@
    - Enregistrement : pointsdecours/<uid>__devoir:<dossier>  { type: "devoir", liste: { <séance t>: { arret, taches, min, type, at } } }.
      La partie déclarée ne fait JAMAIS avancer la jauge (seul le travail vérifié compte).
    - Vérification et note : rythme.js (statutsMaison, critère « Maison »). Pronote garde la trace collective et l'annonce de l'évaluation. */
-import { toMs, heures, devoirId, absentA, tpDansJauge } from "./rythme.js?v=20261204d";
+import { toMs, heures, devoirId, absentA, tpDansJauge } from "./rythme.js?v=20261204e";
 
 export const BUDGET = 15, MAX = 20;
 const arrondi = m => Math.max(5, Math.round(m / 5) * 5);
@@ -48,7 +48,8 @@ const plage = qs => qs.length === 1 ? "la question " + qs[0].q : "les questions 
 /* Texte d'une tâche */
 function tache(x, min, extra){
   const t = { num: x.num, titre: x.titre, min: arrondi(min), complet: true, ...(extra || {}) };
-  if (x.parties) t.quoi = extra && extra.qs ? (extra.complet ? "reprends à la question " + extra.qs[0].q + " et termine l'activité" : "fais " + plage(extra.qs)) : "fais toute l'activité";
+  const nom = x.tp ? "le TP" : "l'activité";
+  if (x.parties) t.quoi = extra && extra.qs ? (extra.complet ? "reprends à la question " + extra.qs[0].q + " et termine " + nom : "fais " + plage(extra.qs)) : x.tp ? "fais tout le TP" : "fais toute l'activité";
   else if (x.corrige) t.quoi = extra && extra.commence ? "termine l'exercice" : "fais l'exercice en entier";
   else if (x.pdc) t.quoi = "construis-le en ligne (bouton « Vérifier »)";
   else if (x.exemple) t.quoi = "lis la partie du cours, fais l'exemple, puis ouvre sa correction en ligne";
@@ -62,6 +63,7 @@ function tache(x, min, extra){
          ou { attente: true } = « j'ai fini ce que j'avais commencé, j'attends la vérification du professeur ». */
 export function calculer(ch, e, arret){
   arret = arret || {};
+  const tpJ = tpDansJauge(ch), estPapier = x => !!(x && x.corrige && (!x.tp || tpJ));   // 04/12/2026 : TP = pièce papier en CIRA/CIM
   /* 04/12/2026 : arrêt sur un TP (CIRA, CIM) : s'il reste une partie, le devoir est de finir le TP ;
      s'il est fini, on repart de la pièce qui suit le TP (souvent son point de cours, qui attend le corrigé). */
   if (arret.tp) {
@@ -72,7 +74,7 @@ export function calculer(ch, e, arret){
   }
   if (e.frein || e.statut === "avance")
     return { type: "avance", min: 10, taches: [{ quoi: "Facultatif : tu es en avance. Fais les cartes de révision du dossier (rubrique « Réviser ») ou un « Côté terrain ★ ».", min: 10, complet: false }] };
-  const items = e.items.filter(x => !x.tp && !x.parcours && !(e.ess && x.horsEss));
+  const items = e.items.filter(x => (!x.tp || tpJ) && !x.parcours && !(e.ess && x.horsEss));
   const iA = arret.num ? items.findIndex(x => x.num === arret.num) : -1;
   const taches = []; let tot = 0, attente = false, bloque = null, premierPapier = true, saute = false;
   for (let k = 0; k < items.length; k++) {
@@ -98,6 +100,16 @@ export function calculer(ch, e, arret){
       }
       /* Activité pas commencée ou reprise : la suite (point de cours) ne s'ouvrira qu'avec le corrigé */
     } else if (x.anim) reste = x.duree * 60 * (1 - (x.part || 0));
+    /* 04/12/2026 : TP pas encore commencé : il se fait en classe (mesures), rien à en faire à la maison */
+    if (x.tp && k !== iA) { if (taches.length) break;
+      return { type: "attente", min: 10, taches: [{ quoi: "Rien de nouveau à commencer : la suite est le " + x.num + ", qui se fait en classe. Relis la partie de « L'essentiel du dossier » déjà vue et refais un exemple de tête.", min: 10, complet: false }] }; }
+    /* 04/12/2026 : TP commencé en classe (mesures faites) : le devoir est de finir tout le TP, pas seulement 15 min */
+    if (x.tp && x.parties && k === iA && !taches.length) {
+      const r = extra && extra.qs ? extra.qs : questions(x), m = r.reduce((a, y) => a + y.min, 0);
+      taches.push({ num: x.num, titre: x.titre, min: arrondi(m), complet: true, tp: true, qs: r.map(y => y.q),
+        quoi: (r.length && extra && extra.qs ? "reprends à la question " + r[0].q + " et " : "") + "termine le TP (mesures déjà faites ; Excel possible chez toi)" });
+      tot += m; break;
+    }
     if (tot >= BUDGET - 3) break;
     const dispo = MAX - tot;
     if (reste <= dispo + 1e-6) { const t = tache(x, reste, extra); taches.push(t); tot += reste; if (estPapier(x)) break; continue; }
@@ -177,7 +189,7 @@ export function creerDevoirs(ctx){
     const jour = new Date(s.t).toLocaleDateString("fr-FR", { weekday: "long", day: "numeric", month: "long" });
     const abs = absentA(ctx.S().rythme[ctx.chapIdDe(ch)], s.t);   // absence notée par le professeur (27/11/2026)
     const dessine = () => {
-      const x = pieces.find(y => y.num === num), arret = attente ? { attente: true } : x && x.tp ? { num, tp: true, fini: tpFini, ...(tpFini ? {} : { q: tpQ, min: tpMin }) } : x && x.parties ? { num, q: q || questions(x)[0].q } : { num, etat };
+      const x = pieces.find(y => y.num === num), arret = attente ? { attente: true } : x && x.tp && !x.parties ? { num, tp: true, fini: tpFini, ...(tpFini ? {} : { q: tpQ, min: tpMin }) } : x && x.parties ? { num, q: q || questions(x)[0].q } : { num, etat };
       let dv = calculer(ch, e, arret);
       /* 04/12/2026 : créneau partagé cours + TP : si le TP n'est pas fini, le travail du soir est de finir le TP */
       const sTP = tpDuCreneau(ctx.S().rythme[ctx.chapIdDe(ch)], s.t), rTP = sTP && reponse(ch, sTP.t);
@@ -190,11 +202,11 @@ export function creerDevoirs(ctx){
         <label for="dv-p">Je travaille sur</label>
         <select id="dv-p">${pieces.map(y => `<option value="${esc(y.num)}"${!attente && y.num === num ? " selected" : ""}>${esc(libelle(y))}</option>`).join("")}
           <option value="__attente"${attente ? " selected" : ""}>J'ai fini ce que j'avais commencé : j'attends la vérification du professeur</option></select>
-        ${attente || !x ? "" : x.tp ? `<label>Où en es-tu dans le TP ?</label><div class="dv-et">${[["non", "Il me reste une partie à finir"], ["oui", "J'ai fini le TP"]].map(([k, l]) => `<button type="button" data-f="${k}" aria-pressed="${(k === "oui") === tpFini}">${l}</button>`).join("")}</div>
+        ${attente || !x ? "" : x.tp && !x.parties ? `<label>Où en es-tu dans le TP ?</label><div class="dv-et">${[["non", "Il me reste une partie à finir"], ["oui", "J'ai fini le TP"]].map(([k, l]) => `<button type="button" data-f="${k}" aria-pressed="${(k === "oui") === tpFini}">${l}</button>`).join("")}</div>
           ${tpFini ? "" : `<label for="dv-tq">Prochaine question à faire</label><input id="dv-tq" maxlength="12" placeholder="ex. C3" value="${esc(tpQ)}" style="width:100%;font:inherit;padding:9px 10px;border:1px solid var(--grid,#D8E0EA);border-radius:8px;box-sizing:border-box">
           <label>Il te reste environ</label><div class="dv-et">${[15, 30, 45, 60].map(m => `<button type="button" data-m="${m}" aria-pressed="${m === tpMin}">${m === 60 ? "1 h" : m + " min"}</button>`).join("")}</div>`}
           <p class="dv-sous" style="margin-top:8px">Les mesures sont faites en classe : le reste (exploitation, courbes sur Excel, conclusion) se finit chez toi. Ton compte rendu est individuel, même en binôme.</p>`
-          : x.parties ? `<label for="dv-q">Prochaine question à faire</label><select id="dv-q">${questions(x).map(y => `<option value="${y.q}"${y.q === (q || questions(x)[0].q) ? " selected" : ""}>${y.q} (partie ${y.partie})</option>`).join("")}<option value="fini"${q === "fini" ? " selected" : ""}>J'ai fini l'activité</option></select>`
+          : x.parties ? `<label for="dv-q">Prochaine question à faire</label><select id="dv-q">${questions(x).map(y => `<option value="${y.q}"${y.q === (q || questions(x)[0].q) ? " selected" : ""}>${y.q} (partie ${y.partie})</option>`).join("")}<option value="fini"${q === "fini" ? " selected" : ""}>${x.tp ? "J'ai fini le TP" : "J'ai fini l'activité"}</option></select>`
           : x.corrige ? `<label>Où en es-tu ?</label><div class="dv-et">${[["pas", "Pas commencé"], ["commence", "Commencé, pas fini"], ["fini", "Fini"]].map(([k, l]) => `<button type="button" data-e="${k}" aria-pressed="${etat === k}">${l}</button>`).join("")}</div>`
           : `<p class="dv-sous" style="margin-top:8px">Le site suit cette pièce tout seul (en ligne) : rien d'autre à indiquer.</p>`}
         <div class="dv-prev"><b>${abs ? "Ton rattrapage" : "Ton travail pour la prochaine séance"}${dv.min ? " : environ " + dv.min + " min" : ""}</b><ul>${dv.taches.map(t => `<li>${esc(texteTache(t))} <span class="dv-d">(≈ ${t.min} min)</span></li>`).join("")}</ul></div>
@@ -207,7 +219,7 @@ export function creerDevoirs(ctx){
       ov.querySelectorAll("[data-m]").forEach(b => b.onclick = () => { tpMin = +b.dataset.m; dessine(); });
       const iq = ov.querySelector("#dv-tq"); if (iq) { iq.oninput = ev => { tpQ = ev.target.value.toUpperCase().replace(/\s+/g, ""); ev.target.value = tpQ; ov.querySelector(".dv-ok").disabled = !tpQ; };
         iq.onchange = () => { const pos = iq.selectionStart; dessine(); const j = ov.querySelector("#dv-tq"); if (j) { j.focus(); j.setSelectionRange(pos, pos); } }; }
-      if (x && x.tp && !tpFini && !tpQ) ov.querySelector(".dv-ok").disabled = true;
+      if (x && x.tp && !x.parties && !tpFini && !tpQ) ov.querySelector(".dv-ok").disabled = true;
       const pl = ov.querySelector(".dv-plus"); if (pl) pl.onclick = () => { reporte.add(ch.titre + s.t); fermer(); toast("D'accord : la question reviendra à ta prochaine connexion."); };
       ov.querySelector(".dv-ok").onclick = async ev => { ev.target.disabled = true; await enregistrer(c, ch, s, arret, abs && dv.type === "travail" ? { ...dv, type: "rattrapage" } : dv); fermer(); };
     };

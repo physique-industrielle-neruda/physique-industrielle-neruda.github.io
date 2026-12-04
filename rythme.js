@@ -124,10 +124,11 @@ function declarationsProf(items, devDoc, r){
     }); });
   return out;
 }
-function partsDecl(items, d, ess, T){
+/* 04/12/2026 : tpJ = TP dans la jauge (CIRA, CIM) → le TP est une pièce « papier » comme une activité (parties, questions) */
+function partsDecl(items, d, ess, T, tpJ){
   const fait = x => !!(x.t && x.t <= T);
-  const papier = x => !!(x.corrige && !x.tp && !x.parcours && !(ess && x.horsEss));
-  const L = items.filter(x => !x.tp && !x.parcours && !(ess && x.horsEss));
+  const papier = x => !!(x.corrige && (!x.tp || tpJ) && !x.parcours && !(ess && x.horsEss));
+  const L = items.filter(x => (!x.tp || tpJ) && !x.parcours && !(ess && x.horsEss));
   let arret = d.arret || {};
   /* 04/12/2026 : arrêt sur un TP (CIRA, CIM) : tout ce qui précède le TP est fait ; la pièce suivante n'est pas commencée.
      La part du TP lui-même est comptée à part (declareTP, réponse tpArret). */
@@ -150,11 +151,11 @@ function partsDecl(items, d, ess, T){
   return part;
 }
 /* Déclaré valable à l'instant T : Map pièce → part (0 à 1). presents = fins des séances de cours où l'élève était présent. */
-function declareA(items, decls, ess, T, presents){
+function declareA(items, decls, ess, T, presents, tpJ){
   const avant = decls.filter(d => d.at <= T); if (!avant.length) return new Map();
-  const part = partsDecl(items, avant[avant.length - 1], ess, T), out = new Map();
+  const part = partsDecl(items, avant[avant.length - 1], ess, T, tpJ), out = new Map();
   part.forEach((v, x) => {
-    const prem = avant.find(d => partsDecl(items, d, ess, T).get(x) > 0);
+    const prem = avant.find(d => partsDecl(items, d, ess, T, tpJ).get(x) > 0);
     const n = presents.filter(t => t > prem.t + 60e3 && t <= T).length;
     if (n < 2) out.set(x, v);
   });
@@ -211,7 +212,7 @@ export function etat(ch, src){
   const decls = ch.rythme.devoirs ? declarations(mp[devoirId(chapId)]).concat(declarationsProf(R.items, mp[devoirId(chapId)], r)).sort((a, b) => a.at - b.at) : [];
   const presents = seances.filter(s => !absentA(r, s.t)).map(s => s.t);
   const devD = ch.rythme.devoirs && tpJ ? mp[devoirId(chapId)] : null;   // déclarations de fin de TP (04/12/2026)
-  const declTot = (T, e) => { const m = decls.length ? declareA(items, decls, e, T, presents) : new Map();
+  const declTot = (T, e) => { const m = decls.length ? declareA(items, decls, e, T, presents, tpJ) : new Map();
     if (devD) declareTP(items, devD, T, presents).forEach((v, x) => m.set(x, v)); return m; };
   const declH = (T, e = ess) => { let h = 0; declTot(T, e).forEach((v, x) => { h += v * x.duree; }); return h; };
   const decNow = declTot(now, ess);
