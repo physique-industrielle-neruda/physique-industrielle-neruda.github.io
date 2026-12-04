@@ -490,6 +490,7 @@ const esc = s => String(s).replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":
 const size = n => n > 1e6 ? (n/1e6).toFixed(1).replace(".", ",") + " Mo" : Math.max(1, Math.round(n/1e3)) + " ko";
 
 let CAT = null, current = null, booted = false;
+let PAGES = {};   // 04/12/2026 : pages du dossier papier (pages-dossier.json)
 let EVAL = { evaluations: [] }, NOMS = {};
 /* Session : rôle, classe, clés */
 let S = { user:null, prof:false, evals:false, premium:false, tous:false, nom:"", site:null, groupe:null, keys:{}, maitre:null, evk:null, corr:{}, corrAt:{}, rythme:{}, chrono:{} };
@@ -1246,6 +1247,9 @@ function guideNom(x){
   if (x.parcours) return "Mon parcours avant l'évaluation";
   return x.num;
 }
+function guidePage(ch, cle){ const t = PAGES[ch.titre] || PAGES[chapIdDe(ch)]; const n = t && t[cle]; return n ? +n : null; }
+function guideVa(ch, cle, quoi){ const n = guidePage(ch, cle);
+  return n ? `Va dans ton <b>dossier papier, page ${n}</b>, pour ${quoi}.` : `Dans ton <b>dossier papier</b>, ${quoi}.`; }
 function guidePartie(x){ const m = String(x.titre || "").match(/partie\s*(\d+)/i); return m ? m[1] : null; }
 function guideDocsDe(docs, x){
   if (x.pdc) return docs.filter(d => d.type === "Point de cours" && (d.pdc === x.pdc || d.titre === x.num));
@@ -1266,24 +1270,27 @@ function guideBox(c, ch, docs){
   let a = i; while (a > 0 && !estDebut(L[a])) a--;
   let b = i + 1; while (b < L.length && !estDebut(L[b])) b++;
   const boucle = L.slice(a, b);
-  const pastilles = boucle.map(y => `<li class="${y === x ? "now" : y.fait ? "ok" : ""}">${y.fait ? "✓" : y === x ? "●" : "○"} ${esc(guideNom(y))}</li>`).join("");
+  const pg = y => { const n = y.pdc ? null : guidePage(ch, y.exemple ? "Exemple " + y.exemple : y.anim ? "Fiche animation" : y.num); return n ? " · p. " + n : y.pdc ? " · en ligne" : ""; };
+  const pastilles = boucle.map(y => `<li class="${y === x ? "now" : y.fait ? "ok" : ""}">${y.fait ? "✓" : y === x ? "●" : "○"} ${esc(guideNom(y) + pg(y))}</li>`).join("");
   const nom = `<b class="guide-nom">${esc(guideNom(x))}</b>`;
   let consigne = "", fin = "";
   const exDoc = docs.find(d => d.format === "exemples"), cours = docs.find(d => d.type === "Cours");
   if (x.exemple) {
     const p = guidePartie(x);
-    consigne = `<ol class="guide-pas"><li>Lis ${p ? "la <b>partie " + esc(p) + "</b>" : "la partie"} de « L'essentiel du dossier » (cours de ton dossier papier).</li>
-      <li>Fais l'${nom} dans ton dossier papier.</li><li>Vérifie-toi avec sa correction :</li></ol>`;
+    const pp = p ? guidePage(ch, "Partie " + p) : null, pe = guidePage(ch, "Exemple " + x.exemple);
+    consigne = `<ol class="guide-pas"><li>${pp ? `Va dans ton <b>dossier papier, page ${pp}</b>, pour lire` : "Lis"} ${p ? "la <b>partie " + esc(p) + "</b>" : "la partie"} de « L'essentiel du dossier »${pp ? "" : " (cours de ton dossier papier)"}.</li>
+      <li>${pe ? `Va <b>page ${pe}</b> pour faire` : "Fais"} l'${nom}${pe ? "" : " dans ton dossier papier"}.</li><li>Vérifie-toi avec sa correction :</li></ol>`;
   } else if (x.pdc) {
-    consigne = `<p>Construis le ${nom} <b>en ligne</b> : réponds à chaque étape et clique sur « Vérifier ». Il reste ensuite sur le site pour réviser.</p>`;
+    consigne = `<p>Construis le ${nom} <b>en ligne</b> (il n'est pas dans ton dossier papier) : réponds à chaque étape et clique sur « Vérifier ». Il reste ensuite sur le site pour réviser.</p>`;
   } else if (x.anim) {
-    consigne = `<p>Fais l'${nom} en ligne (reprise des notions du dossier), avec sa fiche animation.</p>`;
+    const pa = guidePage(ch, "Fiche animation");
+    consigne = `<p>Fais l'${nom} en ligne (reprise des notions du dossier). ${pa ? `Va dans ton <b>dossier papier, page ${pa}</b>, pour compléter la fiche animation en même temps.` : "Complète en même temps la fiche animation de ton dossier papier."}</p>`;
   } else if (x.parcours) {
     consigne = `<p>Dernière étape avant l'évaluation : fais ${nom} en ligne.</p>`;
   } else if (x.corrige) {
     const art = /^Exercice/.test(x.num) ? "l'" : /^TP/.test(x.num) ? "le " : "l'";
     const arret = G.e.arret && G.e.arret.num === x.num;
-    consigne = `<p>Fais ${art}${nom}${x.titre && x.titre !== x.num ? " – " + esc(String(x.titre).replace(/^.*?[–-]\s*/, "")) : ""} dans ton <b>dossier papier</b>.</p>`;
+    consigne = `<p>${guideVa(ch, x.num, "faire " + art + nom + (x.titre && x.titre !== x.num ? " – " + esc(String(x.titre).replace(/^.*?[–-]\s*/, "")) : ""))}</p>`;
     fin = `<p class="guide-fin">Tu bloques ? Ouvre la fiche <b>coups de pouce</b> ci-dessus. Tu as fini ? <b>Appelle le professeur</b> : il vérifie ton dossier et débloque ton corrigé${/^Exercice/.test(x.num) ? "" : ", puis le point de cours s'ouvre"}.${arret ? " (Tu as indiqué en être là : s'il a déjà vérifié, attends qu'il débloque.)" : ""}</p>`;
   }
   box.innerHTML = `<b class="guide-t">Ce que tu fais maintenant</b>${consigne}<div class="guide-docs"></div>${fin}
@@ -1311,7 +1318,7 @@ function guideOuvrir(c, ch, x){
 /* 03/12/2026 : rappel automatique « À faire en ligne » (accueil de la classe et page du dossier).
    Pièces suivies par le site (point de cours, exemples) pas faites alors que l'élève est déjà plus loin sur le papier
    (pièce déclarée à « Où t'es-tu arrêté ? » ou première pièce papier pas encore vérifiée). Point de cours : seulement s'il est ouvert. */
-function rappelEnLigne(c, ch, lien){
+function manqueEnLigne(ch){
   if (!eleveRev() || !rythmeDe(ch) || !chapOK(ch)) return null;
   let e = null; try { e = etatEleve(ch); } catch(_) {}
   if (!e || !e.items) return null;
@@ -1328,6 +1335,11 @@ function rappelEnLigne(c, ch, lien){
     const src = L.find(y => y.num === String(x.num).replace(/^Point de cours\s*[–-]\s*/, "")); return !src || !!src.fait; };
   const manque = L.slice(0, front).filter(x => (x.pdc || x.exemple) && !x.fait && ouvert(x));
   if (!manque.length) return null;
+  return { manque, rq, iq, L };
+}
+function rappelEnLigne(c, ch, lien){
+  const M = manqueEnLigne(ch); if (!M) return null;
+  const { manque, rq, iq, L } = M;
   const quoi = x => x.pdc ? "à construire sur le site (bouton « Vérifier »)" : "fais l'exemple, puis ouvre sa correction en ligne";
   const box = document.createElement("section"); box.className = "rap-ligne"; box.setAttribute("role", "status");
   const dem = iq >= 0 && L.slice(0, iq).some(x => manque.includes(x));
@@ -1337,6 +1349,57 @@ function rappelEnLigne(c, ch, lien){
     ${lien ? `<a class="rap-btn" href="${lien}">Ouvrir le dossier</a>` : ""}`;
   box.querySelectorAll(".rap-lien").forEach(b => b.onclick = () => guideOuvrir(c, ch, manque[+b.dataset.k]));   // 04/12/2026
   return box;
+}
+/* 04/12/2026 : fiches de révision du test d'entrée pas terminées (dossier en cours ouvert) : bandeau + fenêtre.
+   Test d'entrée pas fait du tout : même rappel. Rien tant que les tests et fiches de l'élève ne sont pas chargés. */
+function revAFaire(c, ch){
+  if (!eleveRev() || !chapOK(ch) || S.demo) return null;
+  const t = testDuChapitre(c, ch); if (!t) return null;
+  if (!S.mtCharge || !S.mfCharge) return null;
+  const r = MT[t.id];
+  if (!r) return testOK(t) ? { t, test: true, fiches: [] } : null;
+  const fiches = (r.aRevoir || []).filter(f => !MF[cleF(t.id, f)]).map(f => (REV.fiches[f] || {}).titre || f);
+  return fiches.length ? { t, test: false, fiches } : null;
+}
+function rappelRevisions(c, ch){
+  const R = revAFaire(c, ch); if (!R) return null;
+  const box = document.createElement("section"); box.className = "rap-ligne"; box.setAttribute("role", "status");
+  box.innerHTML = R.test
+    ? `<b class="rap-t">Test d'entrée à faire</b><p>Tu n'as pas encore fait le <b>test d'entrée</b> du dossier « ${esc(ch.titre)} ». Il est dans le dossier, rubrique « Pour commencer ». Selon tes réponses, des fiches de révision s'ouvriront pour toi.</p>`
+    : `<b class="rap-t">Fiches de révision à terminer</b><p>Après ton test d'entrée, ${R.fiches.length > 1 ? "ces fiches de révision se sont ouvertes" : "cette fiche de révision s'est ouverte"} pour toi :</p>
+      <ul>${R.fiches.map(f => "<li><b>" + esc(f) + "</b></li>").join("")}</ul><p>Elles reprennent ce qu'il te manque pour réussir le dossier : lis le rappel et l'exemple, puis réussis les trois questions de « Je m'entraîne ».</p>
+      <a class="rap-btn" href="#revisions">Mes révisions</a>`;
+  return box;
+}
+const OUV_VUS = new Set();
+let OUV_ATTENTE = false;
+function fenetreOuverture(c, ch){
+  if (!eleveRev() || S.demo || !S.mpCharge || !ch) return;
+  if (testsVisibles().length && (!S.mtCharge || !S.mfCharge)) return;   // on attend les tests et fiches
+  const k = "ouv-vu." + (S.user ? S.user.uid : "") + "." + chapIdDe(ch);
+  try { if (OUV_VUS.has(k) || sessionStorage.getItem(k)) return; } catch(_) { if (OUV_VUS.has(k)) return; }
+  const M = manqueEnLigne(ch), R = revAFaire(c, ch);
+  if (!M && !R) return;
+  if (document.querySelector(".donnees-ov,.fiche-ov,.dv-ov")) {   // une autre fenêtre est ouverte : on attend qu'elle se ferme
+    if (!OUV_ATTENTE) { OUV_ATTENTE = true; setTimeout(() => { OUV_ATTENTE = false; fenetreOuverture(c, ch); }, 1500); }
+    return;
+  }
+  const quoi = x => x.pdc ? "à construire sur le site (bouton « Vérifier »)" : "fais l'exemple dans ton dossier papier, puis ouvre sa correction en ligne";
+  const ov = document.createElement("div"); ov.className = "donnees-ov ouv-ov";
+  ov.innerHTML = `<div class="donnees-box ouv-box" role="dialog" aria-modal="true" aria-label="À faire avant d'avancer"><h2>Avant d'avancer dans ton dossier</h2>
+    ${M ? `<p><b>À faire en ligne</b> (tu es déjà plus loin sur le papier) :</p>
+      <ul>${M.manque.map((x, i) => `<li><button class="rap-lien" type="button" data-k="${i}">${esc(guideNom(x))}</button> : ${quoi(x)}</li>`).join("")}</ul>
+      <p>Ces étapes se valident <b>sur le site</b>. Tant qu'elles ne sont pas faites, ta jauge ne les compte pas et le professeur peut attendre avant de débloquer ton prochain corrigé.</p>` : ""}
+    ${R ? (R.test ? `<p><b>Test d'entrée à faire</b> : il est dans le dossier, rubrique « Pour commencer ».</p>`
+      : `<p><b>Fiches de révision à terminer</b> (ouvertes après ton test d'entrée, dans « Mes révisions ») :</p><ul>${R.fiches.map(f => "<li>" + esc(f) + "</li>").join("")}</ul>`) : ""}
+    <p class="oral-pied">Cette fenêtre s'affiche à chaque ouverture du site tant qu'il reste quelque chose à faire. Le rappel reste aussi sur la page d'accueil.</p>
+    <button type="button" class="ouv-ok">J'ai compris</button></div>`;
+  const fermer = () => { OUV_VUS.add(k); try { sessionStorage.setItem(k, "1"); } catch(_) {} ov.remove(); document.body.style.overflow = "";
+    if (!demoCoteProf()) setTimeout(() => { if (!document.querySelector(".donnees-ov") && !demoCoteProf()) DEV.verifier(); }, 0); };
+  ov.querySelector(".ouv-ok").onclick = fermer;
+  if (M) ov.querySelectorAll(".rap-lien").forEach(b => b.onclick = () => { fermer(); guideOuvrir(c, ch, M.manque[+b.dataset.k]); });
+  document.body.appendChild(ov); document.body.style.overflow = "hidden";
+  ov.querySelector(".ouv-ok").focus();
 }
 function renderClasseNv(view, c, chaps){
   if (c.id === "et" && ET_SOUS) chaps = chaps.filter(x => etDuGroupe(x.ch, ET_SOUS));
@@ -1354,6 +1417,8 @@ function renderClasseNv(view, c, chaps){
   const cur = infos.find(x => chapOK(x.ch) && x.ch.verrou && deMonAn(x)) || infos.find(x => chapOK(x.ch) && deMonAn(x)) || infos.find(x => chapOK(x.ch));
   if (cur) box.appendChild(nvHero(c, cur));
   if (cur) { const rp = rappelEnLigne(c, cur.ch, nvLien(c, cur.ch)); if (rp) box.appendChild(rp); }
+  if (cur) { const rr = rappelRevisions(c, cur.ch); if (rr) box.appendChild(rr); }   // 04/12/2026
+  if (cur) setTimeout(() => fenetreOuverture(c, cur.ch), 700);   // 04/12/2026 : fenêtre à l'ouverture du site (après « Où t'es-tu arrêté ? »)
   if (cur) oralFenetre(cur.ch);   // 04/12/2026 : mini-oral
   if (eleve && !S.demo) { const fr = feuilleRouteBox(); if (fr) box.appendChild(fr); }
   const h = document.createElement("h3"); h.className = "nv-h"; h.textContent = "Mes dossiers"; box.appendChild(h);
@@ -1418,7 +1483,7 @@ function nvHero(c, x){
   const gauche = eleve && av.total ? nvAnneau(av.pc, 84, 9, Math.round(100 * av.pc) + " %") : nvTuile(nvIcoDossier(ch.titre), coul, 64, 16);
   const a = av.actuelle, nomEt = !a ? "" : a.type === "Activité" || a.type === "TP" ? a.lab.split(" · ")[0] + " – " + a.titre : a.type === "Cours" ? "le cours (" + a.titre + ")" : a.type === "Animation" ? "l'animation" : a.titre;
   const G = eleve && rythmeDe(ch) ? guideItems(ch) : null, gx = G ? G.L.find(y => !y.fait) : null;   // 04/12/2026
-  const prochaine = !eleve ? "Vue professeur : tous les documents sont ouverts" : gx ? "Maintenant : " + guideNom(gx) : a ? "Prochaine étape : " + nomEt : av.total ? "Toutes les étapes sont faites" : "";
+  const prochaine = !eleve ? "Vue professeur : tous les documents sont ouverts" : gx ? "Maintenant : " + guideNom(gx) + ((n => n ? " (dossier papier p. " + n + ")" : "")(gx.pdc ? null : guidePage(ch, gx.exemple ? "Exemple " + gx.exemple : gx.anim ? "Fiche animation" : gx.num))) : a ? "Prochaine étape : " + nomEt : av.total ? "Toutes les étapes sont faites" : "";
   let ry = "";
   const e = eleve && rythmeDe(ch) ? etatEleve(ch) : null;
   if (e) {
@@ -1485,6 +1550,8 @@ function renderDossierNv(view, c, ch, docs){
   if (ch.chrono) { const j = chronoBox(c, ch); if (j) cote.appendChild(j); }   // 02/12/2026 : séances chronométrées
   if (!cote.children.length) cote.remove();
   { const rp = rappelEnLigne(c, ch, null); if (rp) corpsD.parentNode.insertBefore(rp, corpsD); }
+  { const rr = rappelRevisions(c, ch); if (rr) corpsD.parentNode.insertBefore(rr, corpsD); }   // 04/12/2026
+  setTimeout(() => fenetreOuverture(c, ch), 700);   // 04/12/2026
   const gd = guideBox(c, ch, docs); if (gd) corpsD.parentNode.insertBefore(gd, corpsD);   // 04/12/2026 : « Ce que tu fais maintenant »
   const ol = document.createElement("ol"); ol.className = "nv-parcours"; ol.setAttribute("aria-label", "Déroulé du dossier");
   let cible = null;
@@ -1964,10 +2031,10 @@ function fichesAFaire(){
 function suivreRevisions(uid){
   if (!testsVisibles().length) return;
   unsubRev.push(onSnapshot(query(collection(db, "tests"), where("uid", "==", uid)), snap => {
-    MT = {}; snap.forEach(x => { const v = x.data(); MT[v.test] = v; }); render();
+    MT = {}; snap.forEach(x => { const v = x.data(); MT[v.test] = v; }); S.mtCharge = true; render();
   }, () => {}));
   unsubRev.push(onSnapshot(query(collection(db, "revisions"), where("uid", "==", uid)), snap => {
-    MF = {}; snap.forEach(x => { const v = x.data(); MF[cleF(v.test, v.fiche)] = v; }); render();
+    MF = {}; snap.forEach(x => { const v = x.data(); MF[cleF(v.test, v.fiche)] = v; }); S.mfCharge = true; render();
   }, () => {}));
 }
 async function lireRev(fichier){
@@ -3447,6 +3514,7 @@ function normFacultatifs(){ (CAT.classes || []).forEach(k => (k.chapitres || [])
 (async function init(){
   try {
     CAT = await fetch(BASE + "catalogue-v2.json", {cache:"no-cache"}).then(r => r.json()); normFacultatifs();
+    try { PAGES = await fetch(BASE + "pages-dossier.json", {cache:"no-cache"}).then(r => r.ok ? r.json() : {}); } catch(_) { PAGES = {}; }
     REV = await fetch(BASE + "revisions.json", {cache:"no-cache"}).then(r => r.ok ? r.json() : REV).catch(() => REV);
     EVAL = await fetch(BASE + "evaluations.json", {cache:"no-cache"}).then(r => r.ok ? r.json() : { evaluations: [] }).catch(() => ({ evaluations: [] }));
     $("#who").textContent = CAT.auteur || "";
