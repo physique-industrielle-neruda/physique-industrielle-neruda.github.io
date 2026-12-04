@@ -1229,13 +1229,17 @@ function rappelEnLigne(c, ch, lien){
   const a = e.arret;
   if (a && a.num) { const i = L.findIndex(x => x.num === a.num); if (i > front) front = i; }
   if (front < 0) front = L.length;
+  /* 04/12/2026 : le professeur a voulu débloquer le corrigé d'un exercice et a choisi « Attendre » (r.rappel = { num, at }) */
+  const rq = (S.rythme && S.rythme[chapIdDe(ch)] || {}).rappel, iq = rq && rq.num ? L.findIndex(x => x.num === rq.num) : -1;
+  if (iq > front) front = iq;
   const ouvert = x => { if (!x.pdc) return true;
     const src = L.find(y => y.num === String(x.num).replace(/^Point de cours\s*[–-]\s*/, "")); return !src || !!src.fait; };
   const manque = L.slice(0, front).filter(x => (x.pdc || x.exemple) && !x.fait && ouvert(x));
   if (!manque.length) return null;
   const quoi = x => x.pdc ? "à construire sur le site (bouton « Vérifier »)" : "fais l'exemple, puis ouvre sa correction en ligne";
   const box = document.createElement("section"); box.className = "rap-ligne"; box.setAttribute("role", "status");
-  box.innerHTML = `<b class="rap-t">À faire en ligne avant d'avancer</b>
+  const dem = iq >= 0 && L.slice(0, iq).some(x => manque.includes(x));
+  box.innerHTML = `<b class="rap-t">À faire en ligne avant d'avancer</b>${dem ? `<p class="rap-prof">Le professeur attend que ces étapes soient faites en ligne pour débloquer le corrigé de l'<b>${esc(rq.num.replace(/^Exercice/, "exercice"))}</b>.</p>` : ""}
     <ul>${manque.map(x => `<li><b>${esc(x.titre || x.num)}</b> : ${quoi(x)} <span class="rap-d">(≈ ${esc(heures(x.duree))})</span></li>`).join("")}</ul>
     <p>Ces étapes se valident <b>sur le site</b>, pas sur le papier : tant qu'elles ne sont pas faites en ligne, ta jauge ne les compte pas.</p>
     ${lien ? `<a class="rap-btn" href="${lien}">Ouvrir le dossier</a>` : ""}`;

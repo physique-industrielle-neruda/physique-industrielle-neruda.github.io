@@ -542,6 +542,7 @@ function chapitreGrille(c, g){
       if (val && !d.chapitre && RY.aOral) { const ci = RY.cibleDe(uid);
         if (ci && !ci.fait && ci.corrige === d.corrige.id) { const n = await new Promise(ok => choisirOral((el.find(e => e.uid === uid) || {}).nom, ci.num, ok, true));
           if (n === null) return; if (n) await RY.noterOral(uid, n, ci.num); } }
+      if (val && !(await gardeExercice(RY, d, uid, (el.find(e => e.uid === uid) || {}).nom))) return;   // 04/12/2026
       if (!val && d.chapitre && !confirm((d.test ? "Refermer le test d'entrée pour " : "Refermer le dossier pour ") + (el.find(e => e.uid === uid) || {}).nom + " ?")) return; busy.add(id); render();
       try { if (val) await setDoc(ref(d, uid), { uid, doc:d.corrige.id, classe:c.id, cle: await key(d), at: serverTimestamp() }); else await deleteDoc(ref(d, uid)); }
       catch(e){ toast(e.message === "cles" ? "Clés absentes : importez le fichier dans Réglages." : "Échec, vérifiez la connexion."); }
@@ -998,7 +999,41 @@ function rythmePanel(c, g, el, getP, rerender){
   };
   /* Accès pour l'onglet « Aujourd'hui » (25/11/2026) : mêmes données et mêmes écritures que ce tableau */
   const api = { charge: () => charge, el: () => el, docs: () => DOCS, etatDe, commun, ecrireTous, ref, docId, tpH, aTP, aEss, ailleurs, kc, cocher, passerTP, annulerTP, tpHtml, tpJ, modifierDerniere, absHtml, bindAbs, live: () => absLive && absLive(), sc: sc_ };
-  return { html, bind: () => { bind(); if (aOral) bindOral(); }, stop, cibleDe, noterOral, aOral, api };
+  /* 04/12/2026 : garde-fou avant le corrigé d'un exercice. Pièces en ligne (exemples du cours, points de cours) placées
+     avant cet exercice dans le parcours et pas encore faites par l'élève. « Attendre » écrit r.rappel = { num, at } :
+     l'élève voit tout de suite la bannière « À faire en ligne avant d'avancer » (site, rappelEnLigne). */
+  const manquesAvant = (uid, corrigeId) => {
+    if (!DOCS[uid]) return [];
+    const i = R.items.findIndex(x => x.corrige === corrigeId); if (i < 0) return [];
+    const it = R.items[i]; if (!/^exercice/i.test(it.num || "")) return [];
+    let s; try { s = etatDe({ uid, login: (el.find(e => e.uid === uid) || {}).login }); } catch(_) { return []; }
+    const ess = s.ess, avant = new Set(R.items.slice(0, i).filter(x => (x.exemple || x.pdc) && !(ess && x.horsEss)).map(x => x.num));
+    const ouvert = x => { if (!x.pdc) return true;   // point de cours : seulement s'il est ouvert (corrigé de son activité débloqué), comme sur le site
+      const src = s.items.find(y => y.num === String(x.num).replace(/^Point de cours\s*[–-]\s*/, "")); return !src || !!src.fait; };
+    return s.items.filter(x => avant.has(x.num) && !x.fait && ouvert(x));
+  };
+  const rappeler = async (uid, corrigeId) => { const it = R.items.find(x => x.corrige === corrigeId), num = it ? it.num : ""; try { await setDoc(ref(uid), { uid, doc: docId, classe: c.id, rappel: { num, at: Date.now() }, maj: serverTimestamp() }, { merge: true }); return true; }
+    catch(x){ toast("Rappel impossible (" + (x.code || x.message) + ")."); return false; } };
+  return { html, bind: () => { bind(); if (aOral) bindOral(); }, stop, cibleDe, noterOral, aOral, api, manquesAvant, rappeler };
+}
+/* 04/12/2026 : avertissement avant de débloquer le corrigé d'un exercice dont les exemples / points de cours ne sont pas faits en ligne.
+   Renvoie true pour débloquer quand même, false sinon (« Attendre » envoie le rappel à l'élève). */
+async function gardeExercice(RY, d, uid, nom){
+  if (!RY || !RY.manquesAvant || !d || d.chapitre || !d.corrige) return true;
+  const m = RY.manquesAvant(uid, d.corrige.id); if (!m.length) return true;
+  const lib = x => x.pdc ? (x.titre || x.num) : (x.num || x.titre);
+  const choix = await new Promise(ok => {
+    const ov = document.createElement("div"); ov.className = "or-ov";
+    ov.innerHTML = `<div class="or-box"><b>⚠️ ${esc(nom || "")} : pas encore fait en ligne</b>
+      <p>${m.map(x => "• " + esc(lib(x))).join("<br>")}</p>
+      <p class="note">« Attendre » garde le corrigé fermé et lui affiche tout de suite sur le site le rappel « À faire en ligne avant d'avancer ».</p>
+      <div class="or-btns"><button class="btn ok" data-c="att">Attendre</button><button class="btn ghost" data-c="deb">Débloquer quand même</button><button class="btn ghost" data-c="x">Annuler</button></div></div>`;
+    document.body.appendChild(ov);
+    ov.querySelectorAll("button").forEach(b => b.onclick = () => { ov.remove(); ok(b.dataset.c); });
+  });
+  if (choix === "deb") return true;
+  if (choix === "att" && await RY.rappeler(uid, d.corrige.id)) toast("Rappel envoyé à " + (nom || "l'élève") + ".");
+  return false;
 }
 
 /* ================= Onglet « Aujourd'hui » (25/11/2026) : tableau de bord de la séance, par classe =================
@@ -1048,6 +1083,7 @@ function paneJour(c){
     if (!d.chapitre && RY && RY.aOral) { const ci = RY.cibleDe(uid);
       if (ci && !ci.fait && ci.corrige === d.corrige.id) { const n = await new Promise(ok => choisirOral(nomDe(uid), ci.num, ok, true));
         if (n === null) return; if (n) await RY.noterOral(uid, n, ci.num); } }
+    if (!(await gardeExercice(RY, d, uid, nomDe(uid)))) return false;   // 04/12/2026
     busy.add(id); render();
     try { await setDoc(refD(d, uid), { uid, doc: d.corrige.id, classe: c.id, cle: await key(d), at: serverTimestamp() }); toast("Débloqué pour " + nomDe(uid) + "."); }
     catch(e){ erreur(e); }
@@ -1204,7 +1240,7 @@ function paneJour(c){
             { lib: "En partie", cls: "part", statut: "partiel", fn: () => ecrireM(e, dv.x, "partiel", "En partie") },
             { lib: "Pas fait", cls: "non", statut: "non", fn: () => ecrireM(e, dv.x, "non", "Pas fait") }]
           : dv ? [
-            { lib: "Fait → débloquer", cls: "fait", statut: "fait", fn: async () => { await debloquerUn(d, e.uid); await ecrireM(e, dv.x, "fait", "Fait"); } },
+            { lib: "Fait → débloquer", cls: "fait", statut: "fait", fn: async () => { if (await debloquerUn(d, e.uid) === false) return; await ecrireM(e, dv.x, "fait", "Fait"); } },
             { lib: "En partie", cls: "part", statut: "partiel", fn: () => ecrireM(e, dv.x, "partiel", "En partie") },
             { lib: "Pas fait", cls: "non", statut: "non", fn: () => ecrireM(e, dv.x, "non", "Pas fait") }]
           : [{ lib: "Fait → débloquer le corrigé", cls: "fait", statut: "fait", fn: () => debloquerUn(d, e.uid) },
