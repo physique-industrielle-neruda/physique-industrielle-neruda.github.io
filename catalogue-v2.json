@@ -2574,7 +2574,7 @@
       ]
      },
      "rythme": {
-      "marge": 1.0,
+      "marge": 0.5,
       "seances": {
        "et2a": [
         1
@@ -2710,7 +2710,7 @@
         "titre": "Exercice 3",
         "duree": 0.25,
         "corrige": "et-les-chaines-de-mesure-2eta-corrige-exercice-3",
-        "horsEss": true
+        "facultatif": true
        },
        {
         "num": "Activité 3",
@@ -2772,10 +2772,10 @@
        {
         "num": "Animation",
         "titre": "Animation – Révision de la chaîne de mesure",
-        "duree": 1.0,
+        "duree": 0,
         "anim": true,
         "questions": 24,
-        "horsEss": true
+        "maison": true
        },
        {
         "num": "Parcours",
@@ -2798,7 +2798,8 @@
       "aussi": [
        "donovan.f",
        "mathis.c"
-      ]
+      ],
+      "allegement": "04/12/2026 : moins d'heures pour les apprentis (2ETA ≈ 60 % des heures des 2ET) : exercice 3 facultatif (hors jauge, hors note), animation à la maison obligatoire (0 min en classe, comptée dans la note d'investissement), marge 30 min. Dossier papier inchangé."
      }
     },
     {
