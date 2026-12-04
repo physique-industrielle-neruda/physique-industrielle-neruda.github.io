@@ -856,7 +856,7 @@ function visibleClasses(){
 
 function renderNav(){
   const nav = $("#classes"); nav.innerHTML = "";
-  const items = visibleClasses().map(c => ({id:c.id, n:c.court, mini:c.mini||c.court, s:c.sous}));
+  const items = visibleClasses().flatMap(c => c.id === "et" && etScinde() ? ET_ONGLETS.map(o => ({...o})) : [{id:c.id, n:c.court, mini:c.mini||c.court, s:c.sous}]);
   /* Onglet « Mes compétences » (24/11/2026), juste après la classe : suivi sur tous les dossiers de l'année */
   if (S.user && !S.prof && !S.tous && S.site && chapsCompetencesEleve().length) items.push({id:"mes-competences", n:"Mes compétences", mini:"Compét.", s:"Mon suivi sur l'année"});
   /* Onglet « Mes évaluations » de l'élève, juste après sa classe (24/11/2026) */
@@ -1049,7 +1049,21 @@ function remplirParNumero(c, docs, parent, k0, forceOpen){
    points de cours, tests) sont inchangées. Classes concernées : NOUVELLE_UI (essai sur le BTS CIRA). */
 const NOUVELLE_UI = new Set(["cira", "et", "cim"]);
 let DOSSIER_VU = null, ALLER_ETAPE = false;
-const nvLien = (c, ch) => "#" + c.id + "/" + encodeURIComponent(ch.titre);
+/* 04/12/2026 : côté professeur, l'onglet « ET » est remplacé par trois onglets de classe 1ETA | 2ET | 2ETA
+   (rien ne change pour les élèves). ET_SOUS = onglet ET ouvert (null hors ET ou côté élève). */
+const ET_ONGLETS = [
+  {id:"et1a", n:"1ETA", mini:"1ETA", s:"ET 1re année · apprentis"},
+  {id:"et2", n:"2ET", mini:"2ET", s:"ET 2e année · scolaires"},
+  {id:"et2a", n:"2ETA", mini:"2ETA", s:"ET 2e année · apprentis"}];
+let ET_SOUS = null;
+const etScinde = () => !!(S.user && (S.prof || S.evals) && !S.demo);
+function etDuGroupe(ch, g){
+  const a = ch.annee || 0;
+  if (g === "et1a") return a !== 2;
+  return a !== 1 && rubriquesEt2(ch).includes(g);
+}
+const etGroupeDe = ch => (ch.annee || 0) === 1 ? "et1a" : (rubriquesEt2(ch)[0] || "et2");
+const nvLien = (c, ch) => "#" + (c.id === "et" && ET_SOUS ? ET_SOUS : c.id) + "/" + encodeURIComponent(ch.titre);
 const nvSvg = (p, t, sw) => `<svg viewBox="0 0 24 24" width="${t}" height="${t}" fill="none" stroke="currentColor" stroke-width="${sw || 1.7}" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${p}</svg>`;
 const NV_COCHE = '<path d="M5 12l5 5 9-10"/>';
 const NV_ICO = {
@@ -1228,10 +1242,12 @@ function rappelEnLigne(c, ch, lien){
   return box;
 }
 function renderClasseNv(view, c, chaps){
+  if (c.id === "et" && ET_SOUS) chaps = chaps.filter(x => etDuGroupe(x.ch, ET_SOUS));
   if (DOSSIER_VU) { const x = chaps.find(y => y.ch.titre === DOSSIER_VU); if (x) { renderDossierNv(view, c, x.ch, x.docs); return; } }
   const box = document.createElement("div"); box.className = "nv"; view.appendChild(box);
   const head = document.createElement("div"); head.className = "classhead";
-  head.innerHTML = `<h2>${esc(c.nom)}</h2>`;
+  const ongletEt = c.id === "et" && ET_SOUS ? ET_ONGLETS.find(o => o.id === ET_SOUS) : null;
+  head.innerHTML = `<h2>${esc(ongletEt ? ongletEt.n + " · " + ongletEt.s : c.nom)}</h2>`;
   box.appendChild(head);
   if (!chaps.length) { const p = document.createElement("p"); p.className = "empty"; p.textContent = "Aucun document pour l'instant."; box.appendChild(p); return; }
   const eleve = eleveRev();
@@ -1246,6 +1262,13 @@ function renderClasseNv(view, c, chaps){
   const h = document.createElement("h3"); h.className = "nv-h"; h.textContent = "Mes dossiers"; box.appendChild(h);
   /* 04/12/2026 : côté professeur seulement, la 2e année ET est scindée en deux rubriques « 2ET » et « 2ETA »
      (un dossier commun aux deux classes apparaît dans les deux). Les élèves ne voient aucun changement. */
+  if (c.id === "et" && ET_SOUS) {
+    const grille = document.createElement("div"); grille.className = "nv-grille";
+    infos.forEach(x => grille.appendChild(nvCarteDossier(c, x, x === cur)));
+    box.appendChild(grille);
+    const m1 = bandeauMethode(chaps); if (m1) { m1.style.marginTop = "22px"; box.appendChild(m1); }
+    return;
+  }
   if (c.id === "et" && (S.prof || S.evals) && !S.demo) {
     const sections = [];
     [2, 1, 0].forEach(a => {
@@ -1336,7 +1359,7 @@ function renderDossierNv(view, c, ch, docs){
   const box = document.createElement("div"); box.className = "nv"; view.appendChild(box);
   const idx = c.chapitres.indexOf(ch), coul = NV_TEINTES[Math.max(0, idx) % NV_TEINTES.length];
   const ok = chapOK(ch), E = ok ? nvEtapes(c, ch, docs) : [], av = nvAvancement(E);
-  const retour = document.createElement("a"); retour.className = "nv-retour"; retour.href = "#" + c.id;
+  const retour = document.createElement("a"); retour.className = "nv-retour"; retour.href = "#" + (c.id === "et" && ET_SOUS ? ET_SOUS : c.id);
   retour.innerHTML = nvSvg('<path d="M15 6l-6 6 6 6"/>', 18, 2) + "Mes dossiers";
   box.appendChild(retour);
   const st = !ok ? "Dossier verrouillé" : eleve && av.total ? E.length + " étapes · " + av.faites + " sur " + av.total + " terminée" + (av.faites > 1 ? "s" : "") : E.length + " étapes" + (eleve ? "" : " · vue professeur");
@@ -1435,7 +1458,7 @@ function render(){
   const q = $("#q").value.trim().toLowerCase();
   let found = 0;
   if (S.user && (q || current === "outils")) found += renderOutils(view, q);
-  const classes = q ? visibleClasses() : visibleClasses().filter(c => c.id === current);
+  const classes = q ? visibleClasses() : visibleClasses().filter(c => c.id === (ET_SOUS ? "et" : current));
   for (const c of classes) {
     let chaps = c.chapitres.filter(anneeOK).map(ch => ({ch, docs: ch.docs.filter(d => docCompOK(ch, d)).filter(d => !q || (chapOK(ch) && (d.titre + " " + d.type + " " + ch.titre).toLowerCase().includes(q)))}))
       .filter(x => x.docs.length);
@@ -2830,11 +2853,17 @@ function route(){
   let dv = null; if (cut >= 0) { try { dv = decodeURIComponent(brut.slice(cut + 1)); } catch(_) { dv = brut.slice(cut + 1); } }
   const changeDossier = dv !== DOSSIER_VU; DOSSIER_VU = dv;
   VUE_REV = null;
-  const ids = visibleClasses().map(c => c.id);
+  let ids = visibleClasses().map(c => c.id);
+  let h2 = h;
+  if (etScinde() && ids.includes("et")) {
+    ids = ids.flatMap(i => i === "et" ? ET_ONGLETS.map(o => o.id) : [i]);
+    if (h === "et") { const etc = CAT.classes.find(k => k.id === "et"), chv = dv && etc && etc.chapitres.find(x => x.titre === dv); h2 = chv ? etGroupeDe(chv) : (ET_SOUS || "et1a"); }
+  }
   if (!S.user) current = "connexion";
-  else current = ((h === "evaluations" || h === "calendrier") && S.evals) ? h : (h === "mes-evaluations" && !S.prof && !S.tous && S.site) ? h : (h === "mes-competences" && !S.prof && !S.tous && S.site) ? h : (h === "revisions" && testsVisibles().length) ? h : ids.includes(h) || (h === "outils" && (CAT.outils || []).length) ? h : (S.site || ids[0]);
+  else current = ((h === "evaluations" || h === "calendrier") && S.evals) ? h : (h === "mes-evaluations" && !S.prof && !S.tous && S.site) ? h : (h === "mes-competences" && !S.prof && !S.tous && S.site) ? h : (h === "revisions" && testsVisibles().length) ? h : ids.includes(h2) ? h2 : (h === "outils" && (CAT.outils || []).length) ? h : (S.site || ids[0]);
   if (S.user && S.demo && S.demoCfg && (h === "demo-appli" || h === "demo-calendrier")) current = h;
   if (S.user && S.demo && (!S.demoCfg || h === "demo")) current = "demo";
+  ET_SOUS = ET_ONGLETS.some(o => o.id === current) && etScinde() ? current : null;
   render();
   if (changeDossier && !ALLER_ETAPE) window.scrollTo(0, 0);
 }
