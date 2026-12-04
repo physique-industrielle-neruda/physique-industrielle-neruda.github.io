@@ -80,6 +80,8 @@ nav.classes button[aria-pressed="true"] .n,nav.classes button[aria-pressed="true
 .btn{font:inherit;font-weight:700;border:0;border-radius:8px;padding:10px 16px;cursor:pointer;background:var(--ink);color:var(--surface)}
 .err{color:var(--accent);font-weight:700;margin:8px 0 0;min-height:1.2em}
 
+.oral-band{margin:4px 0 10px;padding:10px 12px;background:#FFF2CC;border-left:4px solid #C55A11;border-radius:8px;font-size:.92rem;line-height:1.45;color:#5A2A08}
+.oral-box h2{background:#C55A11}.oral-act span{color:#5A6577;font-size:.9em}.oral-pied{font-size:.88rem;color:#5A6577}
 .ry-oral{margin:6px 0;padding:6px 10px;background:#FFF2CC;border-left:4px solid #C55A11;font-size:.9rem}
 .methode-fiche{display:inline-block;margin-top:6px;font-weight:bold;color:var(--ink)}
 .donnees-ov{position:fixed;inset:0;z-index:60;background:rgba(15,25,40,.55);display:flex;align-items:center;justify-content:center;padding:14px}
@@ -605,7 +607,9 @@ async function chapKey(id){
 }
 
 async function openDoc(cls, d, download){
-  if (corrFiligrane(d)) return ouvrirCorrige(cls, d);   // 30/11/2026 : corrigé élève en filigrane, jamais téléchargé
+  if (corrFiligrane(d)) return ouvrirCorrige(cls, d);
+  if (!d.corrige && eleveRev()) { try { const chO = chapDe(cls, d), ciO = oralEnCours(chO);   // 04/12/2026 : mini-oral
+    if (ciO && numeroDoc(d) === ciO.num) setTimeout(() => oralFenetre(chO, true), 400); } catch(_) {} }   // 30/11/2026 : corrigé élève en filigrane, jamais téléchargé
   let w = null;
   if (!download) { w = window.open("", "_blank"); if (w) { try { w.document.title = d.titre; w.document.body.innerHTML = "<p style='font:16px sans-serif;padding:20px'>Ouverture de « " + esc(d.titre) + " »…</p>"; } catch(e){} } }
   try {
@@ -1237,6 +1241,7 @@ function renderClasseNv(view, c, chaps){
   const cur = infos.find(x => chapOK(x.ch) && x.ch.verrou && deMonAn(x)) || infos.find(x => chapOK(x.ch) && deMonAn(x)) || infos.find(x => chapOK(x.ch));
   if (cur) box.appendChild(nvHero(c, cur));
   if (cur) { const rp = rappelEnLigne(c, cur.ch, nvLien(c, cur.ch)); if (rp) box.appendChild(rp); }
+  if (cur) oralFenetre(cur.ch);   // 04/12/2026 : mini-oral
   if (eleve && !S.demo) { const fr = feuilleRouteBox(); if (fr) box.appendChild(fr); }
   const h = document.createElement("h3"); h.className = "nv-h"; h.textContent = "Mes dossiers"; box.appendChild(h);
   /* ET : dossiers rangés par année (celle de l'élève d'abord) */
@@ -1324,8 +1329,11 @@ function renderDossierNv(view, c, ch, docs){
   { const rp = rappelEnLigne(c, ch, null); if (rp) corpsD.parentNode.insertBefore(rp, corpsD); }
   const ol = document.createElement("ol"); ol.className = "nv-parcours"; ol.setAttribute("aria-label", "Déroulé du dossier");
   let cible = null;
+  const ciOral = oralEnCours(ch);   // 04/12/2026 : bandeau du mini-oral en haut de son activité
+  if (ciOral) E.forEach(e => { if (e.type === "Activité" && e.cle.endsWith("/" + ciOral.num)) { e.oral = true; e.ch = ch; } });
   E.forEach((e, i) => { const li = nvEtape(c, e, i + 1, e === av.actuelle, false); if (e === av.actuelle) cible = li; ol.appendChild(li); });
   corpsD.appendChild(ol);
+  oralFenetre(ch);
   if (ALLER_ETAPE) { ALLER_ETAPE = false; if (cible) requestAnimationFrame(() => cible.scrollIntoView({ block: "start", behavior: "smooth" })); }
 }
 function nvEtape(c, e, n, actuelle, ouvrir){
@@ -1338,8 +1346,11 @@ function nvEtape(c, e, n, actuelle, ouvrir){
   const d = document.createElement("details"); d.className = "nv-carte";
   if (ouvrir || opened.has(e.cle) || (actuelle && !fermes.has(e.cle))) d.open = true;
   d.innerHTML = `<summary>${nvTuile(T.ico, T.c, 38, 10)}<span class="txt"><span class="lab" style="--c:${T.c}">${esc(e.lab)}</span><span class="tt">${esc(e.titre)}</span></span>${etat ? `<span class="nv-etat ${e.etat}">${esc(etat)}</span>` : ""}<span class="nv-chev" aria-hidden="true"></span></summary>`;
-  d.addEventListener("toggle", () => { if (d.open) { opened.add(e.cle); fermes.delete(e.cle); } else { opened.delete(e.cle); fermes.add(e.cle); } });
+  d.addEventListener("toggle", () => { if (d.open) { opened.add(e.cle); fermes.delete(e.cle); if (e.oral) oralFenetre(e.ch, true); } else { opened.delete(e.cle); fermes.add(e.cle); } });
   const corps = document.createElement("div");
+  if (e.oral) { const o = document.createElement("div"); o.className = "oral-band"; o.setAttribute("role", "note");
+    o.innerHTML = "🎤 <b>Ton mini-oral est sur cette activité.</b> À la fin, quand tu appelles le professeur pour le corrigé, tu lui expliques en une minute ce que tu as fait et ce que tu en conclus.";
+    corps.appendChild(o); }
   if (e.note) { const n = document.createElement("div"); n.className = "nv-note"; n.style.cssText = "background:#FBE5D6;border-left:4px solid #C55A11;border-radius:8px;padding:10px 12px;margin:4px 0 10px;font-size:.92rem;line-height:1.45;color:#5A2A08";
     n.innerHTML = e.note; corps.appendChild(n); }   // 02/12/2026 : animation « à la maison, obligatoire » (texte fixe du code, pas de contenu élève)
   if (e.test) { const ul = document.createElement("ul"); ul.className = "docs"; ul.appendChild(ligneTest(c, e.test)); corps.appendChild(ul); }
@@ -1576,6 +1587,47 @@ function oralBox(ch, apercu){
   if (!ci) return "";
   if (ci.fait) return `<p class="ry-oral">🎤 Mini-oral fait${ci.act ? " (" + esc(ci.act) + ")" : ""}. Merci !</p>`;
   return `<p class="ry-oral">🎤 <b>Ton mini-oral${ci.libre ? "" : " : à la fin de l'" + esc(ci.num)}.</b> Quand tu appelles le professeur pour le corrigé, tu lui expliques en une minute ce que tu as fait et ce que tu en conclus.${ci.libre ? " Préviens-le dès ta prochaine activité terminée." : ""}</p>`;
+}
+/* 04/12/2026 : bannière du mini-oral. Quand l'élève commence l'activité de son mini-oral (activités papier précédentes
+   corrigées, cette activité ou une suivante déclarée à « Où t'es-tu arrêté ? », ou un document de l'activité ouvert),
+   une fenêtre s'ouvre toute seule une fois (« J'ai compris »), puis un bandeau reste en haut de l'activité dans le
+   parcours, jusqu'à ce que le professeur saisisse le niveau. Suit l'oral s'il est reporté. Jamais en TP. */
+function oralEnCours(ch){
+  if (!eleveRev() || !ch || !rythmeDe(ch) || !chapOK(ch)) return null;
+  const ci = oralCible(ch, (S.rythme || {})[chapIdDe(ch)], S.corrAt);
+  return ci && !ci.fait && !ci.libre ? ci : null;
+}
+function oralCommence(ch, ci){
+  let e = null; try { e = etatEleve(ch); } catch(_) {}
+  if (!e || !e.items) return false;
+  const L = e.items.filter(x => !x.parcours && !(e.ess && x.horsEss));
+  const i = L.findIndex(x => x.num === ci.num); if (i < 0) return false;
+  if (e.arret && e.arret.num && L.findIndex(x => x.num === e.arret.num) >= i) return true;
+  const papier = x => !!(x.corrige && (!x.tp || tpDansJauge(ch)));
+  return L.slice(0, i).every(x => !papier(x) || x.fait);
+}
+const ORAL_VUS = new Set();
+let ORAL_ATTENTE = false;
+const oralCle = (ch, ci) => "oral-vu." + (S.user ? S.user.uid : "") + "." + chapIdDe(ch) + "." + ci.num;
+function oralVu(k){ if (ORAL_VUS.has(k)) return true; try { return !!localStorage.getItem(k); } catch(_) { return false; } }
+function oralFenetre(ch, force){
+  const ci = oralEnCours(ch); if (!ci) return;
+  if (!force && !oralCommence(ch, ci)) return;
+  const k = oralCle(ch, ci); if (oralVu(k) || document.querySelector(".oral-ov")) return;
+  if (document.querySelector(".donnees-ov,.fiche-ov,.dv-ov")) {   // une autre fenêtre est ouverte : on attend qu'elle se ferme
+    if (!ORAL_ATTENTE) { ORAL_ATTENTE = true; setTimeout(() => { ORAL_ATTENTE = false; oralFenetre(ch, force); }, 1500); }
+    return;
+  }
+  const ov = document.createElement("div"); ov.className = "donnees-ov oral-ov";
+  ov.innerHTML = `<div class="donnees-box oral-box" role="dialog" aria-modal="true" aria-label="Ton mini-oral"><h2>🎤 Ton mini-oral, c'est sur cette activité</h2>
+    <p class="oral-act"><b>${esc(ci.num)}${ci.titre ? " – " + esc(ci.titre) : ""}</b>${ci.report ? " <span>(ton mini-oral a été reporté sur cette activité)</span>" : ""}</p>
+    <p>À la fin de l'activité, quand tu appelles le professeur pour le corrigé, tu lui expliques <b>en une minute</b> ce que tu as fait et ce que tu en conclus.</p>
+    <p>Prépare-le au fil de l'activité : ce que tu cherchais, comment tu as fait, ton résultat.</p>
+    <p class="oral-pied">Ce mini-oral ne compte pas dans ta note : il sert seulement à ton profil de compétences (Communiquer).</p>
+    <button type="button">J'ai compris</button></div>`;
+  ov.querySelector("button").onclick = () => { ORAL_VUS.add(k); try { localStorage.setItem(k, String(Date.now())); } catch(_) {} ov.remove(); document.body.style.overflow = ""; };
+  document.body.appendChild(ov); document.body.style.overflow = "hidden";
+  ov.querySelector("button").focus();
 }
 /* ================= Séances chronométrées (02/12/2026, 2ET « Révisions E4 – électricité ») =================
    Le professeur lance le chrono (« Top départ ») depuis son appli. L'élève clique « J'ai lu la fiche », puis
