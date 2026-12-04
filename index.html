@@ -1244,6 +1244,26 @@ function renderClasseNv(view, c, chaps){
   if (cur) oralFenetre(cur.ch);   // 04/12/2026 : mini-oral
   if (eleve && !S.demo) { const fr = feuilleRouteBox(); if (fr) box.appendChild(fr); }
   const h = document.createElement("h3"); h.className = "nv-h"; h.textContent = "Mes dossiers"; box.appendChild(h);
+  /* 04/12/2026 : côté professeur seulement, la 2e année ET est scindée en deux rubriques « 2ET » et « 2ETA »
+     (un dossier commun aux deux classes apparaît dans les deux). Les élèves ne voient aucun changement. */
+  if (c.id === "et" && (S.prof || S.evals) && !S.demo) {
+    const sections = [];
+    [2, 1, 0].forEach(a => {
+      const xs = infos.filter(x => (x.ch.annee || 0) === a); if (!xs.length) return;
+      if (a === 2) {
+        sections.push(["2e année · 2ET (scolaires)", xs.filter(x => rubriquesEt2(x.ch).includes("et2"))]);
+        sections.push(["2e année · 2ETA (apprentis)", xs.filter(x => rubriquesEt2(x.ch).includes("et2a"))]);
+      } else sections.push([a === 1 ? "1re année" : "Autres dossiers", xs]);
+    });
+    sections.filter(([, xs]) => xs.length).forEach(([nom, xs]) => {
+      const st = document.createElement("h4"); st.className = "nv-an"; st.textContent = nom; box.appendChild(st);
+      const grille = document.createElement("div"); grille.className = "nv-grille";
+      xs.forEach(x => grille.appendChild(nvCarteDossier(c, x, x === cur)));
+      box.appendChild(grille);
+    });
+    const m0 = bandeauMethode(chaps); if (m0) { m0.style.marginTop = "22px"; box.appendChild(m0); }
+    return;
+  }
   /* ET : dossiers rangés par année (celle de l'élève d'abord) */
   const ans = [...new Set(infos.map(x => x.ch.annee || 0))].sort((a, b) => (b === mon) - (a === mon) || b - a);
   ans.forEach(a => {
@@ -1253,6 +1273,23 @@ function renderClasseNv(view, c, chaps){
     box.appendChild(grille);
   });
   const m = bandeauMethode(chaps); if (m) { m.style.marginTop = "22px"; box.appendChild(m); }
+}
+/* 04/12/2026 : à quelle(s) classe(s) de 2e année ET appartient un dossier (vue professeur uniquement).
+   Ordre : liste explicite ci-dessous, puis « (2ETA) » / « (2ET) » dans le titre, puis rythme.groupes ; sinon commun aux deux. */
+const RUBRIQUES_ET2 = {
+  "Le hacheur": ["et2"],
+  "Le moteur asynchrone": ["et2"],
+  "Les chaînes de mesure": ["et2"],
+  "Révisions E4 – électricité": ["et2"],
+  "Sources, conversions et stockage de l'énergie": ["et2"]
+};
+function rubriquesEt2(ch){
+  if (RUBRIQUES_ET2[ch.titre]) return RUBRIQUES_ET2[ch.titre];
+  if (/\(2ETA\)/i.test(ch.titre)) return ["et2a"];
+  if (/\(2ET\)/i.test(ch.titre)) return ["et2"];
+  const g = ch.rythme && ch.rythme.groupes;
+  if (g && g.length) return g.filter(x => x === "et2" || x === "et2a");
+  return ["et2", "et2a"];
 }
 function nvHero(c, x){
   const eleve = eleveRev(), ch = x.ch, av = x.av;
