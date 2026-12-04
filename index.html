@@ -302,6 +302,19 @@ li.fresh{animation:fresh 2.4s ease-out}
 li.pdc-fait .meta{color:#1f7a3f;font-weight:600}
 li.pdc-cours .meta{color:#b45309;font-weight:600}
 li.pdc-gris{opacity:.6}
+.guide{margin:14px 0;padding:14px 16px;border:1px solid #2E75B6;border-left:6px solid #1F3864;border-radius:10px;background:#EEF4FB;scroll-margin-top:12px}
+[data-theme="dark"] .guide{background:#16243A;border-color:#3D6EA8}
+.guide .guide-t{display:block;color:var(--ink);text-transform:uppercase;letter-spacing:.03em;font-size:.92rem;margin-bottom:6px}
+.guide p{margin:6px 0}.guide .guide-nom{color:var(--accent);font-size:1.05em}
+.guide .guide-pas{margin:6px 0;padding-left:22px}.guide .guide-pas li{margin:3px 0}
+.guide .guide-fin{font-size:.92rem}
+.guide .guide-docs ul.docs{margin:8px 0}
+.guide .guide-boucle{margin-top:10px;font-size:.85rem;color:var(--muted)}
+.guide .guide-boucle ul{display:inline-flex;flex-wrap:wrap;gap:6px;list-style:none;margin:4px 0 0;padding:0}
+.guide .guide-boucle li{padding:2px 8px;border-radius:999px;border:1px solid var(--grid);background:var(--surface)}
+.guide .guide-boucle li.ok{color:var(--ok);border-color:var(--ok)}
+.guide .guide-boucle li.now{color:#fff;background:var(--accent);border-color:var(--accent);font-weight:700}
+.rap-ligne .rap-lien{font:inherit;font-weight:700;color:var(--accent);background:none;border:0;padding:0;text-decoration:underline;cursor:pointer}
 .rap-ligne{margin:14px 0;padding:12px 14px;border:1px solid var(--accent);border-left:5px solid var(--accent);border-radius:10px;background:var(--accent-soft)}
 .rap-ligne .rap-t{display:block;color:var(--accent);text-transform:uppercase;letter-spacing:.03em;font-size:.9rem;margin-bottom:4px}
 .rap-ligne ul{margin:6px 0;padding-left:18px}.rap-ligne li{margin:3px 0}.rap-ligne p{margin:6px 0 0;font-size:.92rem}
@@ -1216,6 +1229,85 @@ function nvAvancement(E){
   return { total: suivies.length, faites, pc: suivies.length ? faites / suivies.length : 0, actuelle };
 }
 
+/* ================= Guide « Ce que tu fais maintenant » (04/12/2026) =================
+   Les élèves se perdaient dans le dossier (où est la correction de l'exemple 1 ? que faire après ?).
+   En haut de la page du dossier (élève, dossiers avec jauge) : l'étape en cours de la boucle, en gras, avec la consigne
+   et les fichiers à ouvrir directement (exemple → sa correction, point de cours, coups de pouce, corrigé…),
+   et la boucle en cours en pastilles (✓ fait, ● maintenant, ○ à venir). Rien ne change pour le professeur. */
+function guideItems(ch){
+  const e = etatEleve(ch); if (!e || !e.items) return null;
+  const L = e.items.filter(x => !(e.ess && x.horsEss) && !(x.tp && !tpDansJauge(ch)));
+  return { e, L };
+}
+function guideNom(x){
+  if (x.pdc) return x.num;
+  if (x.exemple) return "Exemple " + x.exemple;
+  if (x.anim) return "Animation";
+  if (x.parcours) return "Mon parcours avant l'évaluation";
+  return x.num;
+}
+function guidePartie(x){ const m = String(x.titre || "").match(/partie\s*(\d+)/i); return m ? m[1] : null; }
+function guideDocsDe(docs, x){
+  if (x.pdc) return docs.filter(d => d.type === "Point de cours" && (d.pdc === x.pdc || d.titre === x.num));
+  if (x.anim) return docs.filter(d => d.rubrique === "Animation");
+  if (x.parcours) return docs.filter(d => d.format === "parcours");
+  return docs.filter(d => d.type !== "Point de cours" && numeroDoc(d) === x.num);
+}
+function guideBox(c, ch, docs){
+  if (!eleveRev() || !rythmeDe(ch)) return null;
+  const G = guideItems(ch); if (!G) return null;
+  const { L } = G;
+  const i = L.findIndex(x => !x.fait);
+  const box = document.createElement("section"); box.className = "guide"; box.setAttribute("aria-label", "Ce que tu fais maintenant");
+  if (i < 0) { box.innerHTML = `<b class="guide-t">Dossier terminé</b><p>Toutes les étapes sont faites. Révise avec les cartes (rubrique « Réviser ») avant l'évaluation.</p>`; return box; }
+  const x = L[i];
+  /* boucle en cours : de la dernière activité/TP avant l'étape jusqu'à la suivante (exclue) */
+  const estDebut = y => /^(Activité|TP)\s/.test(y.num) && !y.pdc;
+  let a = i; while (a > 0 && !estDebut(L[a])) a--;
+  let b = i + 1; while (b < L.length && !estDebut(L[b])) b++;
+  const boucle = L.slice(a, b);
+  const pastilles = boucle.map(y => `<li class="${y === x ? "now" : y.fait ? "ok" : ""}">${y.fait ? "✓" : y === x ? "●" : "○"} ${esc(guideNom(y))}</li>`).join("");
+  const nom = `<b class="guide-nom">${esc(guideNom(x))}</b>`;
+  let consigne = "", fin = "";
+  const exDoc = docs.find(d => d.format === "exemples"), cours = docs.find(d => d.type === "Cours");
+  if (x.exemple) {
+    const p = guidePartie(x);
+    consigne = `<ol class="guide-pas"><li>Lis ${p ? "la <b>partie " + esc(p) + "</b>" : "la partie"} de « L'essentiel du dossier » (cours de ton dossier papier).</li>
+      <li>Fais l'${nom} dans ton dossier papier.</li><li>Vérifie-toi avec sa correction :</li></ol>`;
+  } else if (x.pdc) {
+    consigne = `<p>Construis le ${nom} <b>en ligne</b> : réponds à chaque étape et clique sur « Vérifier ». Il reste ensuite sur le site pour réviser.</p>`;
+  } else if (x.anim) {
+    consigne = `<p>Fais l'${nom} en ligne (reprise des notions du dossier), avec sa fiche animation.</p>`;
+  } else if (x.parcours) {
+    consigne = `<p>Dernière étape avant l'évaluation : fais ${nom} en ligne.</p>`;
+  } else if (x.corrige) {
+    const art = /^Exercice/.test(x.num) ? "l'" : /^TP/.test(x.num) ? "le " : "l'";
+    const arret = G.e.arret && G.e.arret.num === x.num;
+    consigne = `<p>Fais ${art}${nom}${x.titre && x.titre !== x.num ? " – " + esc(String(x.titre).replace(/^.*?[–-]\s*/, "")) : ""} dans ton <b>dossier papier</b>.</p>`;
+    fin = `<p class="guide-fin">Tu bloques ? Ouvre la fiche <b>coups de pouce</b> ci-dessus. Tu as fini ? <b>Appelle le professeur</b> : il vérifie ton dossier et débloque ton corrigé${/^Exercice/.test(x.num) ? "" : ", puis le point de cours s'ouvre"}.${arret ? " (Tu as indiqué en être là : s'il a déjà vérifié, attends qu'il débloque.)" : ""}</p>`;
+  }
+  box.innerHTML = `<b class="guide-t">Ce que tu fais maintenant</b>${consigne}<div class="guide-docs"></div>${fin}
+    <div class="guide-boucle"><span>Ta boucle :</span><ul>${pastilles}</ul></div>`;
+  const zone = box.querySelector(".guide-docs"), ul = document.createElement("ul"); ul.className = "docs";
+  if (x.exemple && exDoc) {
+    const li = document.createElement("li"); li.className = "guide-ex";
+    li.innerHTML = `<span class="type corr">Exemple ${esc(String(x.exemple))}</span><span class="title">Correction de l'exemple ${esc(String(x.exemple))}<span class="meta">Seulement après l'avoir fait : elle s'ouvre directement au bon endroit</span></span>
+      <span class="actions"><button class="open" type="button">J'ai fait l'exemple ${esc(String(x.exemple))} : voir la correction</button></span>`;
+    li.querySelector("button").onclick = () => ouvrirExemples(c, exDoc, x.exemple);
+    ul.appendChild(li);
+    if (cours) ul.appendChild(docRow(c, cours));
+  } else guideDocsDe(docs, x).forEach(d => ul.appendChild(docRow(c, d)));
+  if (ul.children.length) zone.appendChild(ul); else zone.remove();
+  return box;
+}
+/* ouvre la ligne correspondante (point de cours, correction d'exemple) depuis un rappel */
+function guideOuvrir(c, ch, x){
+  const docs = (ch.docs || []);
+  if (x.exemple) { const d = docs.find(y => y.format === "exemples"); if (d) ouvrirExemples(c, d, x.exemple); return; }
+  const d = guideDocsDe(docs, x)[0]; if (!d) return;
+  const b = docRow(c, d).querySelector("button.open"); if (b) b.click();
+}
+
 /* 03/12/2026 : rappel automatique « À faire en ligne » (accueil de la classe et page du dossier).
    Pièces suivies par le site (point de cours, exemples) pas faites alors que l'élève est déjà plus loin sur le papier
    (pièce déclarée à « Où t'es-tu arrêté ? » ou première pièce papier pas encore vérifiée). Point de cours : seulement s'il est ouvert. */
@@ -1240,9 +1332,10 @@ function rappelEnLigne(c, ch, lien){
   const box = document.createElement("section"); box.className = "rap-ligne"; box.setAttribute("role", "status");
   const dem = iq >= 0 && L.slice(0, iq).some(x => manque.includes(x));
   box.innerHTML = `<b class="rap-t">À faire en ligne avant d'avancer</b>${dem ? `<p class="rap-prof">Le professeur attend que ces étapes soient faites en ligne pour débloquer le corrigé de l'<b>${esc(rq.num.replace(/^Exercice/, "exercice"))}</b>.</p>` : ""}
-    <ul>${manque.map(x => `<li><b>${esc(x.titre || x.num)}</b> : ${quoi(x)} <span class="rap-d">(≈ ${esc(heures(x.duree))})</span></li>`).join("")}</ul>
+    <ul>${manque.map((x, k) => `<li><button class="rap-lien" type="button" data-k="${k}">${esc(guideNom(x))}</button> : ${quoi(x)} <span class="rap-d">(≈ ${esc(heures(x.duree))})</span></li>`).join("")}</ul>
     <p>Ces étapes se valident <b>sur le site</b>, pas sur le papier : tant qu'elles ne sont pas faites en ligne, ta jauge ne les compte pas.</p>
     ${lien ? `<a class="rap-btn" href="${lien}">Ouvrir le dossier</a>` : ""}`;
+  box.querySelectorAll(".rap-lien").forEach(b => b.onclick = () => guideOuvrir(c, ch, manque[+b.dataset.k]));   // 04/12/2026
   return box;
 }
 function renderClasseNv(view, c, chaps){
@@ -1324,7 +1417,8 @@ function nvHero(c, x){
   const coul = NV_TEINTES[Math.max(0, c.chapitres.indexOf(x.ch)) % NV_TEINTES.length];
   const gauche = eleve && av.total ? nvAnneau(av.pc, 84, 9, Math.round(100 * av.pc) + " %") : nvTuile(nvIcoDossier(ch.titre), coul, 64, 16);
   const a = av.actuelle, nomEt = !a ? "" : a.type === "Activité" || a.type === "TP" ? a.lab.split(" · ")[0] + " – " + a.titre : a.type === "Cours" ? "le cours (" + a.titre + ")" : a.type === "Animation" ? "l'animation" : a.titre;
-  const prochaine = !eleve ? "Vue professeur : tous les documents sont ouverts" : a ? "Prochaine étape : " + nomEt : av.total ? "Toutes les étapes sont faites" : "";
+  const G = eleve && rythmeDe(ch) ? guideItems(ch) : null, gx = G ? G.L.find(y => !y.fait) : null;   // 04/12/2026
+  const prochaine = !eleve ? "Vue professeur : tous les documents sont ouverts" : gx ? "Maintenant : " + guideNom(gx) : a ? "Prochaine étape : " + nomEt : av.total ? "Toutes les étapes sont faites" : "";
   let ry = "";
   const e = eleve && rythmeDe(ch) ? etatEleve(ch) : null;
   if (e) {
@@ -1391,6 +1485,7 @@ function renderDossierNv(view, c, ch, docs){
   if (ch.chrono) { const j = chronoBox(c, ch); if (j) cote.appendChild(j); }   // 02/12/2026 : séances chronométrées
   if (!cote.children.length) cote.remove();
   { const rp = rappelEnLigne(c, ch, null); if (rp) corpsD.parentNode.insertBefore(rp, corpsD); }
+  const gd = guideBox(c, ch, docs); if (gd) corpsD.parentNode.insertBefore(gd, corpsD);   // 04/12/2026 : « Ce que tu fais maintenant »
   const ol = document.createElement("ol"); ol.className = "nv-parcours"; ol.setAttribute("aria-label", "Déroulé du dossier");
   let cible = null;
   const ciOral = oralEnCours(ch);   // 04/12/2026 : bandeau du mini-oral en haut de son activité
@@ -1398,6 +1493,7 @@ function renderDossierNv(view, c, ch, docs){
   E.forEach((e, i) => { const li = nvEtape(c, e, i + 1, e === av.actuelle, false); if (e === av.actuelle) cible = li; ol.appendChild(li); });
   corpsD.appendChild(ol);
   oralFenetre(ch);
+  if (gd) cible = gd;
   if (ALLER_ETAPE) { ALLER_ETAPE = false; if (cible) requestAnimationFrame(() => cible.scrollIntoView({ block: "start", behavior: "smooth" })); }
 }
 function nvEtape(c, e, n, actuelle, ouvrir){
@@ -1803,7 +1899,7 @@ function exemplesRow(c, d){
   li.querySelector("button").onclick = () => ouvrirExemples(c, d);
   return li;
 }
-async function ouvrirExemples(c, d){
+async function ouvrirExemples(c, d, cible){
   let html;
   try {
     const key = d.cv ? await chapKey(d.cv) : S.keys[c.id];
@@ -1815,6 +1911,17 @@ async function ouvrirExemples(c, d){
   const ov = document.createElement("div"); ov.className = "fiche-ov";
   ov.innerHTML = `<div class="bar"><b>${esc(d.titre)}</b><button type="button">Fermer</button></div><iframe title="${esc(d.titre)}"></iframe>`;
   const fr = ov.querySelector("iframe"); fr.srcdoc = html;
+  if (cible) { ov.querySelector(".bar button").textContent = "Retour au dossier";   // 04/12/2026 : ouverture directe sur l'exemple n
+    fr.addEventListener("load", () => { let k = 0; const go = () => { try {
+      const D = fr.contentDocument, re = new RegExp("exemple\\s*" + cible + "(?!\\d)", "i");
+      const b = [...D.querySelectorAll("button")].find(x => re.test(x.textContent))
+        || [...D.querySelectorAll("h1,h2,h3,h4,summary,strong,b")].find(x => re.test(x.textContent));
+      if (!b) { if (++k < 10) setTimeout(go, 200); return; }
+      const z = b.closest("section,article,details,.ex,.exemple,.carte,.bloc,div") || b;
+      z.scrollIntoView({ block: "start" }); fr.contentWindow.scrollBy(0, -10);
+      z.style.outline = "3px solid #C55A11"; z.style.outlineOffset = "4px"; z.style.borderRadius = "8px";
+      setTimeout(() => { z.style.outline = ""; }, 4000);
+    } catch(_) {} }; setTimeout(go, 150); }, { once: true }); }
   document.body.appendChild(ov); document.body.style.overflow = "hidden";
   const onMsg = async e => {
     if (e.source !== fr.contentWindow || !e.data || e.data.type !== "exemples" || !eleve) return;
