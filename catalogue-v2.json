@@ -2799,7 +2799,8 @@
         "num": "Exercice 4",
         "titre": "Exercice 4",
         "duree": 0.25,
-        "corrige": "et-les-chaines-de-mesure-2eta-corrige-exercice-4"
+        "corrige": "et-les-chaines-de-mesure-2eta-corrige-exercice-4",
+        "facultatif": true
        },
        {
         "num": "Animation",
@@ -2812,7 +2813,7 @@
        {
         "num": "Parcours",
         "titre": "Mon parcours avant l'évaluation",
-        "duree": 1.0,
+        "duree": 0.5,
         "parcours": "et-les-chaines-de-mesure-2eta-parcours"
        }
       ],
@@ -2831,7 +2832,7 @@
        "donovan.f",
        "mathis.c"
       ],
-      "allegement": "04/12/2026 : moins d'heures pour les apprentis (2ETA ≈ 60 % des heures des 2ET) : exercice 3 facultatif (hors jauge, hors note), animation à la maison obligatoire (0 min en classe, comptée dans la note d'investissement), marge 30 min. Dossier papier inchangé."
+      "allegement": "04/12/2026 : moins d'heures pour les apprentis (2ETA ≈ 60 % des heures des 2ET), évaluation de fin de dossier visée le 14 janvier : exercices 3 et 4 facultatifs (l'exercice 4 double l'activité 3 sur le temps de réponse) ; animation à la maison obligatoire (0 min en classe, comptée dans la note) ; parcours avant l'évaluation 30 min ; marge 30 min. Dossier papier inchangé."
      }
     },
     {
