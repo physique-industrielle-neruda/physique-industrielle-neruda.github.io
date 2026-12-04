@@ -1024,7 +1024,7 @@ function remplirParNumero(c, docs, parent, k0, forceOpen){
   if (seuls.length) { const ul = document.createElement("ul"); ul.className = "docs"; seuls.forEach(d => ul.appendChild(docRow(c, d))); parent.appendChild(ul); }
   paquets.forEach(p => {
     // Nom du sous-dossier : titre de l'énoncé (ni corrigé, ni coup de pouce, ni résultats)
-    const enonce = p.docs.find(d => !d.corrige && d.type !== "Corrigé" && !/coups?\s+de\s+pouce|r[ée]sultats|corrig/i.test(d.titre));
+    const enonce = p.docs.find(d => !d.corrige && d.type !== "Corrigé" && d.type !== "Simulation" && !/coups?\s+de\s+pouce|r[ée]sultats|corrig/i.test(d.titre));
     const nom = enonce ? enonce.titre : p.num;
     const k = k0 + "/" + p.num;
     const b = document.createElement("details"); b.className = "sous";
@@ -1133,7 +1133,7 @@ function nvEtapes(c, ch, docs){
   const paquetsDe = liste => {
     const seuls = [], paquets = [];
     liste.forEach(d => { const num = numeroDoc(d); if (!num) { seuls.push(d); return; } let p = paquets.find(x => x.num === num); if (!p) paquets.push(p = { num, docs: [] }); p.docs.push(d); });
-    paquets.forEach(p => { const en = p.docs.find(d => !d.corrige && d.type !== "Corrigé" && !/coups?\s+de\s+pouce|r[ée]sultats|corrig/i.test(d.titre)); p.titre = en ? en.titre : p.num; });
+    paquets.forEach(p => { const en = p.docs.find(d => !d.corrige && d.type !== "Corrigé" && d.type !== "Simulation" && !/coups?\s+de\s+pouce|r[ée]sultats|corrig/i.test(d.titre)); p.titre = en ? en.titre : p.num; });
     return { seuls, paquets };
   };
   const E = [];

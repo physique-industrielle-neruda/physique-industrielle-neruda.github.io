@@ -229,6 +229,12 @@
        "rubrique": "Activités"
       },
       {
+       "titre": "Activité 3 – Simulation banc photométrique",
+       "type": "Simulation",
+       "lien": "animations/et/simulation-banc-photometrique.html",
+       "rubrique": "Activités"
+      },
+      {
        "titre": "Corrigé activité 3",
        "type": "Corrigé",
        "fichier": "fe87752a7e4c44e9b9aca852.bin",
@@ -252,12 +258,6 @@
        "titre": "animation lumière et photométrie",
        "type": "Animation",
        "lien": "animations/et/animation-lumiere-et-photometrie.html",
-       "rubrique": "Animation"
-      },
-      {
-       "titre": "simulation banc photométrique",
-       "type": "Animation",
-       "lien": "animations/et/simulation-banc-photometrique.html",
        "rubrique": "Animation"
       },
       {
@@ -1235,20 +1235,6 @@
        "cv": "et-chap-le-hacheur"
       },
       {
-       "titre": "simulateur hacheur 4 quadrants",
-       "type": "Animation",
-       "fichier": "208bc3e87102152a2ae09503.bin",
-       "format": "html",
-       "cv": "et-chap-le-hacheur"
-      },
-      {
-       "titre": "simulation maquette EL2042",
-       "type": "Animation",
-       "fichier": "a06cbe1fe8cc8d1391cb4867.bin",
-       "format": "html",
-       "cv": "et-chap-le-hacheur"
-      },
-      {
        "titre": "TP1 hacheur série",
        "type": "TP",
        "fichier": "1a9179925f4dbd2437dbdbc6.bin",
@@ -1262,6 +1248,20 @@
        "fichier": "f610b3d58330fdf3ad38084a.bin",
        "taille": 846206,
        "pages": 10,
+       "cv": "et-chap-le-hacheur"
+      },
+      {
+       "titre": "TP2 – Simulateur hacheur 4 quadrants",
+       "type": "Simulation",
+       "fichier": "208bc3e87102152a2ae09503.bin",
+       "format": "html",
+       "cv": "et-chap-le-hacheur"
+      },
+      {
+       "titre": "TP2 – Simulation maquette EL2042",
+       "type": "Simulation",
+       "fichier": "a06cbe1fe8cc8d1391cb4867.bin",
+       "format": "html",
        "cv": "et-chap-le-hacheur"
       },
       {
@@ -1377,14 +1377,6 @@
        "pages": 9,
        "cv": "et-chap-le-moteur-asynchrone",
        "rubrique": "Cours"
-      },
-      {
-       "titre": "TP 4 – Simulation moteur asynchrone et ventilateur",
-       "type": "Animation",
-       "fichier": "fbfc35613292e47edede9efc.bin",
-       "format": "html",
-       "cv": "et-chap-le-moteur-asynchrone",
-       "rubrique": "Animation"
       },
       {
        "titre": "Corrigé Points de cours des TP – mode d'emploi",
@@ -1629,6 +1621,14 @@
        "rubrique": "TP"
       },
       {
+       "titre": "TP 4 – Simulation moteur asynchrone et ventilateur",
+       "type": "Simulation",
+       "fichier": "fbfc35613292e47edede9efc.bin",
+       "format": "html",
+       "cv": "et-chap-le-moteur-asynchrone",
+       "rubrique": "TP"
+      },
+      {
        "titre": "Corrigé TP 4 – compte rendu",
        "type": "Corrigé",
        "fichier": "55a53dcb905094871e0e2df6.bin",
@@ -1854,6 +1854,14 @@
        "rubrique": "Activités"
       },
       {
+       "titre": "Activité 1 – Simulation – Banc de la chaîne de mesure",
+       "type": "Simulation",
+       "fichier": "2909ebfb1444865b2673cea1.bin",
+       "format": "html",
+       "cv": "et-chap-les-chaines-de-mesure",
+       "rubrique": "Activités"
+      },
+      {
        "titre": "Corrigé Activité 1 – Boucle 4-20 mA du pressuriseur du réacteur nucléaire",
        "type": "Corrigé",
        "fichier": "c5aa7f88fb696f8d3c080897.bin",
@@ -1882,6 +1890,14 @@
        "taille": 13590,
        "pouce": "pouce:et-les-chaines-de-mesure-corrige-eleve-activite-2-numerisation-d-une-mesure",
        "lie": "et-les-chaines-de-mesure-corrige-eleve-activite-2-numerisation-d-une-mesure",
+       "cv": "et-chap-les-chaines-de-mesure",
+       "rubrique": "Activités"
+      },
+      {
+       "titre": "Activité 2 – Simulation – Banc de la chaîne de mesure",
+       "type": "Simulation",
+       "fichier": "2909ebfb1444865b2673cea1.bin",
+       "format": "html",
        "cv": "et-chap-les-chaines-de-mesure",
        "rubrique": "Activités"
       },
@@ -1918,6 +1934,14 @@
        "rubrique": "Activités"
       },
       {
+       "titre": "Activité 3 – Simulation – Banc de la chaîne de mesure",
+       "type": "Simulation",
+       "fichier": "2909ebfb1444865b2673cea1.bin",
+       "format": "html",
+       "cv": "et-chap-les-chaines-de-mesure",
+       "rubrique": "Activités"
+      },
+      {
        "titre": "Corrigé Activité 3 – Temps de réponse et précision d'une sonde Pt100",
        "type": "Corrigé",
        "fichier": "ca673777595986336a2476b9.bin",
@@ -1942,14 +1966,6 @@
        "titre": "Animation – Révision de la chaîne de mesure",
        "type": "Animation",
        "fichier": "bf558815d6664e901ad0802a.bin",
-       "format": "html",
-       "cv": "et-chap-les-chaines-de-mesure",
-       "rubrique": "Animation"
-      },
-      {
-       "titre": "Simulation – Banc de la chaîne de mesure",
-       "type": "Animation",
-       "fichier": "2909ebfb1444865b2673cea1.bin",
        "format": "html",
        "cv": "et-chap-les-chaines-de-mesure",
        "rubrique": "Animation"
@@ -2151,6 +2167,14 @@
        "rubrique": "Activités et TP"
       },
       {
+       "titre": "Activité 1 – Simulation – Banc de la chaîne de mesure",
+       "type": "Simulation",
+       "fichier": "d7e310ee53fa02cb1ece49bd.bin",
+       "format": "html",
+       "cv": "et-chap-les-chaines-de-mesure-2eta",
+       "rubrique": "Activités et TP"
+      },
+      {
        "titre": "Corrigé Activité 1 – Boucle 4-20 mA du pressuriseur du réacteur nucléaire",
        "type": "Corrigé",
        "fichier": "ee710bf250b35b55cdc21021.bin",
@@ -2197,6 +2221,14 @@
        "rubrique": "Activités et TP"
       },
       {
+       "titre": "Activité 2 – Simulation – Banc de la chaîne de mesure",
+       "type": "Simulation",
+       "fichier": "d7e310ee53fa02cb1ece49bd.bin",
+       "format": "html",
+       "cv": "et-chap-les-chaines-de-mesure-2eta",
+       "rubrique": "Activités et TP"
+      },
+      {
        "titre": "Corrigé Activité 2 – Numérisation d'une mesure de température",
        "type": "Corrigé",
        "fichier": "84a527940d0d1c0064b1b05f.bin",
@@ -2239,6 +2271,14 @@
        "taille": 12801,
        "pouce": "pouce:et-les-chaines-de-mesure-2eta-corrige-activite-3-temps-de-reponse-et-precision-d",
        "lie": "et-les-chaines-de-mesure-2eta-corrige-activite-3-temps-de-reponse-et-precision-d",
+       "cv": "et-chap-les-chaines-de-mesure-2eta",
+       "rubrique": "Activités et TP"
+      },
+      {
+       "titre": "Activité 3 – Simulation – Banc de la chaîne de mesure",
+       "type": "Simulation",
+       "fichier": "d7e310ee53fa02cb1ece49bd.bin",
+       "format": "html",
        "cv": "et-chap-les-chaines-de-mesure-2eta",
        "rubrique": "Activités et TP"
       },
@@ -2427,14 +2467,6 @@
        "titre": "Animation – Révision de la chaîne de mesure",
        "type": "Animation",
        "fichier": "db5fdd3cb238dc66179b8a6c.bin",
-       "format": "html",
-       "cv": "et-chap-les-chaines-de-mesure-2eta",
-       "rubrique": "Animation"
-      },
-      {
-       "titre": "Simulation – Banc de la chaîne de mesure",
-       "type": "Animation",
-       "fichier": "d7e310ee53fa02cb1ece49bd.bin",
        "format": "html",
        "cv": "et-chap-les-chaines-de-mesure-2eta",
        "rubrique": "Animation"
@@ -3145,6 +3177,14 @@
        "rubrique": "Activités et TP"
       },
       {
+       "titre": "TP 4 – Simulation de la chaîne d'un variateur",
+       "type": "Simulation",
+       "fichier": "cf9ac1ee0aa4ddf87025926e.bin",
+       "format": "html",
+       "cv": "et-chap-onduleur-gradateur-et-alternateur",
+       "rubrique": "Activités et TP"
+      },
+      {
        "titre": "Corrigé TP 4 – La chaîne d'un variateur – manipulation et compte rendu",
        "type": "Corrigé",
        "fichier": "1a8e95b03c6ff2ae7c3a12c7.bin",
@@ -3341,14 +3381,6 @@
        "titre": "Animation – Onduleur, gradateur et alternateur",
        "type": "Animation",
        "fichier": "f576c6600e9d4bf3da95329d.bin",
-       "format": "html",
-       "cv": "et-chap-onduleur-gradateur-et-alternateur",
-       "rubrique": "Animation"
-      },
-      {
-       "titre": "TP 4 – Simulation de la chaîne d'un variateur",
-       "type": "Animation",
-       "fichier": "cf9ac1ee0aa4ddf87025926e.bin",
        "format": "html",
        "cv": "et-chap-onduleur-gradateur-et-alternateur",
        "rubrique": "Animation"
@@ -9314,11 +9346,6 @@
        "lien": "cartes.html?c=cim&ch=les-convertisseurs-electromecaniques"
       },
       {
-       "titre": "animation moteur asynchrone",
-       "type": "Animation",
-       "lien": "animations/cim/animation-moteur-asynchrone.html"
-      },
-      {
        "titre": "animation moteurs électriques",
        "type": "Animation",
        "lien": "animations/cim/animation-moteurs-electriques.html"
@@ -9336,6 +9363,11 @@
        "fichier": "bc053b2c73bc80bfc36ab4f1.bin",
        "taille": 316906,
        "pages": 5
+      },
+      {
+       "titre": "TP2 – Simulation banc d'essai du moteur asynchrone",
+       "type": "Simulation",
+       "lien": "animations/cim/animation-moteur-asynchrone.html"
       },
       {
        "titre": "Corrigé Annale BTS 2025 - moteur à courant continu",
