@@ -71,6 +71,7 @@ details.annee>summary::before{content:"▸";color:var(--muted);transition:transf
 details.annee[open]>summary::before{transform:rotate(90deg)}
 details.annee[open]>summary{margin-bottom:4px}
 /* 30/11/2026 : le tableau défile dans son propre cadre (hauteur de l'écran) : titres et prénoms figés par le navigateur, sans JavaScript */
+.j-plus{margin-top:16px;border:1px solid var(--grid);border-radius:12px;padding:4px 12px;background:var(--surface)}.j-plus>summary{cursor:pointer;padding:10px 0;font-weight:700;color:var(--ink)}
 .grille{overflow:auto;-webkit-overflow-scrolling:touch;padding:0;max-height:calc(100dvh - var(--barH,64px) - 20px)}
 .saut{display:inline-flex;align-items:center;gap:6px;margin:4px 0 2px;padding:8px 14px;border:1px solid var(--grid);border-radius:20px;background:var(--surface);color:var(--ink);font:inherit;font-weight:600;font-size:.9rem;cursor:pointer}
 #cpTab{scroll-margin-top:calc(80px + env(safe-area-inset-top))}
@@ -1123,7 +1124,7 @@ function paneJour(c){
     const opts = [...new Set(ouverts().concat([ch]))];
     if (opts.length > 1) h += `<label class="j-dos">Dossier <select id="jdos">${opts.map((x, i) => `<option value="${i}"${x === ch ? " selected" : ""}>${esc(x.titre)}${PREM[x.verrou.id] ? "" : " (fermé)"}</option>`).join("")}</select></label>`;
     else h += `<p class="sec" style="margin-top:14px">Dossier en cours</p><p class="note" style="margin-top:2px"><b style="color:var(--ink)">${esc(ch.titre)}</b></p>`;
-    h += "%%TOURNEE%%";
+    /* 04/12/2026 : nouvel ordre de l'onglet — travail à vérifier, tableau à cadenas, séance ; le reste replié dans « Plus » */
 
     /* 0. Travail à la maison (30/11/2026) : en tête du tableau de bord, en jaune.
        Devoirs à vérifier sur papier (morceaux d'activité) : ceux de la dernière séance (encore « en attente » tant que la séance
@@ -1165,6 +1166,7 @@ function paneJour(c){
       }
     }
 
+    h += `%%GRILLE%%%%SEANCE%%<details class="j-plus"${window.__jPlus ? " open" : ""}><summary>Plus : élèves par priorité, déblocages, mini-oraux, alertes, tests d'entrée</summary>%%TOURNEE%%`;
     /* 1. Déblocages : test d'entrée, dossier, parcours avant l'évaluation */
     const debs = [[lockT, "Test d'entrée", "le test d'entrée"], [lockD, "Dossier", "le dossier « " + ch.titre + " »"], [parcD, "Parcours avant l'évaluation", "le parcours avant l'évaluation"]].filter(x => x[0]);
     const aOuvrir = debs.filter(([d]) => nOpen(d) < el.length);
@@ -1174,6 +1176,7 @@ function paneJour(c){
       + `<div class="jr"><span class="n"><small>Élève par élève : tableau du dossier</small></span>${btn("Ouvrir le tableau", () => go(chapitreCorriges, c.id, ch.titre))}</div></div>`;
 
     /* 2. Séance : « J'ai cours » / « J'ai TP » */
+    const h0 = h; h = "";
     h += `<p class="sec">Séance</p><div class="card ry j-sea">`;
     if (!A.charge()) h += `<p class="note">Chargement du rythme…</p>`;
     else if (!lance) h += `<p class="note">Le suivi du rythme n'est pas encore démarré : les élèves ne voient pas encore la jauge.</p>`
@@ -1187,8 +1190,9 @@ function paneJour(c){
         + grilleHtml(!auto.length, x => btn(heures(x), () => seance(x, false), "mini", !dosOuvert))
         + `<p class="note">Coche la séance <b>en fin de cours</b>. « Créneau complet » compte le temps réel (1 h → 50 min, 2 h → 1 h 50). Séances écoulées : <b>${heures(ecoule)}</b>${der ? ` · dernière : ${new Date(der.t).toLocaleString("fr-FR", { weekday: "short", day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" })} (${der.tp ? "TP, " : ""}${heures(+der.h)})` : ""}.${auto.length ? " " + btn("Corriger la durée du dernier cours", () => A.modifierDerniere(), "linkbtn") : ""}${A.ailleurs.length ? " " + A.ailleurs.map(e => esc(e.nom)).join(", ") + " : séances cochées avec la classe " + esc(A.kc.nom) + "." : ""}</p>${A.absHtml()}`;
     }
-    if (!dosOuvert) h += `<p class="note" style="color:#C55A11"><b>🔒 Ouvre d'abord le dossier</b> (Déblocages ci-dessus) : tant qu'il est verrouillé, les séances ne sont pas comptées.</p>`;
+    if (!dosOuvert) h += `<p class="note" style="color:#C55A11"><b>🔒 Ouvre d'abord le dossier</b> (colonne « Dossier » du tableau) : tant qu'il est verrouillé, les séances ne sont pas comptées.</p>`;
     h += `</div>`;
+    const hSea = h; h = h0;
 
     /* 3. Corrigés à vérifier : prochain corrigé de chaque élève, dans l'ordre du dossier */
     const essDe = uid => !!(DOCS[uid] || {}).essentiel;
@@ -1333,8 +1337,30 @@ function paneJour(c){
         + pasFait.map(e => `<div class="jr"><span class="n"><b>${esc(e.nom)}</b><small>Test ouvert, pas encore fait</small></span></div>`).join("") + `</div>`;
     });
 
+    h += `</details>`;
+    /* 04/12/2026 : tableau du dossier en cours (cadenas), comme dans « Corrigés » : élèves par ordre alphabétique */
+    const gLocks = g.docs.filter(d => d.chapitre), gDocs = ordonner(g.docs.filter(d => !d.chapitre)), gCols = gLocks.concat(gDocs);
+    const gSep = j => j === gLocks.length - 1 && gDocs.length ? " sep" : "";
+    const gCase = (d, uid) => {
+      if (!D.has(d.corrige.id + "_" + uid) && d.corrige.wkc && ((P[uid + "__" + chronoPdc(d.corrige.chap)] || {}).fins || {})[d.corrige.id])
+        return `<span style="color:var(--ok);font-weight:700" title="Ouvert par l'élève">✓</span>`;
+      if (!D.has(d.corrige.id + "_" + uid)) { const ci = RY.aOral && RY.cibleDe ? RY.cibleDe(uid) : null;
+        return ci && !ci.fait && ci.corrige === d.corrige.id ? `<span title="Mini-oral à faire à cette activité">🔒🎤</span>` : "🔒"; }
+      if (d.chapitre) return `<span title="${d.test ? "Test ouvert" : "Dossier ouvert"}">🔓</span>`;
+      if (!d.avecPdc) return `<span style="color:var(--ok);font-weight:700">✓</span>`;
+      const v = P[uid + "__" + d.pdc];
+      return v && v.termine ? `<span class="dot fini" title="Point de cours terminé"></span>` : v ? `<span class="dot cours" title="Point de cours en cours"></span>` : `<span class="dot non" title="Point de cours pas commencé"></span>`;
+    };
+    const elA = el;   // même ordre que dans « Corrigés » (par nom de famille)
+    const grilleH = !gCols.length ? "" : `<p class="sec">Tableau du dossier</p><div class="card grille j-grille"><table><tr><th class="nom">Élève</th>${gCols.map((d, j) => `<th class="col${d.chapitre ? " lk" : ""}${gSep(j)}" data-gj="${j}" title="${esc(d.titre)}">${d.chapitre ? (d.test ? "Test" : "Dossier") : esc(courtDe(d))}</th>`).join("")}</tr>`
+      + elA.map(e => `<tr><td class="nom">${esc(e.nom)}</td>${gCols.map((d, j) => `<td class="c${d.chapitre ? " lk" : ""}${gSep(j)}${busy.has(d.corrige.id + "_" + e.uid) ? " busy" : ""}" data-gj="${j}" data-uid="${esc(e.uid)}">${gCase(d, e.uid)}</td>`).join("")}</tr>`).join("")
+      + `<tr class="tot"><td class="nom">Ouverts</td>${gCols.map((d, j) => `<td class="${gSep(j)}">${nOpen(d)}/${el.length}</td>`).join("")}</tr></table></div>`
+      + `<p class="note">Touche une case 🔒 pour débloquer (mini-oral et garde-fou des exemples comme d'habitude) ; touche une case ouverte pour refermer (confirmation demandée). Titre de colonne : toute la classe. <span class="dot non"></span> point de cours pas commencé · <span class="dot cours"></span> en cours · <span class="dot fini"></span> terminé · ✓ corrigé ouvert.</p>`;
+    h = h.replace("%%GRILLE%%", grilleH).replace("%%SEANCE%%", hSea);
+
     /* 9. Raccourcis vers les tableaux habituels */
     h += `<p class="sec">Tableaux</p><div class="card">`
+      + `<button class="row" data-go="pouce"><span class="main"><span class="t">Coups de pouce utilisés</span><span class="m">Niveaux ouverts par élève et par question</span></span><span class="chev"></span></button>`
       + `<button class="row" data-go="dos"><span class="main"><span class="t">Tableau du dossier</span><span class="m">Corrigés élève par élève · coups de pouce · rythme et note d'investissement</span></span><span class="chev"></span></button>`
       + (ch.competences && (!ch.competences.groupes || ch.competences.groupes.includes(c.id)) ? `<button class="row" data-go="comp"><span class="main"><span class="t">Profils de compétences du dossier</span><span class="m">Parcours avant l'évaluation</span></span><span class="chev"></span></button>` : "")
       + (testsClasse(c).length ? `<button class="row" data-go="tests"><span class="main"><span class="t">Tests d'entrée</span><span class="m">Résultats et fiches de révision</span></span><span class="chev"></span></button>` : "") + `</div>`;
@@ -1344,8 +1370,26 @@ function paneJour(c){
     if (RY && RY.api.bindAbs) RY.api.bindAbs();
     if (RY && RY.api.live) RY.api.live();
     const sel = $("#jdos"); if (sel) sel.onchange = () => { JOUR[c.id] = opts[+sel.value].titre; render(); };
+    { const pl = $("#pane .j-plus"); if (pl) pl.addEventListener("toggle", () => { window.__jPlus = pl.open; }); }
+    { const gr = $("#pane .j-grille"); if (gr) { gr.scrollLeft = window.__jgX || 0; gr.onscroll = () => { window.__jgX = gr.scrollLeft; }; } }
+    $("#pane").querySelectorAll(".j-grille td.c").forEach(td => td.onclick = async () => {
+      const d = gCols[+td.dataset.gj], uid = td.dataset.uid, id = d.corrige.id + "_" + uid; if (busy.has(id)) return;
+      if (!D.has(id)) { await debloquerUn(d, uid); return; }
+      const quoi = d.chapitre ? (d.test ? "le test d'entrée" : "le dossier") : "le corrigé « " + courtDe(d) + " »";
+      if (!confirm("Refermer " + quoi + " pour " + nomDe(uid) + " ?")) return;
+      busy.add(id); render();
+      try { await deleteDoc(refD(d, uid)); toast("Refermé pour " + nomDe(uid) + "."); } catch(e){ erreur(e); }
+      busy.delete(id); render();
+    });
+    $("#pane").querySelectorAll(".j-grille th.col").forEach(th => th.onclick = async () => {
+      const d = gCols[+th.dataset.gj], quoi = d.chapitre ? (d.test ? "le test d'entrée" : "le dossier « " + ch.titre + " »") : "« " + d.titre + " »";
+      if (!el.every(e => D.has(d.corrige.id + "_" + e.uid))) return debloquerClasse(d, quoi);
+      if (!confirm((d.chapitre ? "Refermer " : "Reverrouiller ") + quoi + " pour toute la classe ?")) return;
+      try { const batch = writeBatch(db); el.forEach(e => batch.delete(refD(d, e.uid))); await batch.commit(); toast("Refermé pour toute la classe."); } catch(e){ erreur(e); }
+    });
     $("#pane").querySelectorAll("[data-go]").forEach(b => b.onclick = () => {
       if (b.dataset.go === "dos") go(chapitreCorriges, c.id, ch.titre);
+      else if (b.dataset.go === "pouce") { go(chapitreCorriges, c.id, ch.titre); setTimeout(() => { const x = document.getElementById("cpTab"); if (x) x.scrollIntoView({ block: "start" }); }, 600); }
       else if (b.dataset.go === "comp") go(chapitreCompetences, c, ch);
       else { stack[stack.length - 1] = [classe, [c.id, "tests"]]; stopLive(); classe(c.id, "tests"); } });
   };
