@@ -8,7 +8,7 @@
    - Enregistrement : pointsdecours/<uid>__devoir:<dossier>  { type: "devoir", liste: { <séance t>: { arret, taches, min, type, at } } }.
      La partie déclarée ne fait JAMAIS avancer la jauge (seul le travail vérifié compte).
    - Vérification et note : rythme.js (statutsMaison, critère « Maison »). Pronote garde la trace collective et l'annonce de l'évaluation. */
-import { toMs, heures, devoirId, absentA } from "./rythme.js?v=20261204b";
+import { toMs, heures, devoirId, absentA, tpDansJauge } from "./rythme.js?v=20261204d";
 
 export const BUDGET = 15, MAX = 20;
 const arrondi = m => Math.max(5, Math.round(m / 5) * 5);
@@ -30,7 +30,7 @@ export function tpDuCreneau(r, tCours){
   return ((r && r.seances) || []).map(x => ({ t: toMs(x.t), h: +x.h || 0, tp: !!x.tp, num: x.num || null })).find(x => x.tp && x.t > tCours && x.t - tCours < 3 * 3600e3) || null;
 }
 /* Pièces encore à faire (hors TP, hors parcours, hors pièces facultatives du chemin essentiel) */
-export function aFaire(e){ return e.items.filter(x => !x.fait && !x.tp && !x.parcours && !(e.ess && x.horsEss)); }
+export function aFaire(e, ch){ return e.items.filter(x => !x.fait && (!x.tp || (ch && tpDansJauge(ch))) && !x.parcours && !(e.ess && x.horsEss)); }
 
 /* Questions d'une activité dans l'ordre, avec la durée de chacune (durée de la partie répartie sur ses questions) */
 function questions(x){
@@ -62,6 +62,14 @@ function tache(x, min, extra){
          ou { attente: true } = « j'ai fini ce que j'avais commencé, j'attends la vérification du professeur ». */
 export function calculer(ch, e, arret){
   arret = arret || {};
+  /* 04/12/2026 : arrêt sur un TP (CIRA, CIM) : s'il reste une partie, le devoir est de finir le TP ;
+     s'il est fini, on repart de la pièce qui suit le TP (souvent son point de cours, qui attend le corrigé). */
+  if (arret.tp) {
+    const x = e.items.find(y => y.num === arret.num);
+    if (x && !arret.fini) return { type: "travail", min: arrondi(+arret.min || 30), taches: [tacheTP(x, arret.q || "", arrondi(+arret.min || 30))] };
+    const iT = e.items.findIndex(y => y.num === arret.num), nx = e.items.slice(iT + 1).find(y => !y.tp && !y.parcours && !(e.ess && y.horsEss));
+    arret = nx ? { num: nx.num, etat: "pas" } : { attente: true };
+  }
   if (e.frein || e.statut === "avance")
     return { type: "avance", min: 10, taches: [{ quoi: "Facultatif : tu es en avance. Fais les cartes de révision du dossier (rubrique « Réviser ») ou un « Côté terrain ★ ».", min: 10, complet: false }] };
   const items = e.items.filter(x => !x.tp && !x.parcours && !(e.ess && x.horsEss));
@@ -160,15 +168,16 @@ export function creerDevoirs(ctx){
   function fenetre(c, ch, s, modif){
     const e = ctx.etatEleve(ch); if (!e) return;
     ouvert = true;
-    const pieces = aFaire(e), papier = pieces.filter(estPapier);
+    const pieces = aFaire(e, ch), papier = pieces.filter(x => estPapier(x) || x.tp);
     const avant = (reponse(ch, s.t) || {}).arret || ((docDe(ch) || {}).dernier || {}).arret || {};
     let num = avant.num && pieces.some(x => x.num === avant.num) ? avant.num : (papier[0] || pieces[0] || {}).num || "";
     let q = avant.q || "", etat = avant.etat || "pas", attente = !!avant.attente && !avant.num;
+    let tpFini = !!avant.fini, tpQ = avant.tp ? (avant.q || "") : "", tpMin = avant.min || 30;   // 04/12/2026 : arrêt sur un TP
     const ov = document.createElement("div"); ov.className = "dv-ov";
     const jour = new Date(s.t).toLocaleDateString("fr-FR", { weekday: "long", day: "numeric", month: "long" });
     const abs = absentA(ctx.S().rythme[ctx.chapIdDe(ch)], s.t);   // absence notée par le professeur (27/11/2026)
     const dessine = () => {
-      const x = pieces.find(y => y.num === num), arret = attente ? { attente: true } : x && x.parties ? { num, q: q || questions(x)[0].q } : { num, etat };
+      const x = pieces.find(y => y.num === num), arret = attente ? { attente: true } : x && x.tp ? { num, tp: true, fini: tpFini, ...(tpFini ? {} : { q: tpQ, min: tpMin }) } : x && x.parties ? { num, q: q || questions(x)[0].q } : { num, etat };
       let dv = calculer(ch, e, arret);
       /* 04/12/2026 : créneau partagé cours + TP : si le TP n'est pas fini, le travail du soir est de finir le TP */
       const sTP = tpDuCreneau(ctx.S().rythme[ctx.chapIdDe(ch)], s.t), rTP = sTP && reponse(ch, sTP.t);
@@ -181,7 +190,11 @@ export function creerDevoirs(ctx){
         <label for="dv-p">Je travaille sur</label>
         <select id="dv-p">${pieces.map(y => `<option value="${esc(y.num)}"${!attente && y.num === num ? " selected" : ""}>${esc(libelle(y))}</option>`).join("")}
           <option value="__attente"${attente ? " selected" : ""}>J'ai fini ce que j'avais commencé : j'attends la vérification du professeur</option></select>
-        ${attente || !x ? "" : x.parties ? `<label for="dv-q">Prochaine question à faire</label><select id="dv-q">${questions(x).map(y => `<option value="${y.q}"${y.q === (q || questions(x)[0].q) ? " selected" : ""}>${y.q} (partie ${y.partie})</option>`).join("")}<option value="fini"${q === "fini" ? " selected" : ""}>J'ai fini l'activité</option></select>`
+        ${attente || !x ? "" : x.tp ? `<label>Où en es-tu dans le TP ?</label><div class="dv-et">${[["non", "Il me reste une partie à finir"], ["oui", "J'ai fini le TP"]].map(([k, l]) => `<button type="button" data-f="${k}" aria-pressed="${(k === "oui") === tpFini}">${l}</button>`).join("")}</div>
+          ${tpFini ? "" : `<label for="dv-tq">Prochaine question à faire</label><input id="dv-tq" maxlength="12" placeholder="ex. C3" value="${esc(tpQ)}" style="width:100%;font:inherit;padding:9px 10px;border:1px solid var(--grid,#D8E0EA);border-radius:8px;box-sizing:border-box">
+          <label>Il te reste environ</label><div class="dv-et">${[15, 30, 45, 60].map(m => `<button type="button" data-m="${m}" aria-pressed="${m === tpMin}">${m === 60 ? "1 h" : m + " min"}</button>`).join("")}</div>`}
+          <p class="dv-sous" style="margin-top:8px">Les mesures sont faites en classe : le reste (exploitation, courbes sur Excel, conclusion) se finit chez toi. Ton compte rendu est individuel, même en binôme.</p>`
+          : x.parties ? `<label for="dv-q">Prochaine question à faire</label><select id="dv-q">${questions(x).map(y => `<option value="${y.q}"${y.q === (q || questions(x)[0].q) ? " selected" : ""}>${y.q} (partie ${y.partie})</option>`).join("")}<option value="fini"${q === "fini" ? " selected" : ""}>J'ai fini l'activité</option></select>`
           : x.corrige ? `<label>Où en es-tu ?</label><div class="dv-et">${[["pas", "Pas commencé"], ["commence", "Commencé, pas fini"], ["fini", "Fini"]].map(([k, l]) => `<button type="button" data-e="${k}" aria-pressed="${etat === k}">${l}</button>`).join("")}</div>`
           : `<p class="dv-sous" style="margin-top:8px">Le site suit cette pièce tout seul (en ligne) : rien d'autre à indiquer.</p>`}
         <div class="dv-prev"><b>${abs ? "Ton rattrapage" : "Ton travail pour la prochaine séance"}${dv.min ? " : environ " + dv.min + " min" : ""}</b><ul>${dv.taches.map(t => `<li>${esc(texteTache(t))} <span class="dv-d">(≈ ${t.min} min)</span></li>`).join("")}</ul></div>
@@ -190,6 +203,11 @@ export function creerDevoirs(ctx){
       ov.querySelector("#dv-p").onchange = ev => { const v = ev.target.value; attente = v === "__attente"; if (!attente) { num = v; q = ""; etat = "pas"; } dessine(); };
       const sq = ov.querySelector("#dv-q"); if (sq) sq.onchange = ev => { q = ev.target.value; dessine(); };
       ov.querySelectorAll("[data-e]").forEach(b => b.onclick = () => { etat = b.dataset.e; dessine(); });
+      ov.querySelectorAll("[data-f]").forEach(b => b.onclick = () => { tpFini = b.dataset.f === "oui"; dessine(); });
+      ov.querySelectorAll("[data-m]").forEach(b => b.onclick = () => { tpMin = +b.dataset.m; dessine(); });
+      const iq = ov.querySelector("#dv-tq"); if (iq) { iq.oninput = ev => { tpQ = ev.target.value.toUpperCase().replace(/\s+/g, ""); ev.target.value = tpQ; ov.querySelector(".dv-ok").disabled = !tpQ; };
+        iq.onchange = () => { const pos = iq.selectionStart; dessine(); const j = ov.querySelector("#dv-tq"); if (j) { j.focus(); j.setSelectionRange(pos, pos); } }; }
+      if (x && x.tp && !tpFini && !tpQ) ov.querySelector(".dv-ok").disabled = true;
       const pl = ov.querySelector(".dv-plus"); if (pl) pl.onclick = () => { reporte.add(ch.titre + s.t); fermer(); toast("D'accord : la question reviendra à ta prochaine connexion."); };
       ov.querySelector(".dv-ok").onclick = async ev => { ev.target.disabled = true; await enregistrer(c, ch, s, arret, abs && dv.type === "travail" ? { ...dv, type: "rattrapage" } : dv); fermer(); };
     };
@@ -244,7 +262,7 @@ export function creerDevoirs(ctx){
   }
   async function enregistrer(c, ch, s, arret, dv){
     const S = ctx.S(), id = devoirId(ctx.chapIdDe(ch)), ancien = docDe(ch) || {};
-    const ent = { arret, taches: dv.taches, min: dv.min, type: dv.type, at: Date.now() };
+    const ent = { arret, taches: dv.taches, min: dv.min, type: dv.type, at: Date.now(), ...(arret.tp ? { tpArret: { num: arret.num, fini: !!arret.fini, ...(arret.fini ? {} : { q: arret.q, min: arret.min }) } } : {}) };
     const v = { uid: S.user.uid, pdc: id, type: "devoir", site: c.id, chap: ctx.chapIdDe(ch), titre: "Travail à la maison – " + ch.titre, activite: "",
       nom: S.nom, classe: S.groupe || "", liste: { ...(ancien.liste || {}), [s.t]: ent }, dernier: { t: s.t, ...ent },
       etape: Object.keys(ancien.liste || {}).length + 1, total: 0, erreurs: 0, termine: false, date: serverTimestamp() };
@@ -258,9 +276,9 @@ export function creerDevoirs(ctx){
     const r = ctx.S().rythme[ctx.chapIdDe(ch)]; if (!r) return "";
     const s = derniereSeance(r), d = docDe(ch), lst = (e.maison || []);
     /* 04/12/2026 : devoir de dossier et devoir de fin de TP affichés chacun (un « TP fini » ne cache plus le devoir du dossier) */
-    const estTP = x => (x.taches || []).some(y => y.tp) || x.type === "tpfini";
+    const estTP = x => !!(x.tpArret && !x.arret);
     const lD = lst.filter(x => !x.sansReponse && !estTP(x)), der = lD[lD.length - 1];
-    const sT = derniereSeanceTP(r), lT = lst.filter(x => x.type === "travail" && (x.taches || []).some(y => y.tp)), derT = lT[lT.length - 1];
+    const sT = derniereSeanceTP(r), lT = lst.filter(x => x.type === "travail" && x.tpArret && !x.arret), derT = lT[lT.length - 1];
     const tpAff = derT && (!s || derT.t >= s.t) && derT.statut !== "fait";
     const manqueTP = sT && Date.now() - sT.t < 5 * 864e5 && !reponse(ch, sT.t) && tpDe(ch, sT);
     const manque = s && !reponse(ch, s.t);

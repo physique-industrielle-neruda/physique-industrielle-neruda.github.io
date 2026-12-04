@@ -11,7 +11,7 @@
      compte dans le temps écoulé ; le TP compte comme fait quand son corrigé est débloqué, et entre-temps ce que l'élève
      déclare en fin de TP (« Fin de TP : où en es-tu ? », devoirs.js) compte en clair : fini = tout, « il me reste x min »
      = durée − x. Même garde-fou que les activités (le déclaré expire après deux séances sans vérification).
-     Exception : dossier marqué rythme.tpSepares (TP en demi-groupes sur des créneaux à part, ex. 2ET) → TP hors jauge comme avant.
+     Seulement en CIRA et CIM (activités et TP alternent) ; en ET les TP restent hors jauge comme avant (tpDansJauge).
    - Frein : plus d'1 h d'avance sur le temps écoulé -> la suite (hors TP et cours) attend la prochaine séance.
    - Note /20 (25/11/2026 : critère « attitude » supprimé, la note ne porte que sur le travail) :
      corrigés 10, cours 2, animation 3, régularité 5 (dossier avec points de cours en ligne : corrigés 9, cours 3)
@@ -127,7 +127,12 @@ function declarationsProf(items, devDoc, r){
 function partsDecl(items, d, ess, T){
   const fait = x => !!(x.t && x.t <= T);
   const papier = x => !!(x.corrige && !x.tp && !x.parcours && !(ess && x.horsEss));
-  const L = items.filter(x => !x.tp && !x.parcours && !(ess && x.horsEss)), arret = d.arret || {};
+  const L = items.filter(x => !x.tp && !x.parcours && !(ess && x.horsEss));
+  let arret = d.arret || {};
+  /* 04/12/2026 : arrêt sur un TP (CIRA, CIM) : tout ce qui précède le TP est fait ; la pièce suivante n'est pas commencée.
+     La part du TP lui-même est comptée à part (declareTP, réponse tpArret). */
+  if (arret.tp) { const iT = items.findIndex(x => x.num === arret.num), nx = items.slice(iT + 1).find(x => L.includes(x));
+    arret = nx ? { num: nx.num, etat: "pas" } : { attente: true }; }
   let iA = arret.num ? L.findIndex(x => x.num === arret.num) : -1, etatA = arret;
   if (iA < 0 && arret.attente) { iA = L.findIndex(x => papier(x) && !fait(x)); etatA = { etat: "fini" }; }
   const part = new Map(); if (iA < 0) return part;
@@ -156,7 +161,10 @@ function declareA(items, decls, ess, T, presents){
   return out;
 }
 /* TP dans la jauge (04/12/2026) */
-export const tpDansJauge = ch => !(ch && ch.rythme && ch.rythme.tpSepares);
+/* Règle (04/12/2026) : seulement en CIRA et en CIM, où activités et TP alternent. En ET (2ET : dossiers de TP en demi-groupes),
+   les TP restent hors jauge. rythme.tpSepares force aussi « hors jauge » ; rythme.tpEnJauge le force « dans la jauge ». */
+export const tpDansJauge = ch => { const R = (ch && ch.rythme) || {}, id = String((ch && ch.verrou && ch.verrou.id) || "");
+  if (R.tpEnJauge) return true; if (R.tpSepares) return false; return /^(cira|cim)-/.test(id); };
 export const dureeJauge = (ch, x) => x.tp && !tpDansJauge(ch) ? 0 : x.duree;
 /* Part déclarée de chaque TP à l'instant T (réponses « Fin de TP »), garde-fou de deux séances où l'élève est présent */
 function declareTP(items, devDoc, T, presents){
