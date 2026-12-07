@@ -184,6 +184,7 @@ label.f{display:block;font-size:.9rem;color:var(--muted);margin-top:10px}
   <h1 id="title">Corrigés<span class="sub" id="subtitle"></span></h1>
   <button class="iconbtn" id="menu" aria-label="Réglages" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M4.2 4.2l2.1 2.1M17.7 17.7l2.1 2.1M2 12h3M19 12h3M4.2 19.8l2.1-2.1M17.7 6.3l2.1-2.1"/></svg></button>
 </div>
+<div class="wrap" id="rappelsProf"></div>
 <main class="wrap" id="app"><p class="empty">Chargement…</p></main>
 <div id="print"></div>
 <div class="toast" id="toast" role="status"></div>
@@ -272,6 +273,22 @@ function loginScreen(){
    elles restent dans le dossier (papier et site) et sont listées à part dans la jauge (ch.rythme.facultatifs). */
 function normFacultatifs(){ (CAT.classes || []).forEach(k => (k.chapitres || []).forEach(ch => { const R = ch.rythme; if (!R || R.facultatifs) return;
   const f = R.items.filter(x => x.facultatif); if (f.length) { R.facultatifs = f; R.items = R.items.filter(x => !x.facultatif); } })); }
+/* 07/12/2026 : bandeau de rappel en haut de l'appli pour un dossier avec travail à la maison daté (rythme.maisonAvant) :
+   visible jusqu'à cette date, puis disparaît tout seul. */
+function rappelsProf(){
+  const box = document.getElementById("rappelsProf"); if (!box) return;
+  const auj = new Date().toISOString().slice(0, 10), L = [];
+  (CAT.classes || []).forEach(k => (k.chapitres || []).forEach(ch => {
+    const R = ch.rythme; if (!R || !R.maisonAvant || R.maisonAvant < auj) return;
+    const qui = (R.groupes || []).map(id => (CLASSES.find(x => x.id === id) || {}).nom || id).join(", ");
+    const d = new Date(R.maisonAvant + "T12:00:00").toLocaleDateString("fr-FR", { weekday: "long", day: "numeric", month: "long" });
+    const mais = (R.items || []).filter(x => x.maison).map(x => x.anim ? "l'animation" : x.titre);
+    const fac = (R.facultatifs || []).map(x => x.num);
+    const et = a => (a.length > 1 ? a.slice(0, -1).join(", ") + " et " + a[a.length - 1] : a.join("")).replace(/^Exercice (\d+)((?:, Exercice \d+)*) et Exercice (\d+)$/, (m, x, y, z) => "Exercices " + x + y.replace(/Exercice /g, "") + " et " + z);
+    L.push(`<p><b>${esc(qui ? qui + " – " : "")}${esc(ch.titre)}</b> : ${mais.length ? `🏠 ${esc(et(mais))} à la maison, obligatoire, <b>avant le ${esc(d)}</b>` : ""}${mais.length && fac.length ? " · " : ""}${fac.length ? `☆ ${esc(et(fac))} facultatif${fac.length > 1 ? "s" : ""} (dans le dossier papier)` : ""}. À redire aux élèves.</p>`);
+  }));
+  box.innerHTML = L.length ? `<div style="margin:10px 0 0;padding:10px 12px;border-radius:8px;background:#FFF2CC;border-left:5px solid #C55A11;font-size:.95rem;line-height:1.45;color:#18212F"><p style="margin:0 0 4px"><b>📌 Rappel</b></p>${L.join("")}</div>` : "";
+}
 async function loadAll(){
   CAT = await fetch(BASE + "catalogue-v2.json", {cache:"no-cache"}).then(r => r.json()); normFacultatifs();
   REV = await fetch(BASE + "revisions.json", {cache:"no-cache"}).then(r => r.ok ? r.json() : REV).catch(() => REV);
@@ -279,6 +296,7 @@ async function loadAll(){
   const snap = await getDocs(collection(db, "classes"));
   CLASSES = []; snap.forEach(d => CLASSES.push({ id:d.id, ...d.data() }));
   CLASSES.sort((a, b) => (a.ordre ?? 99) - (b.ordre ?? 99));
+  try { rappelsProf(); } catch(_) {}
   const p = await getDoc(doc(db, "prive", "cles"));
   SITES = p.exists() ? (p.data().sites || {}) : {};
   if (p.exists()) { const o = p.data().ouvertures || {}; OUVERT_ENR = JSON.stringify(Object.keys(o).sort().map(k => [k, o[k]])); }

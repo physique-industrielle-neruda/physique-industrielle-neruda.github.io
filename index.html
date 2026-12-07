@@ -107,6 +107,8 @@ nav.classes button[aria-pressed="true"] .n,nav.classes button[aria-pressed="true
 .ry-msg{margin:10px 0 6px;font-size:.95rem}.ry-eval{display:block;margin-top:8px;padding:8px 10px;border-radius:8px;background:#FBE5D6;color:#18212F}.ry-liste summary{cursor:pointer;color:var(--ink);font-weight:600;font-size:.9rem}
 .ry-liste ol{margin:6px 0 0 20px;padding:0;font-size:.9rem}.ry-liste li span{color:var(--muted)}.ry-liste li.ok{color:var(--ok)}.ry-liste li.part{color:var(--accent)}
 .ry-note{font-size:.8rem;color:var(--muted);margin:6px 0 0}.ry-cours{margin-top:8px}
+.ry-rappel{margin:10px 0;padding:10px 12px;border-radius:8px;background:#FFF2CC;border-left:5px solid #C55A11;font-size:.95rem;line-height:1.45;color:#18212F}.ry-rappel p{margin:3px 0}
+.tag-fac{display:inline-block;margin-left:8px;padding:1px 8px;border-radius:10px;background:#E2EFDA;color:#3F7A3A;font-size:.78rem;font-weight:700;vertical-align:middle}
 li.freine{opacity:.7}
 .chap{margin:14px 0 0;background:var(--surface);border:1px solid var(--grid);border-radius:10px;box-shadow:var(--shadow)}
 .chap>summary{list-style:none;cursor:pointer;display:flex;gap:14px;align-items:center;padding:14px 16px;border-radius:10px}
@@ -985,7 +987,7 @@ function chapBlock(c, ch, docs, forceOpen, outil){
   const badge = !outil && ch.verrou && (S.prof || S.premium) ? `<span class="badge-verrou">${LOCK}Chapitre sous cadenas</span>` : "";
   s.innerHTML = `<summary>${outil ? FOLDER.replace('class="folder"', 'class="folder outil"') : FOLDER}<h3><span>${esc(ch.titre)}</span><span class="count">${n} document${n > 1 ? "s" : ""}</span></h3>${badge}<span class="chev" aria-hidden="true"></span></summary>`;
   s.addEventListener("toggle", () => { if (s.open) opened.add(key); else opened.delete(key); });
-  if (!outil && rythmeDe(ch)) { const j = jaugeBox(c, ch); if (j) s.appendChild(j); }
+  if (!outil && rythmeDe(ch)) { const j = jaugeBox(c, ch); if (j) s.appendChild(j); const rp = rappelProfEl(ch); if (rp) s.appendChild(rp); }
   if (outil || !docs.some(d => d.rubrique)) {
     const ul = document.createElement("ul"); ul.className = "docs";
     docs.forEach(d => ul.appendChild(docRow(c, d)));
@@ -1016,7 +1018,7 @@ function chapBlock(c, ch, docs, forceOpen, outil){
     sd.addEventListener("toggle", () => { if (sd.open) opened.add(k); else opened.delete(k); });
     if (g.test) { const ul = document.createElement("ul"); ul.className = "docs"; ul.appendChild(ligneTest(c, g.test)); sd.appendChild(ul); }
     // Activités, TP, Exercices : un sous-dossier par activité / TP / exercice (énoncé, coups de pouce, corrigés, résultats)
-    if (["Activités", "TP", "Activités et TP", "Exercices"].includes(g.r)) remplirParNumero(c, g.docs, sd, k, forceOpen);
+    if (["Activités", "TP", "Activités et TP", "Exercices"].includes(g.r)) remplirParNumero(c, g.docs, sd, k, forceOpen, new Set(((rythmeDe(ch) && ch.rythme.facultatifs) || []).map(x => x.num)));
     else {
       const ul = document.createElement("ul"); ul.className = "docs";
       g.docs.forEach(d => ul.appendChild(docRow(c, d)));
@@ -1032,7 +1034,7 @@ function numeroDoc(d){
   const m = n.match(/\b(tp|exercice|activite|td)\s*(\d+)/);
   return m ? (m[1] === "activite" ? "Activité" : m[1] === "exercice" ? "Exercice" : m[1].toUpperCase()) + " " + m[2] : null;
 }
-function remplirParNumero(c, docs, parent, k0, forceOpen){
+function remplirParNumero(c, docs, parent, k0, forceOpen, fac){
   const seuls = [], paquets = [];
   docs.forEach(d => {
     const num = numeroDoc(d);
@@ -1048,7 +1050,7 @@ function remplirParNumero(c, docs, parent, k0, forceOpen){
     const b = document.createElement("details"); b.className = "sous";
     if (forceOpen || opened.has(k)) b.open = true;
     const m = p.docs.length;
-    b.innerHTML = `<summary>${FOLDER}<span>${esc(nom)}</span><span class="nb">${m} document${m > 1 ? "s" : ""}</span><span class="chev" aria-hidden="true"></span></summary>`;
+    b.innerHTML = `<summary>${FOLDER}<span>${esc(nom)}${fac && fac.has(p.num) ? '<span class="tag-fac">facultatif</span>' : ""}</span><span class="nb">${m} document${m > 1 ? "s" : ""}</span><span class="chev" aria-hidden="true"></span></summary>`;
     b.addEventListener("toggle", () => { if (b.open) opened.add(k); else opened.delete(k); });
     const ul = document.createElement("ul"); ul.className = "docs";
     p.docs.forEach(d => ul.appendChild(docRow(c, d)));
@@ -1185,7 +1187,8 @@ function nvEtapes(c, ch, docs){
     if (g.r === "Exercices") {
       const { seuls, paquets } = paquetsDe(g.docs), xs = itsDe(x => /^Exercice/.test(x.num));
       const ri = ch.rythme ? ch.rythme.items.filter(x => /^Exercice/.test(x.num)) : [];
-      const n = paquets.length;
+      const n = paquets.length, facN = new Set(((rythmeDe(ch) && ch.rythme.facultatifs) || []).map(x => x.num));   // 07/12/2026
+      paquets.forEach(p => { if (facN.has(p.num)) p.fac = true; });
       E.push({ cle: k, type: "Exercices", lab: "Exercices" + (ri.length ? " · " + nvDuree(dureeDe(ri)) : ""), titre: n ? (n > 1 ? "Exercices 1 à " + n : "Exercice 1") : "Exercices",
         docs: seuls, sous: paquets, etat: etatDe(xs.length ? xs : null, g.docs) });
       return;
@@ -1546,7 +1549,7 @@ function renderDossierNv(view, c, ch, docs){
       <div class="leg"><span><b>${Math.round(100 * av.pc)} %</b> du dossier</span><span>${av.faites} / ${av.total} étapes</span></div>`;
     cote.appendChild(pr);
   }
-  if (rythmeDe(ch)) { const j = jaugeBox(c, ch); if (j) cote.appendChild(j); }
+  if (rythmeDe(ch)) { const j = jaugeBox(c, ch); if (j) cote.appendChild(j); const rp = rappelProfEl(ch); if (rp) cote.appendChild(rp); }
   if (ch.chrono) { const j = chronoBox(c, ch); if (j) cote.appendChild(j); }   // 02/12/2026 : séances chronométrées
   if (!cote.children.length) cote.remove();
   { const rp = rappelEnLigne(c, ch, null); if (rp) corpsD.parentNode.insertBefore(rp, corpsD); }
@@ -1583,7 +1586,7 @@ function nvEtape(c, e, n, actuelle, ouvrir){
   if (e.test) { const ul = document.createElement("ul"); ul.className = "docs"; ul.appendChild(ligneTest(c, e.test)); corps.appendChild(ul); }
   if (e.docs.length) { const ul = document.createElement("ul"); ul.className = "docs"; e.docs.forEach(x => ul.appendChild(docRow(c, x))); corps.appendChild(ul); }
   (e.sous || []).forEach(p => {
-    const h = document.createElement("h4"); h.textContent = p.titre; corps.appendChild(h);
+    const h = document.createElement("h4"); h.textContent = p.titre; if (p.fac) { const t = document.createElement("span"); t.className = "tag-fac"; t.textContent = "facultatif"; h.appendChild(t); } corps.appendChild(h);
     const ul = document.createElement("ul"); ul.className = "docs"; p.docs.forEach(x => ul.appendChild(docRow(c, x))); corps.appendChild(ul);
   });
   d.appendChild(corps);
@@ -1917,6 +1920,23 @@ function chronoBox(c, ch){
   const iv = setInterval(() => { if (!box.isConnected) return clearInterval(iv); dessiner(); }, 30000);
   return box;
 }
+/* 07/12/2026 : rappel visible sans clic (élève et professeur) des pièces à la maison et des pièces facultatives du dossier */
+function dateLongue(iso){ try { return new Date(iso + "T12:00:00").toLocaleDateString("fr-FR", { weekday: "long", day: "numeric", month: "long" }); } catch(_) { return iso; } }
+function rappelDossier(ch, items, prof){
+  const R = ch.rythme; if (!R) return "";
+  const maison = (items || R.items || []).filter(x => x.maison && !x.fait), fac = R.facultatifs || [];
+  if (!maison.length && !fac.length) return "";
+  const av = R.maisonAvant ? ` <b>avant le ${esc(dateLongue(R.maisonAvant))}</b>` : " avant l'évaluation";
+  const et = a => (a.length > 1 ? a.slice(0, -1).join(", ") + " et " + a[a.length - 1] : a.join("")).replace(/^Exercice (\d+)((?:, Exercice \d+)*) et Exercice (\d+)$/, (m, x, y, z) => "Exercices " + x + y.replace(/Exercice /g, "") + " et " + z);
+  const l = maison.map(x => `🏠 <b>À faire à la maison, obligatoire :</b> ${x.anim ? "l'animation" : esc(x.titre)}${av}.`);
+  if (fac.length) l.push(`☆ <b>Facultatif${fac.length > 1 ? "s" : ""}</b> (hors jauge et hors note) : ${esc(et(fac.map(x => x.num)))}. ${prof ? "Ils restent dans le dossier papier des élèves." : (fac.length > 1 ? "Ils sont" : "Il est") + " dans ton dossier papier : fais-les seulement si tu as le temps."}`);
+  return `<div class="ry-rappel">${prof ? "<p><b>Rappel professeur – à redire aux élèves</b></p>" : ""}${l.map(t => "<p>" + t + "</p>").join("")}</div>`;
+}
+function rappelProfEl(ch){
+  if (!S.prof || eleveRev() || !rythmeDe(ch)) return null;
+  const h = rappelDossier(ch, null, true); if (!h) return null;
+  const d = document.createElement("div"); d.innerHTML = h; return d.firstChild;
+}
 function jaugeBox(c, ch){
   if (!chapOK(ch)) return null;
   const apercu = !eleveRev();
@@ -1944,8 +1964,9 @@ function jaugeBox(c, ch){
       <span class="ry-marge" style="left:${pc(e.contenu)}%"></span>
       <span class="ry-now" style="left:${pc(e.ecoule)}%"></span>
     </div>
-    <div class="ry-leg"><span><i class="ry-k fill" style="background:${st.couleur}"></i>Travail fait : ${heures(e.fait)} sur ${heures(e.contenu)}</span>${e.declare > 1e-6 ? `<span><i class="ry-k fill" style="background:${st.couleur};opacity:.4"></i>dont ${heures(e.declare)} indiqué en fin de cours, en attente de vérification</span>` : ""}<span><i class="ry-k now"></i>Cours écoulés : ${heures(e.ecoule)} sur ${heures(e.total)}</span><span><i class="ry-k marge"></i>1 h de marge</span></div>
+    <div class="ry-leg"><span><i class="ry-k fill" style="background:${st.couleur}"></i>Travail fait : ${heures(e.fait)} sur ${heures(e.contenu)}</span>${e.declare > 1e-6 ? `<span><i class="ry-k fill" style="background:${st.couleur};opacity:.4"></i>dont ${heures(e.declare)} indiqué en fin de cours, en attente de vérification</span>` : ""}<span><i class="ry-k now"></i>Cours écoulés : ${heures(e.ecoule)} sur ${heures(e.total)}</span><span><i class="ry-k marge"></i>${heures(e.marge)} de marge</span></div>
     <p class="ry-msg">Il te reste <b>${heures(e.reste)}</b> de travail. Il reste <b>${heures(e.resteCours)}</b> de cours avant la fin du dossier${dateEval && !pvE ? ` (évaluation le ${esc(dateEval)})` : ""}. ${conseil}${conseilEss}${evTxt}</p>
+    ${apercu ? "" : rappelDossier(ch, e.items, false)}
     ${apercu ? "" : DEV.bloc(c, ch, e)}
     ${oralBox(ch, apercu)}
     <details class="ry-liste"><summary>Ce qu'il me reste à faire</summary><ol>${e.items.map(x => `<li class="${x.fait ? "ok" : x.part ? "part" : ""}">${x.fait ? "✓ " : ""}${esc(x.titre)} <span>(${e.ess && x.horsEss ? "facultatif, " : ""}${x.maison ? "à la maison, obligatoire ; tes réponses ne sont pas notées : c'est ton entraînement pour l'évaluation" : x.tp ? (!tpDansJauge(ch) ? "en classe, hors jauge" : "en classe avec tout le monde, " + heures(x.duree)) : heures(x.duree)}${x.part && !x.fait ? ", " + Math.round(100 * x.part) + " % fait" : ""})</span></li>`).join("")}</ol>
