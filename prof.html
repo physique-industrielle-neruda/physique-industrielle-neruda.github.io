@@ -284,11 +284,13 @@ function normFacultatifs(){ (CAT.classes || []).forEach(k => (k.chapitres || [])
   const f = R.items.filter(x => x.facultatif); if (f.length) { R.facultatifs = f; R.items = R.items.filter(x => !x.facultatif); } })); }
 /* 07/12/2026 : bandeau de rappel en haut de l'appli pour un dossier avec travail à la maison daté (rythme.maisonAvant)
    ou une date de rappel (rythme.rappelJusqua, ex. date d'évaluation) : visible jusqu'à cette date, puis disparaît tout seul. */
-function rappelsProf(){
+function rappelsProf(c){   // 07/12/2026 (11 h 35) : seulement dans la classe ouverte (c), rien sur l'accueil ni ailleurs
   const box = document.getElementById("rappelsProf"); if (!box) return;
+  if (!c) { box.innerHTML = ""; return; }
   const auj = new Date().toISOString().slice(0, 10), L = [];
   (CAT.classes || []).forEach(k => (k.chapitres || []).forEach(ch => {
-    const R = ch.rythme, fin = R && (R.rappelJusqua || R.maisonAvant); if (!fin || fin < auj) return;   // 07/12/2026 : rappelJusqua = date d'évaluation (dossiers à pièces facultatives)
+    const R = ch.rythme, fin = R && (R.rappelJusqua || R.maisonAvant); if (!fin || fin < auj) return;
+    if (R.groupes ? !R.groupes.includes(c.id) : k.id !== c.site) return;   // dossier de cette classe seulement   // 07/12/2026 : rappelJusqua = date d'évaluation (dossiers à pièces facultatives)
     const qui = (R.groupes || []).map(id => (CLASSES.find(x => x.id === id) || {}).nom || id).join(", ");
     const d = new Date(R.maisonAvant + "T12:00:00").toLocaleDateString("fr-FR", { weekday: "long", day: "numeric", month: "long" });
     const mais = (R.items || []).filter(x => x.maison).map(x => x.anim ? "l'animation" : x.titre);
@@ -305,7 +307,7 @@ async function loadAll(){
   const snap = await getDocs(collection(db, "classes"));
   CLASSES = []; snap.forEach(d => CLASSES.push({ id:d.id, ...d.data() }));
   CLASSES.sort((a, b) => (a.ordre ?? 99) - (b.ordre ?? 99));
-  try { rappelsProf(); } catch(_) {}
+  try { rappelsProf(null); } catch(_) {}
   const p = await getDoc(doc(db, "prive", "cles"));
   SITES = p.exists() ? (p.data().sites || {}) : {};
   if (p.exists()) { const o = p.data().ouvertures || {}; OUVERT_ENR = JSON.stringify(Object.keys(o).sort().map(k => [k, o[k]])); }
@@ -369,6 +371,7 @@ async function unwrap(d){
 
 /* ---------- Accueil : les classes ---------- */
 function home(){
+  try { rappelsProf(null); } catch(_) {}
   stack = [[home, []]]; setBar("Corrigés", "Mes classes", false);
   if (!CLASSES.length) {
     $("#app").innerHTML = `<div class="card" style="padding:16px"><h2 style="font-size:1.4rem">Bienvenue</h2>
@@ -388,6 +391,7 @@ function home(){
 /* ---------- Une classe ---------- */
 function classe(id, tab){
   const c = CLASSES.find(x => x.id === id); if (!c) return home();
+  try { rappelsProf(c); } catch(_) {}
   setBar(c.nom, tab === "jour" ? "Tableau de bord de la séance" : tab === "rythme" ? "Jauges de la classe" : tab === "corriges" ? "Corrigés à débloquer" : tab === "evaluations" ? "Évaluations corrigées" : tab === "tests" ? "Tests d'entrée" : tab === "pdc" ? "Points de cours" : tab === "competences" ? "Profils de compétences" : "Élèves et comptes", true);
   const tabs = `<div class="tabs" role="tablist">${chapsJour(c).length ? `<button role="tab" aria-selected="${tab==="jour"}" data-t="jour">Aujourd'hui</button><button role="tab" aria-selected="${tab==="rythme"}" data-t="rythme">Rythme</button>` : ""}<button role="tab" aria-selected="${tab==="corriges"}" data-t="corriges">Corrigés</button><button role="tab" aria-selected="${tab==="evaluations"}" data-t="evaluations">Évaluations</button>${testsClasse(c).length ? `<button role="tab" aria-selected="${tab==="tests"}" data-t="tests">Tests</button>` : ""}${chapsCompetences(c).length ? `<button role="tab" aria-selected="${tab==="competences"}" data-t="competences">Compétences</button>` : ""}<button role="tab" aria-selected="${tab==="eleves"}" data-t="eleves">Élèves</button></div>`;
   $("#app").innerHTML = tabs + `<div id="pane"></div>`;
@@ -2020,6 +2024,7 @@ function testEleve(cid, tid, uid){
 
 /* ---------- Réglages : import du fichier ---------- */
 function settings(){
+  try { rappelsProf(null); } catch(_) {}
   setBar("Réglages", "", true);
   $("#app").innerHTML = `<p class="sec">Clés et listes de classes</p>
     <div class="card" style="padding:16px">
