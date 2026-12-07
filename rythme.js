@@ -179,6 +179,17 @@ function declareTP(items, devDoc, T, presents){
     if (v > 0) out.set(x, v); });
   return out;
 }
+/* 07/12/2026 : chemin personnel d'un élève (ex. apprenti qui manque des séances : DUMAIS Léo, 2CIM, Discrétisation).
+   catalogue : chapitre.rythme.perso = [{ qui: "DUMAIS", depuis: "2026-12-14", horsEss: [num…], maison: [num…], feuille: {…} }].
+   Pour cet élève (reconnu par son nom), le chemin essentiel est ouvert d'office à la date « depuis » : ses pièces « horsEss »
+   remplacent celles du catalogue (facultatives pour lui, hors jauge et hors régularité) et les pièces « maison » sont à faire chez lui.
+   La note d'investissement compte toujours tout le dossier. Le papier ne change pas. */
+const normNom = x => String(x || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toUpperCase();
+export function persoDe(ch, nom){
+  const L = (ch && ch.rythme && ch.rythme.perso) || [], n = normNom(nom);
+  if (!n) return null;
+  return L.find(p => p && p.qui && n.split(/[\s.\-_]+/).includes(normNom(p.qui))) || null;
+}
 export function etat(ch, src){
   const R = ch.rythme, chapId = ch.verrou ? ch.verrou.id : ch.titre, now = src.now || Date.now();
   const r = src.r || {}, corrAt = src.corrAt || {}, mp = src.mp || {};
@@ -195,10 +206,12 @@ export function etat(ch, src){
     else if (it.parcours) { const v = mp["parcours:" + it.parcours]; if (v && v.fini) { t = toMs(v.date) || now; part = 1; } }
     return { ...it, t, part, fait: !!t };
   });
+  const P = persoDe(ch, src.nom);   // 07/12/2026 : chemin personnel
+  if (P) items.forEach(x => { x.horsEss = (P.horsEss || []).includes(x.num); x.maison = (P.maison || []).includes(x.num) || undefined; });
   const tpJ = tpDansJauge(ch), horsJ = x => x.tp && !tpJ;   // 04/12/2026 : TP dans la jauge (sauf rythme.tpSepares)
   const contenuTout = items.reduce((s, x) => s + (horsJ(x) ? 0 : x.duree), 0), marge = R.marge ?? 1, total = contenuTout + marge;
   const contenuEss = items.reduce((s, x) => s + (horsJ(x) || x.horsEss ? 0 : x.duree), 0);
-  const essDepuis = toMs(r.essentiel), ess = !!essDepuis && contenuEss < contenuTout;
+  const essDepuis = toMs(r.essentiel) || (P && P.depuis ? toMs(P.depuis + "T00:00:00") : null), ess = !!essDepuis && contenuEss < contenuTout;
   const ecart = contenuTout - contenuEss;   // temps gagné par le chemin essentiel
   const contenu = ess ? contenuEss : contenuTout;
   const limite = finJour(r.evalDate);
@@ -250,7 +263,7 @@ export function etat(ch, src){
   const brut = Object.values(pts).reduce((a, b) => a + b, 0) + (+r.ajust || 0);
   const note = Math.max(0, Math.min(20, Math.round(brut * 2) / 2));
   const absences = seancesCours.filter(s => absentA(r, s.t)).map(s => s.t);
-  return { bareme: B, maison, absences, apprenti: !!src.apprenti, toutes, items, contenu, contenuTout, contenuEss, ess, deuxTiers, marge, total, ecoule, fait, verifie, declare, arret: decls.length ? decls[decls.length - 1].arret : null, arretAt: decls.length ? decls[decls.length - 1].at : null, retard, statut, avance, frein, reste, resteCours, seances, scores, pts, note, limite, evalDate: r.evalDate || "" };
+  return { perso: P, bareme: B, maison, absences, apprenti: !!src.apprenti, toutes, items, contenu, contenuTout, contenuEss, ess, deuxTiers, marge, total, ecoule, fait, verifie, declare, arret: decls.length ? decls[decls.length - 1].arret : null, arretAt: decls.length ? decls[decls.length - 1].at : null, retard, statut, avance, frein, reste, resteCours, seances, scores, pts, note, limite, evalDate: r.evalDate || "" };
 }
 export const STATUTS = {
   avance: { lib: "En avance",      couleur: "#2E75B6", fond: "#DEEAF6" },

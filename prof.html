@@ -176,6 +176,14 @@ label.f{display:block;font-size:.9rem;color:var(--muted);margin-top:10px}
 .qrow small{display:block;color:var(--muted)}
 /* Cadenas dessinés (24/11/2026) : fermé rouge, anse baissée ; ouvert vert, anse levée et pivotée */
 .lk{display:inline-block;width:1.25em;height:1.25em;vertical-align:-.25em}
+/* 07/12/2026 : demandes de déblocage envoyées par les élèves */
+.dm{margin:10px 0 0;border:2px solid #C55A11;border-radius:12px;background:#FBE5D6;overflow:hidden}
+.dm summary{list-style:none;cursor:pointer;padding:10px 14px;font-weight:700;color:#18212F;display:flex;gap:8px;align-items:center}
+.dm summary::-webkit-details-marker{display:none}
+.dm .nb{background:#C55A11;color:#fff;border-radius:999px;padding:1px 9px;font-size:.85rem}
+.dm .it{display:flex;gap:8px;align-items:center;flex-wrap:wrap;padding:9px 14px;border-top:1px solid #F0C9AE;background:#FFF7F2}
+.dm .it span{flex:1;min-width:160px;color:#18212F}.dm .it small{display:block;color:#5A6577}
+.dm .it button[disabled]{opacity:.5}
 </style>
 </head>
 <body>
@@ -184,6 +192,7 @@ label.f{display:block;font-size:.9rem;color:var(--muted);margin-top:10px}
   <h1 id="title">Corrigés<span class="sub" id="subtitle"></span></h1>
   <button class="iconbtn" id="menu" aria-label="Réglages" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M4.2 4.2l2.1 2.1M17.7 17.7l2.1 2.1M2 12h3M19 12h3M4.2 19.8l2.1-2.1M17.7 6.3l2.1-2.1"/></svg></button>
 </div>
+<div class="wrap" id="demandes"></div>
 <div class="wrap" id="rappelsProf"></div>
 <main class="wrap" id="app"><p class="empty">Chargement…</p></main>
 <div id="print"></div>
@@ -194,8 +203,8 @@ import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/fireba
 import { getAuth, onAuthStateChanged, signInWithEmailAndPassword, createUserWithEmailAndPassword, signOut, setPersistence, browserLocalPersistence } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
 import { getFirestore, doc, getDoc, getDocs, setDoc, deleteDoc, collection, query, where, onSnapshot, serverTimestamp, writeBatch, updateDoc } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 import { profil as calcProfil, profilHtml, synthese, PROFIL_CSS, COMPS, LIBS as CLIBS, NIVEAUX, niveauDe, pointsAnim, bilanAnnee, anneeHtml, ANNEE_CSS } from "./competences.js";
-import { etat as etatRythme, STATUTS, heures, baremeDe, rythmeDoc, rythmeDocId, oralActs, oralCible, comDe, ORAL_NIVEAUX, estApprenti, MAISON, absentA, traceDansSeance, devoirId, tpDansJauge } from "./rythme.js?v=20261204e";
-import { texteTache } from "./devoirs.js?v=20261204e";
+import { etat as etatRythme, STATUTS, heures, baremeDe, rythmeDoc, rythmeDocId, oralActs, oralCible, comDe, ORAL_NIVEAUX, estApprenti, MAISON, absentA, traceDansSeance, devoirId, tpDansJauge } from "./rythme.js?v=20261207a";
+import { texteTache } from "./devoirs.js?v=20261207a";
 import { calculer as chronoCalc, seanceCourante, chronoPdc, pieceId, CHRONO_ST, minTxt, ecartTxt } from "./chrono.js?v=20261202a";
 /* 02/12/2026 : caméra mise de côté (tournee.js conservé, non chargé) ; tournée = liste manuelle fait / non fait */
 /* Documents « rythme » de chaque élève (mini-oral, tutorats) pour le profil de compétences (25/11/2026) */
@@ -750,7 +759,7 @@ function rythmePanel(c, g, el, getP, rerender){
     rerender();
   }, e => toast("Lecture du rythme impossible : " + e.code));
   const mpDe = uid => { const P = getP(), o = {}; for (const k in P) if (k.startsWith(uid + "__")) o[P[k].pdc] = P[k]; return o; };
-  const etatDe = e => etatRythme(ch, { corrAt: AT[e.uid] || {}, mp: mpDe(e.uid), r: DOCS[e.uid] || {}, apprenti: estApprenti(ch, c.id, e.login, DOCS[e.uid]) });
+  const etatDe = e => etatRythme(ch, { corrAt: AT[e.uid] || {}, mp: mpDe(e.uid), r: DOCS[e.uid] || {}, apprenti: estApprenti(ch, c.id, e.login, DOCS[e.uid]), nom: e.nom });
   /* Travail à la maison (27/11/2026) : dernier devoir, statut des précédents (clic : fait → en partie → pas fait → automatique), alternant hors note */
   const aDev = !!R.devoirs;
   const jourC = t => new Date(t).toLocaleDateString("fr-FR", { day: "numeric", month: "numeric" });
@@ -2040,11 +2049,77 @@ function settings(){
   $("#out").onclick = async () => { await signOut(auth); };
 }
 
+/* ================= 07/12/2026 : demandes de déblocage des corrigés d'exercices =================
+   Les élèves des dossiers marqués "demandes": true (catalogue) envoient pointsdecours/<uid>__demande:<corrigé>.
+   Bandeau orange en haut de tous les écrans de l'appli, tant que le corrigé n'est pas débloqué :
+   « Débloquer » ouvre le corrigé à l'élève (comme dans l'onglet Corrigés), « Pas encore » lui dit de montrer son travail
+   en classe (il peut redemander). Pastille sur l'icône de l'appli et vibration à l'arrivée d'une demande. */
+let DEM = [], DEM_OUV = new Set(), DEM_STOP = [], DEM_VUS = null, DEM_PLIE = false;
+const DEM_BUSY = new Set();
+const docCorrige = id => { for (const k of (CAT.classes || [])) for (const ch of k.chapitres) { const d = ch.docs.find(x => x.corrige && x.corrige.id === id); if (d) return d; } return null; };
+function suivreDemandes(){
+  DEM_STOP.forEach(f => f()); DEM_STOP = [];
+  let suiviIds = "";
+  const suivreOuv = ids => {
+    const cle = [...ids].sort().join("|"); if (cle === suiviIds) return; suiviIds = cle;
+    DEM_STOP.splice(1).forEach(f => f()); DEM_OUV = new Set();
+    const L = [...ids], parts = {};
+    for (let i = 0; i < L.length; i += 30) { const n = i;
+      DEM_STOP.push(onSnapshot(query(collection(db, "deblocages"), where("doc", "in", L.slice(i, i + 30))), snap => {
+        parts[n] = []; snap.forEach(x => { const v = x.data(); parts[n].push(v.doc + "_" + v.uid); });
+        DEM_OUV = new Set(Object.values(parts).flat()); afficherDemandes(); }, () => {})); }
+  };
+  DEM_STOP.push(onSnapshot(query(collection(db, "pointsdecours"), where("type", "==", "demande")), snap => {
+    DEM = []; snap.forEach(x => DEM.push({ ref: x.id, ...x.data() }));
+    suivreOuv(new Set(DEM.map(m => m.corrige))); afficherDemandes();
+  }, e => toast("Lecture des demandes impossible : " + e.code)));
+}
+const nomClasse = id => (CLASSES.find(k => k.id === id) || {}).nom || id || "";
+const ilYa = t => { const m = Math.round((Date.now() - t) / 60000);
+  return m < 1 ? "à l'instant" : m < 60 ? "il y a " + m + " min" : new Date(t).toDateString() === new Date().toDateString() ? "aujourd'hui à " + new Date(t).toLocaleTimeString("fr-FR", { hour: "2-digit", minute: "2-digit" })
+    : new Date(t).toLocaleDateString("fr-FR", { weekday: "short", day: "numeric", month: "short" }) + " à " + new Date(t).toLocaleTimeString("fr-FR", { hour: "2-digit", minute: "2-digit" }); };
+function afficherDemandes(){
+  const box = $("#demandes"); if (!box) return;
+  const L = DEM.filter(m => m.corrige && !m.refus && !DEM_OUV.has(m.corrige + "_" + m.uid)).sort((a, b) => (a.at || 0) - (b.at || 0));
+  /* nouvelle demande arrivée pendant que l'appli est ouverte : vibration + message */
+  const ids = new Set(L.map(m => m.ref));
+  if (DEM_VUS) { const nv = L.filter(m => !DEM_VUS.has(m.ref)); if (nv.length) { DEM_PLIE = false; try { navigator.vibrate && navigator.vibrate([120, 80, 120]); } catch(_) {}
+    toast("📩 " + (nv.length > 1 ? nv.length + " nouvelles demandes de corrigé" : (nv[0].nom || "Un élève") + " demande le " + (nv[0].titre || "corrigé"))); } }
+  DEM_VUS = ids;
+  try { L.length ? navigator.setAppBadge && navigator.setAppBadge(L.length) : navigator.clearAppBadge && navigator.clearAppBadge(); } catch(_) {}
+  document.title = (L.length ? "(" + L.length + ") " : "") + document.title.replace(/^\(\d+\)\s*/, "");
+  if (!L.length) { box.innerHTML = ""; return; }
+  box.innerHTML = `<details class="dm"${DEM_PLIE ? "" : " open"}><summary>📩 Demandes de corrigé <span class="nb">${L.length}</span></summary>`
+    + L.map(m => `<div class="it"><span><b>${esc(m.nom)}</b> · ${esc(nomClasse(m.classe))}<br>${esc(m.titre || m.corrige)}<small>${esc(m.chap || "")}${m.chap ? " · " : ""}demandé ${esc(ilYa(m.at || Date.now()))}</small></span>`
+      + `<button class="mini" data-deb="${esc(m.ref)}"${DEM_BUSY.has(m.ref) ? " disabled" : ""}>Débloquer</button><button class="mini" data-pas="${esc(m.ref)}">Pas encore</button></div>`).join("")
+    + (L.length > 1 ? `<div class="it" style="justify-content:flex-end"><button class="mini" id="dmTout">Tout débloquer</button></div>` : "") + `</details>`;
+  box.querySelector("details").ontoggle = e => { DEM_PLIE = !e.target.open; };
+  const trouve = r => DEM.find(m => m.ref === r);
+  box.querySelectorAll("[data-deb]").forEach(b => b.onclick = () => debloquerDemande(trouve(b.dataset.deb)));
+  box.querySelectorAll("[data-pas]").forEach(b => b.onclick = async () => { const m = trouve(b.dataset.pas); if (!m) return;
+    try { await setDoc(doc(db, "pointsdecours", m.ref), { refus: true, vuProf: Date.now() }, { merge: true }); toast((m.nom || "L'élève") + " verra qu'il doit te montrer son exercice."); }
+    catch(e){ toast("Impossible (" + (e.code || e.message) + ")."); } });
+  const t = box.querySelector("#dmTout");
+  if (t) t.onclick = async () => { if (!confirm("Débloquer les " + L.length + " corrigés demandés ?")) return; for (const m of L) await debloquerDemande(m, true); };
+}
+async function debloquerDemande(m, silence){
+  if (!m || DEM_BUSY.has(m.ref)) return;
+  const d = docCorrige(m.corrige);
+  if (!d) return toast("Corrigé introuvable dans le catalogue.");
+  if (!MAITRE) return toast("Clés absentes : importez le fichier dans Réglages.");
+  DEM_BUSY.add(m.ref); afficherDemandes();
+  try { await setDoc(doc(db, "deblocages", m.corrige + "_" + m.uid), { uid: m.uid, doc: m.corrige, classe: m.classe || "", cle: await unwrap(d), at: serverTimestamp() });
+    if (!silence) toast("Débloqué pour " + (m.nom || "l'élève") + "."); }
+  catch(e){ toast("Échec, vérifiez la connexion."); }
+  DEM_BUSY.delete(m.ref); afficherDemandes();
+}
+setInterval(() => { if (DEM.length) afficherDemandes(); }, 60000);   // « il y a … min » à jour
+
 onAuthStateChanged(auth, async user => {
   stopLive();
-  if (!user) return loginScreen();
+  if (!user) { DEM_STOP.forEach(f => f()); DEM_STOP = []; DEM = []; const bx = $("#demandes"); if (bx) bx.innerHTML = ""; return loginScreen(); }
   if (user.email !== PROF) { await signOut(auth); return loginScreen(); }
-  try { await loadAll(); home(); }
+  try { await loadAll(); suivreDemandes(); home(); }
   catch(e){ $("#app").innerHTML = `<p class="empty">Chargement impossible (${esc(e.code || e.message)}). Vérifiez la connexion puis rechargez.</p>`; setBar("Corrigés", "", false); }
 });
 </script>

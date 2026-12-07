@@ -9313,7 +9313,55 @@
        "la tension de sortie d'un CNA"
       ],
       "devoirs": true,
-      "oral": true
+      "oral": true,
+      "perso": [
+       {
+        "qui": "DUMAIS",
+        "depuis": "2026-12-14",
+        "horsEss": [
+         "Exercice 1",
+         "Activité 2",
+         "Point de cours – Activité 2",
+         "Exercice 2",
+         "Activité 3",
+         "Point de cours – Activité 3",
+         "Exercice 4",
+         "Parcours"
+        ],
+        "maison": [
+         "Exemple 4",
+         "Exemple 7",
+         "Animation"
+        ],
+        "feuille": {
+         "titre": "Ta feuille de route – Discrétisation et conversion",
+         "intro": "Tu es en entreprise pendant une partie du dossier. Ce dossier est donc adapté pour toi : tu fais l'essentiel en classe, quelques pièces à la maison, et le reste est facultatif. Ton dossier papier ne change pas : suis ce tableau.",
+         "lignes": [
+          [
+           "Lundi 14 décembre",
+           "Après ton évaluation (1 h 30) : Activité 1, son point de cours en ligne, puis la partie 1 du cours (EXEMPLES 1 et 2)."
+          ],
+          [
+           "Lundi 4 janvier",
+           "TP 1 – L'astable du buzzer, avec la classe, puis son point de cours en ligne et la partie 2 du cours (EXEMPLE 3)."
+          ],
+          [
+           "Lundi 11 janvier",
+           "TP 2 – Le CAN du banc de force des couronnes, avec la classe, puis son point de cours en ligne, la partie 4 du cours (EXEMPLES 5 et 6) et l'Exercice 3."
+          ],
+          [
+           "À la maison, avant ton retour le 8 février",
+           "La partie 3 du cours (EXEMPLE 4, le quartz) et la partie 5 (EXEMPLE 7, le CNA), puis l'animation du dossier et sa fiche. Obligatoire : c'est ton entraînement pour l'évaluation."
+          ],
+          [
+           "Facultatif (si tu as le temps)",
+           "Activités 2 et 3, Exercices 1, 2 et 4. Ils sont dans ton dossier papier, mais ils ne comptent pas dans ta jauge."
+          ]
+         ],
+         "note": "Du 18 janvier au 7 février, tu es en entreprise. Ton professeur te dira quand tu passes l'évaluation de ce dossier."
+        }
+       }
+      ]
      }
     },
     {
@@ -9438,6 +9486,7 @@
     {
      "num": "",
      "titre": "Systèmes non linéaires",
+     "demandes": true,
      "docs": [
       {
        "titre": "Prérequis",

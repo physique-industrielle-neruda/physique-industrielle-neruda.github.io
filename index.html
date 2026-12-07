@@ -472,8 +472,8 @@ import { getAuth, onAuthStateChanged, signInWithEmailAndPassword, signOut, setPe
 import { getFirestore, doc, getDoc, getDocs, setDoc as fbSetDoc, collection, query, where, onSnapshot, serverTimestamp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 import { profil as calcProfil, profilHtml, synthese, PROFIL_CSS, bilanAnnee, anneeHtml, ANNEE_CSS } from "./competences.js";
 import { creerBinomes } from "./binomes.js";
-import { etat as etatRythme, tpDansJauge, STATUTS, heures, exemplesId, itemDuDoc, rythmeDoc, oralCible, comDe, prevision, estApprenti, MAISON } from "./rythme.js?v=20261204e";
-import { creerDevoirs } from "./devoirs.js?v=20261204e";
+import { etat as etatRythme, tpDansJauge, STATUTS, heures, exemplesId, itemDuDoc, rythmeDoc, oralCible, comDe, prevision, estApprenti, MAISON, persoDe } from "./rythme.js?v=20261207a";
+import { creerDevoirs } from "./devoirs.js?v=20261207a";
 import { calculer as chronoCalc, seanceCourante, chronoPdc, CHRONO_ST, minTxt, ecartTxt } from "./chrono.js?v=20261202a";
 import { creerStore } from "./demo-store.js?v=1";
 
@@ -903,6 +903,35 @@ function renderWho(){
   w.querySelector('[data-act="sortie"]').onclick = async () => { BIN.deconnexion(); if (S.demo) demoQuitter(); await signOut(auth); location.hash = ""; };
 }
 
+/* 07/12/2026 : demande de déblocage d'un corrigé d'exercice (chapitres marqués "demandes": true dans le catalogue,
+   d'abord 2CIM « Systèmes non linéaires »). L'élève envoie sa demande : pointsdecours/<uid>__demande:<corrigé>
+   { type: "demande", corrige, titre, chap, nom, classe, at }. L'appli professeur l'affiche en notification ;
+   « Pas encore » y ajoute refus: true (l'élève peut redemander). Le déblocage lui-même reste fait par le professeur. */
+const demandeId = d => "demande:" + d.corrige.id;
+const chapDuCorrige = id => { for (const k of (CAT.classes || [])) for (const ch of k.chapitres) if (ch.docs.some(x => x.corrige && x.corrige.id === id)) return ch; return null; };
+const demandable = d => { if (!eleveRev() || S.demo || !d.corrige || d.corrige.wkc) return false;
+  const ch = chapDuCorrige(d.corrige.id); return !!(ch && ch.demandes && (d.rubrique === "Exercices" || /exercice/i.test(d.titre || ""))); };
+const heureDem = t => { const x = new Date(t), auj = new Date().toDateString() === x.toDateString();
+  return (auj ? "aujourd'hui" : "le " + x.toLocaleDateString("fr-FR", { weekday: "long", day: "numeric", month: "long" })) + " à " + x.toLocaleTimeString("fr-FR", { hour: "2-digit", minute: "2-digit" }); };
+async function demanderCorrige(c, d){
+  const ch = chapDuCorrige(d.corrige.id), id = demandeId(d);
+  const v = { uid: S.user.uid, pdc: id, type: "demande", corrige: d.corrige.id, titre: d.titre, chap: ch ? ch.titre : "", site: c.id,
+    nom: S.nom, classe: S.groupe || "", at: Date.now(), refus: false, date: serverTimestamp() };
+  MP[id] = v; render();
+  try { await setDoc(doc(db, "pointsdecours", S.user.uid + "__" + id), v); toast("Demande envoyée : ton professeur la voit sur son appli."); }
+  catch(_) { delete MP[id]; render(); toast("Envoi impossible, vérifie ta connexion."); }
+}
+function demandeRow(c, d, li){
+  const m = MP[demandeId(d)];
+  const meta = !m ? "Tu as terminé l'exercice ? Demande le corrigé : ton professeur reçoit ta demande sur son appli et le débloque."
+    : m.refus ? "Ton professeur a vu ta demande mais n'a pas encore débloqué le corrigé : montre-lui ton exercice en classe, puis redemande."
+    : "Demande envoyée " + heureDem(m.at) + " ✓ Le corrigé s'ouvrira ici dès que ton professeur l'aura débloqué.";
+  li.innerHTML = `<span class="type corr locked">${LOCK}Corrigé</span>
+    <span class="title">${esc(d.titre)}<span class="meta">${esc(meta)}</span></span>
+    <span class="actions">${m && !m.refus ? `<span class="open locked">Demande envoyée</span>` : `<button class="open" type="button">${m ? "Redemander" : "Demander le corrigé"}</button>`}</span>`;
+  const b = li.querySelector("button"); if (b) b.onclick = () => { b.disabled = true; demanderCorrige(c, d); };
+  return li;
+}
 function docRow(c, d){
   if (d.type === "Profil") return profilRow(c, d);
   if (d.format === "parcours") return parcoursRow(c, d);
@@ -941,6 +970,7 @@ function docRow(c, d){
       li.querySelector("button").onclick = () => chronoTerminer(c, d);
       return li;
     }
+    if (!ok && demandable(d)) return demandeRow(c, d, li);   // 07/12/2026 : demande de déblocage envoyée à l'appli prof
     if (!ok) {
       li.innerHTML = `<span class="type corr locked">${LOCK}Corrigé</span>
         <span class="title">${esc(d.titre)}<span class="meta">Verrouillé : le professeur le débloque quand il a vérifié ton travail</span></span>
@@ -1140,7 +1170,7 @@ function nvEtapes(c, ch, docs){
   docs = plusLoinFiltre(c, ch, docs);
   const key = c.id + "/" + ch.titre, eleve = eleveRev();
   const tEntree = testDuChapitre(c, ch);
-  const its = eleve && rythmeDe(ch) ? etatRythme(ch, { corrAt: S.corrAt, mp: MP, r: {} }).items : null;
+  const its = eleve && rythmeDe(ch) ? etatRythme(ch, { corrAt: S.corrAt, mp: MP, r: {}, nom: S.nom }).items : null;
   const itsDe = f => its ? its.filter(f) : [];
   const etatDe = (xs, docsE) => {
     if (!eleve) return null;
@@ -1374,6 +1404,24 @@ function rappelRevisions(c, ch){
       <a class="rap-btn" href="#revisions">Mes révisions</a>`;
   return box;
 }
+/* 07/12/2026 : feuille de route personnelle (chapitre.rythme.perso, ex. apprenti qui manque des séances) :
+   s'ouvre à chaque ouverture du dossier par l'élève concerné ; rien ne change pour les autres. */
+let FEUILLE_VUE = null;
+function feuillePerso(ch){
+  if (!eleveRev() || S.demo || !ch) return;
+  const P = persoDe(ch, S.nom); if (!P || !P.feuille) return;
+  const k = chapIdDe(ch); if (FEUILLE_VUE === k) return; FEUILLE_VUE = k;
+  const F = P.feuille, ov = document.createElement("div"); ov.className = "donnees-ov ouv-ov";
+  ov.innerHTML = `<div class="donnees-box ouv-box" role="dialog" aria-modal="true" aria-label="${esc(F.titre || "Ta feuille de route")}"><h2>${esc(F.titre || "Ta feuille de route")}</h2>
+    ${F.intro ? `<p>${esc(F.intro)}</p>` : ""}
+    <table class="fr-perso" style="width:100%;border-collapse:collapse;margin:.4em 0 .6em">${(F.lignes || []).map(([q, t]) => `<tr><th style="text-align:left;vertical-align:top;padding:.35em .6em .35em 0;border-top:1px solid #d6dce5;white-space:nowrap;color:#1F3864">${esc(q)}</th><td style="padding:.35em 0;border-top:1px solid #d6dce5">${esc(t)}</td></tr>`).join("")}</table>
+    ${F.note ? `<p class="oral-pied">${esc(F.note)}</p>` : ""}
+    <p class="oral-pied">Cette feuille de route s'affiche à chaque ouverture du dossier.</p>
+    <button type="button" class="ouv-ok">J'ai compris</button></div>`;
+  ov.querySelector(".ouv-ok").onclick = () => { ov.remove(); document.body.style.overflow = ""; };
+  document.body.appendChild(ov); document.body.style.overflow = "hidden";
+  ov.querySelector(".ouv-ok").focus();
+}
 const OUV_VUS = new Set();
 let OUV_ATTENTE = false;
 function fenetreOuverture(c, ch){
@@ -1407,6 +1455,7 @@ function fenetreOuverture(c, ch){
 function renderClasseNv(view, c, chaps){
   if (c.id === "et" && ET_SOUS) chaps = chaps.filter(x => etDuGroupe(x.ch, ET_SOUS));
   if (DOSSIER_VU) { const x = chaps.find(y => y.ch.titre === DOSSIER_VU); if (x) { renderDossierNv(view, c, x.ch, x.docs); return; } }
+  FEUILLE_VUE = null;   // 07/12/2026 : retour à la liste des dossiers → la feuille de route personnelle se rouvrira
   const box = document.createElement("div"); box.className = "nv"; view.appendChild(box);
   const head = document.createElement("div"); head.className = "classhead";
   const ongletEt = c.id === "et" && ET_SOUS ? ET_ONGLETS.find(o => o.id === ET_SOUS) : null;
@@ -1554,6 +1603,7 @@ function renderDossierNv(view, c, ch, docs){
   if (!cote.children.length) cote.remove();
   { const rp = rappelEnLigne(c, ch, null); if (rp) corpsD.parentNode.insertBefore(rp, corpsD); }
   { const rr = rappelRevisions(c, ch); if (rr) corpsD.parentNode.insertBefore(rr, corpsD); }   // 04/12/2026
+  feuillePerso(ch);   // 07/12/2026 : feuille de route personnelle, à chaque ouverture du dossier
   setTimeout(() => fenetreOuverture(c, ch), 700);   // 04/12/2026
   const gd = guideBox(c, ch, docs); if (gd) corpsD.parentNode.insertBefore(gd, corpsD);   // 04/12/2026 : « Ce que tu fais maintenant »
   const ol = document.createElement("ol"); ol.className = "nv-parcours"; ol.setAttribute("aria-label", "Déroulé du dossier");
@@ -1754,7 +1804,7 @@ const chapIdDe = ch => ch.verrou ? ch.verrou.id : ch.titre;
 function etatEleve(ch){
   const r = S.rythme[chapIdDe(ch)]; if (!r) return null;
   const login = String((S.user && S.user.email) || "").split("@")[0];
-  return etatRythme(ch, { corrAt: S.corrAt, mp: MP, r, apprenti: estApprenti(ch, S.groupe, login, r) });
+  return etatRythme(ch, { corrAt: S.corrAt, mp: MP, r, apprenti: estApprenti(ch, S.groupe, login, r), nom: S.nom });
 }
 function apercuRythme(ch){
   /* Professeur et invités : exemple fictif pour voir à quoi ressemble la jauge */
