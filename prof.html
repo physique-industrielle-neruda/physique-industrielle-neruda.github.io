@@ -273,13 +273,13 @@ function loginScreen(){
    elles restent dans le dossier (papier et site) et sont listées à part dans la jauge (ch.rythme.facultatifs). */
 function normFacultatifs(){ (CAT.classes || []).forEach(k => (k.chapitres || []).forEach(ch => { const R = ch.rythme; if (!R || R.facultatifs) return;
   const f = R.items.filter(x => x.facultatif); if (f.length) { R.facultatifs = f; R.items = R.items.filter(x => !x.facultatif); } })); }
-/* 07/12/2026 : bandeau de rappel en haut de l'appli pour un dossier avec travail à la maison daté (rythme.maisonAvant) :
-   visible jusqu'à cette date, puis disparaît tout seul. */
+/* 07/12/2026 : bandeau de rappel en haut de l'appli pour un dossier avec travail à la maison daté (rythme.maisonAvant)
+   ou une date de rappel (rythme.rappelJusqua, ex. date d'évaluation) : visible jusqu'à cette date, puis disparaît tout seul. */
 function rappelsProf(){
   const box = document.getElementById("rappelsProf"); if (!box) return;
   const auj = new Date().toISOString().slice(0, 10), L = [];
   (CAT.classes || []).forEach(k => (k.chapitres || []).forEach(ch => {
-    const R = ch.rythme; if (!R || !R.maisonAvant || R.maisonAvant < auj) return;
+    const R = ch.rythme, fin = R && (R.rappelJusqua || R.maisonAvant); if (!fin || fin < auj) return;   // 07/12/2026 : rappelJusqua = date d'évaluation (dossiers à pièces facultatives)
     const qui = (R.groupes || []).map(id => (CLASSES.find(x => x.id === id) || {}).nom || id).join(", ");
     const d = new Date(R.maisonAvant + "T12:00:00").toLocaleDateString("fr-FR", { weekday: "long", day: "numeric", month: "long" });
     const mais = (R.items || []).filter(x => x.maison).map(x => x.anim ? "l'animation" : x.titre);
