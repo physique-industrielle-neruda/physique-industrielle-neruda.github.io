@@ -5456,6 +5456,494 @@
       "oral": true,
       "classeCours": "et2a"
      }
+    },
+    {
+     "num": "",
+     "titre": "TP compléments du référentiel",
+     "docs": [
+      {
+       "titre": "Comment ça marche – profil de compétences",
+       "type": "Document",
+       "fichier": "7056d3a1109444492b6d3441.bin",
+       "taille": 61893,
+       "pages": 1,
+       "cv": "et-chap-tp-complements-du-referentiel",
+       "rubrique": "Pour commencer"
+      },
+      {
+       "titre": "Feuille de route du dossier",
+       "type": "Document",
+       "fichier": "a15a77b04a6411d73d6bfd8f.bin",
+       "taille": 92884,
+       "pages": 1,
+       "cv": "et-chap-tp-complements-du-referentiel",
+       "rubrique": "Pour commencer"
+      },
+      {
+       "titre": "TP 1 – L'énergie stockée",
+       "type": "TP",
+       "fichier": "f2ea1cede41f24747e497455.bin",
+       "taille": 678552,
+       "pages": 12,
+       "cv": "et-chap-tp-complements-du-referentiel",
+       "rubrique": "Activités et TP"
+      },
+      {
+       "titre": "TP 1 – L'énergie stockée - coups de pouce",
+       "type": "TP",
+       "format": "pouce",
+       "fichier": "28c50a60425278c7ae5820b6.bin",
+       "taille": 20699,
+       "pouce": "pouce:et-tp-complements-du-referentiel-corrige-tp-1-l-energie-stockee-manipulation-et-com",
+       "lie": "et-tp-complements-du-referentiel-corrige-tp-1-l-energie-stockee-manipulation-et-com",
+       "cv": "et-chap-tp-complements-du-referentiel",
+       "rubrique": "Activités et TP"
+      },
+      {
+       "titre": "Corrigé TP 1 – L'énergie stockée – manipulation et compte rendu",
+       "type": "Corrigé",
+       "fichier": "4e2c5a7729f2ad0c7a5ddd8f.bin",
+       "taille": 404542,
+       "pages": 4,
+       "corrige": {
+        "id": "et-tp-complements-du-referentiel-corrige-tp-1-l-energie-stockee-manipulation-et-com",
+        "wk": "vfc8InHlzXS2+j/04WbivPI1MfAUZTFOjCYmVMb504mBGRaPNqiYUCp9IQzbZ3DWqruMdgdLdP7SnNzM"
+       },
+       "rubrique": "Activités et TP"
+      },
+      {
+       "titre": "Corrigé TP 1 – L'énergie stockée – préparation",
+       "type": "Corrigé",
+       "fichier": "43093ea55e532accc0a64ea2.bin",
+       "taille": 172007,
+       "pages": 2,
+       "corrige": {
+        "id": "et-tp-complements-du-referentiel-corrige-tp-1-l-energie-stockee-preparation",
+        "wk": "dUtRxSokwzrKEUTBgGOyBUm3rHv6T0+Ql+7p2y655hdNglhK4XZWsfnR3TqKoEudTX+MJs+u1m5aX2nQ"
+       },
+       "rubrique": "Activités et TP"
+      },
+      {
+       "titre": "Point de cours – TP 1",
+       "type": "Point de cours",
+       "format": "pdc",
+       "fichier": "995aa7854f4b91a84c885eae.bin",
+       "taille": 15882,
+       "corrige": {
+        "id": "et-tp-complements-du-referentiel-corrige-tp-1-l-energie-stockee-manipulation-et-com",
+        "wk": "vfc8InHlzXS2+j/04WbivPI1MfAUZTFOjCYmVMb504mBGRaPNqiYUCp9IQzbZ3DWqruMdgdLdP7SnNzM"
+       },
+       "pdc": "et-tp-complements-du-referentiel-pdc-tp-1",
+       "activite": "TP 1",
+       "rubrique": "Activités et TP"
+      },
+      {
+       "titre": "TP 2 – Rayonnement, éclairage et CEM",
+       "type": "TP",
+       "fichier": "cb16154ac029193d136ac972.bin",
+       "taille": 521507,
+       "pages": 11,
+       "cv": "et-chap-tp-complements-du-referentiel",
+       "rubrique": "Activités et TP"
+      },
+      {
+       "titre": "TP 2 – Rayonnement, éclairage et CEM - coups de pouce",
+       "type": "TP",
+       "format": "pouce",
+       "fichier": "e36ceedfe05ffae21b10bc27.bin",
+       "taille": 17852,
+       "pouce": "pouce:et-tp-complements-du-referentiel-corrige-tp-2-rayonnement-eclairage-et-cem-manipula",
+       "lie": "et-tp-complements-du-referentiel-corrige-tp-2-rayonnement-eclairage-et-cem-manipula",
+       "cv": "et-chap-tp-complements-du-referentiel",
+       "rubrique": "Activités et TP"
+      },
+      {
+       "titre": "Corrigé TP 2 – Rayonnement, éclairage et CEM – manipulation et compte rendu",
+       "type": "Corrigé",
+       "fichier": "dc1bf32e2122159d41411d88.bin",
+       "taille": 442486,
+       "pages": 4,
+       "corrige": {
+        "id": "et-tp-complements-du-referentiel-corrige-tp-2-rayonnement-eclairage-et-cem-manipula",
+        "wk": "/XpTEGHjgaf/0p4PSC+X07rDsdDtMVLxeAb3fSOWCQLS/BhNPZgZ3fuBKTF5JIXXl/7GSghpogzhZc20"
+       },
+       "rubrique": "Activités et TP"
+      },
+      {
+       "titre": "Corrigé TP 2 – Rayonnement, éclairage et CEM – préparation",
+       "type": "Corrigé",
+       "fichier": "3c5b22ab84309664bcea60db.bin",
+       "taille": 152628,
+       "pages": 2,
+       "corrige": {
+        "id": "et-tp-complements-du-referentiel-corrige-tp-2-rayonnement-eclairage-et-cem-preparat",
+        "wk": "ZdnBOdZ6XMNvmI9tv9L+iRc8WsInaURCYBw6I4l9dn5uPZjhKI4h2/Ce96wCjnG+b3XELQazL+5r1YwT"
+       },
+       "rubrique": "Activités et TP"
+      },
+      {
+       "titre": "Point de cours – TP 2",
+       "type": "Point de cours",
+       "format": "pdc",
+       "fichier": "77b5cade8148658ec51744b3.bin",
+       "taille": 15533,
+       "corrige": {
+        "id": "et-tp-complements-du-referentiel-corrige-tp-2-rayonnement-eclairage-et-cem-manipula",
+        "wk": "/XpTEGHjgaf/0p4PSC+X07rDsdDtMVLxeAb3fSOWCQLS/BhNPZgZ3fuBKTF5JIXXl/7GSghpogzhZc20"
+       },
+       "pdc": "et-tp-complements-du-referentiel-pdc-tp-2",
+       "activite": "TP 2",
+       "rubrique": "Activités et TP"
+      },
+      {
+       "titre": "L'essentiel du dossier",
+       "type": "Cours",
+       "fichier": "ff6d839d74203cee2adc535d.bin",
+       "taille": 223062,
+       "pages": 4,
+       "cv": "et-chap-tp-complements-du-referentiel",
+       "rubrique": "Cours"
+      },
+      {
+       "titre": "Correction des exemples",
+       "type": "Exemples",
+       "format": "exemples",
+       "fichier": "3450ab6c634bd69a82b93ec4.bin",
+       "taille": 6743,
+       "cv": "et-chap-tp-complements-du-referentiel",
+       "rubrique": "Cours"
+      },
+      {
+       "titre": "Exercice 1 – Le temps d'attente avant d'ouvrir un variateur",
+       "type": "Exercices",
+       "fichier": "0edde06f1e235916603adf79.bin",
+       "taille": 92543,
+       "pages": 1,
+       "cv": "et-chap-tp-complements-du-referentiel",
+       "rubrique": "Exercices"
+      },
+      {
+       "titre": "Exercice 1 - coups de pouce",
+       "type": "Exercices",
+       "format": "pouce",
+       "fichier": "47a84e92a224675fe10dbeab.bin",
+       "taille": 13455,
+       "pouce": "pouce:et-tp-complements-du-referentiel-corrige-exercice-1",
+       "lie": "et-tp-complements-du-referentiel-corrige-exercice-1",
+       "cv": "et-chap-tp-complements-du-referentiel",
+       "rubrique": "Exercices"
+      },
+      {
+       "titre": "Corrigé Exercice 1",
+       "type": "Corrigé",
+       "fichier": "3c4fd146e06fd1ec80ae43b4.bin",
+       "taille": 108198,
+       "pages": 1,
+       "corrige": {
+        "id": "et-tp-complements-du-referentiel-corrige-exercice-1",
+        "wk": "bNq0vRpGN+qXdmMlejKRd4glqi6mNhSDO7MgtwKnaDRanSmm+ybfBdw9hzFtFZwN/Xht7P1wEqRGYPq1"
+       },
+       "rubrique": "Exercices"
+      },
+      {
+       "titre": "Exercice 2 – Les réserves d'énergie d'une presse",
+       "type": "Exercices",
+       "fichier": "fb98dbdea604276134ba4ce8.bin",
+       "taille": 113006,
+       "pages": 2,
+       "cv": "et-chap-tp-complements-du-referentiel",
+       "rubrique": "Exercices"
+      },
+      {
+       "titre": "Exercice 2 - coups de pouce",
+       "type": "Exercices",
+       "format": "pouce",
+       "fichier": "9c9e88d6d17b871d51b148ad.bin",
+       "taille": 13104,
+       "pouce": "pouce:et-tp-complements-du-referentiel-corrige-exercice-2",
+       "lie": "et-tp-complements-du-referentiel-corrige-exercice-2",
+       "cv": "et-chap-tp-complements-du-referentiel",
+       "rubrique": "Exercices"
+      },
+      {
+       "titre": "Corrigé Exercice 2",
+       "type": "Corrigé",
+       "fichier": "586f1a3a22436499a8c70628.bin",
+       "taille": 102290,
+       "pages": 1,
+       "corrige": {
+        "id": "et-tp-complements-du-referentiel-corrige-exercice-2",
+        "wk": "fb6EIpSAHefoTj5/TPb2YERwVGj1gA/en84feV7TLmffASWyQyRy1aLz6zYbY6Bwb/PS3yvwiXNunZ4E"
+       },
+       "rubrique": "Exercices"
+      },
+      {
+       "titre": "Exercice 3 – Le capteur de niveau de la station d'épuration",
+       "type": "Exercices",
+       "fichier": "8dc48579dc8643d936200dad.bin",
+       "taille": 94157,
+       "pages": 2,
+       "cv": "et-chap-tp-complements-du-referentiel",
+       "rubrique": "Exercices"
+      },
+      {
+       "titre": "Exercice 3 - coups de pouce",
+       "type": "Exercices",
+       "format": "pouce",
+       "fichier": "e9663833bb2779487ef482ef.bin",
+       "taille": 13442,
+       "pouce": "pouce:et-tp-complements-du-referentiel-corrige-exercice-3",
+       "lie": "et-tp-complements-du-referentiel-corrige-exercice-3",
+       "cv": "et-chap-tp-complements-du-referentiel",
+       "rubrique": "Exercices"
+      },
+      {
+       "titre": "Corrigé Exercice 3",
+       "type": "Corrigé",
+       "fichier": "bad554e8fb8ab97a4211c22f.bin",
+       "taille": 108756,
+       "pages": 1,
+       "corrige": {
+        "id": "et-tp-complements-du-referentiel-corrige-exercice-3",
+        "wk": "sP5kzrLT1cnATox3ueKDbIeRhgndLUJfg/LWM5y2GzeQDfmmM890nViWxTzvspa6DMAbVbx09LKnQPUF"
+       },
+       "rubrique": "Exercices"
+      },
+      {
+       "titre": "Fiche animation",
+       "type": "Fiche",
+       "fichier": "def9484c7fdecd503b3fc79d.bin",
+       "taille": 152105,
+       "pages": 2,
+       "cv": "et-chap-tp-complements-du-referentiel",
+       "rubrique": "Animation"
+      },
+      {
+       "titre": "Animation – TP compléments du référentiel",
+       "type": "Animation",
+       "fichier": "f242b6efdf7b12c7c9e288b9.bin",
+       "format": "html",
+       "cv": "et-chap-tp-complements-du-referentiel",
+       "rubrique": "Animation"
+      },
+      {
+       "titre": "Mon parcours avant l'évaluation",
+       "type": "Parcours",
+       "format": "parcours",
+       "fichier": "5f742514e18f63e657a3219e.bin",
+       "taille": 29041,
+       "corrige": {
+        "id": "et-tp-complements-du-referentiel-parcours",
+        "wk": "eWPyrRT64FZ/E8tUcBJLCRkYCfLW0zwgrl0AIrAc7Vxoh7dh55e5vS0B900rAFa8TbrKBWrSk9WeawWM"
+       },
+       "rubrique": "Mon profil de compétences"
+      },
+      {
+       "titre": "Bilan",
+       "type": "Fiche",
+       "fichier": "154c6025098c00b291823b0d.bin",
+       "taille": 98875,
+       "pages": 1,
+       "cv": "et-chap-tp-complements-du-referentiel",
+       "rubrique": "Réviser"
+      },
+      {
+       "titre": "cartes de révision",
+       "type": "Cartes",
+       "nombre": 10,
+       "fichier": "b17c290f41091291c60429cc.bin",
+       "format": "cartes",
+       "ch": "tp-complements-du-referentiel",
+       "cv": "et-chap-tp-complements-du-referentiel",
+       "rubrique": "Réviser"
+      }
+     ],
+     "annee": 2,
+     "verrou": {
+      "id": "et-chap-tp-complements-du-referentiel",
+      "wk": "/UoMJAQkjAqS/9u2D1wzcT0jslEAREZyxNJfHvGebKX3VxO98f/m0Mq1OvA0fvuDqB9zLUfRO7FWekE5"
+     },
+     "competences": {
+      "referentiel": "BTS ET",
+      "questions": {
+       "TP 1": {
+        "Q1": "REA",
+        "Q2": "REA",
+        "Q3": "REA",
+        "Q4": "ANA",
+        "Q5": "REA",
+        "Q6": "APP",
+        "Q7": "REA",
+        "Q8": "REA",
+        "Q9": "ANA",
+        "Q10": "REA",
+        "Q11": "REA",
+        "Q12": "VAL",
+        "Q13": "ANA",
+        "Q14": "ANA",
+        "Q15": "COM"
+       },
+       "TP 2": {
+        "Q1": "APP",
+        "Q2": "REA",
+        "Q3": "REA",
+        "Q4": "APP",
+        "Q5": "ANA",
+        "Q6": "REA",
+        "Q7": "REA",
+        "Q8": "APP",
+        "Q9": "ANA",
+        "Q10": "ANA",
+        "Q11": "APP",
+        "Q12": "ANA",
+        "Q13": "VAL",
+        "Q14": "COM"
+       },
+       "Exercice 1": {
+        "Q1": "REA",
+        "Q2": "REA",
+        "Q3": "VAL",
+        "Q4": "ANA"
+       },
+       "Exercice 2": {
+        "Q1": "REA",
+        "Q2": "REA",
+        "Q3": "REA",
+        "Q4": "ANA"
+       },
+       "Exercice 3": {
+        "Q1": "APP",
+        "Q2": "REA",
+        "Q3": "ANA",
+        "Q4": "VAL",
+        "Q5": "REA"
+       },
+       "Animation": {
+        "1.1": "REA",
+        "1.2": "ANA",
+        "1.3": "REA",
+        "1.4": "REA",
+        "2.1": "REA",
+        "2.2": "REA",
+        "2.3": "ANA",
+        "3.1": "REA",
+        "3.2": "REA",
+        "3.3": "REA",
+        "4.1": "REA",
+        "4.2": "REA",
+        "4.3": "REA",
+        "4.4": "VAL",
+        "5.1": "ANA",
+        "5.2": "VAL",
+        "5.3": "APP"
+       }
+      }
+     },
+     "rythme": {
+      "marge": 1.0,
+      "seances": {
+       "et2": [
+        2
+       ]
+      },
+      "items": [
+       {
+        "num": "TP 1",
+        "titre": "TP 1 – L'énergie stockée",
+        "duree": 4.0,
+        "corrige": "et-tp-complements-du-referentiel-corrige-tp-1-l-energie-stockee-manipulation-et-com",
+        "tp": true
+       },
+       {
+        "num": "Point de cours – TP 1",
+        "titre": "Point de cours – TP 1",
+        "duree": 0.1667,
+        "pdc": "et-tp-complements-du-referentiel-pdc-tp-1"
+       },
+       {
+        "num": "Exemple 1",
+        "titre": "Cours partie 1 et EXEMPLE 1",
+        "duree": 0.2,
+        "exemple": 1
+       },
+       {
+        "num": "Exemple 2",
+        "titre": "Cours partie 1 et EXEMPLE 2",
+        "duree": 0.2167,
+        "exemple": 2
+       },
+       {
+        "num": "Exercice 1",
+        "titre": "Exercice 1 – Le temps d'attente avant d'ouvrir un variateur",
+        "duree": 0.25,
+        "corrige": "et-tp-complements-du-referentiel-corrige-exercice-1"
+       },
+       {
+        "num": "Exercice 2",
+        "titre": "Exercice 2 – Les réserves d'énergie d'une presse",
+        "duree": 0.25,
+        "corrige": "et-tp-complements-du-referentiel-corrige-exercice-2",
+        "horsEss": true
+       },
+       {
+        "num": "TP 2",
+        "titre": "TP 2 – Rayonnement, éclairage et CEM",
+        "duree": 4.0,
+        "corrige": "et-tp-complements-du-referentiel-corrige-tp-2-rayonnement-eclairage-et-cem-manipula",
+        "tp": true
+       },
+       {
+        "num": "Point de cours – TP 2",
+        "titre": "Point de cours – TP 2",
+        "duree": 0.1667,
+        "pdc": "et-tp-complements-du-referentiel-pdc-tp-2"
+       },
+       {
+        "num": "Exemple 3",
+        "titre": "Cours partie 2 et EXEMPLE 3",
+        "duree": 0.2,
+        "exemple": 3
+       },
+       {
+        "num": "Exemple 4",
+        "titre": "Cours partie 2 et EXEMPLE 4",
+        "duree": 0.2167,
+        "exemple": 4
+       },
+       {
+        "num": "Exercice 3",
+        "titre": "Exercice 3 – Le capteur de niveau de la station d'épuration",
+        "duree": 0.3333,
+        "corrige": "et-tp-complements-du-referentiel-corrige-exercice-3"
+       },
+       {
+        "num": "Animation",
+        "titre": "Animation – TP compléments du référentiel",
+        "duree": 1.0,
+        "anim": true,
+        "questions": 17,
+        "horsEss": true
+       },
+       {
+        "num": "Parcours",
+        "titre": "Mon parcours avant l'évaluation",
+        "duree": 1.0,
+        "parcours": "et-tp-complements-du-referentiel-parcours"
+       }
+      ],
+      "notions": [
+       "l'énergie stockée dans un condensateur et dans une bobine, et la diode de roue libre",
+       "l'éclairement et le champ électrique en fonction de la distance",
+       "la CEM : source, victime, couplage et protections"
+      ],
+      "groupes": [
+       "et2"
+      ],
+      "aussi": [
+       "donovan.f",
+       "mathis.c"
+      ]
+     }
     }
    ]
   },

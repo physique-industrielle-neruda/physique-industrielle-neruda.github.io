@@ -218,6 +218,31 @@
     "chap": "et-chap-statique-des-fluides"
    },
    "fichier": "c679227e79bc9db02ed8606c.bin"
+  },
+  {
+   "id": "et-tp-complements-du-referentiel",
+   "site": "et",
+   "titre": "Test d'entrée – TP compléments du référentiel",
+   "chapitre": "TP compléments du référentiel",
+   "duree": "15 min",
+   "nb": 10,
+   "fiches": [
+    "puissances-de-10-et-conversions",
+    "energie-puissance-et-duree",
+    "systeme-du-premier-ordre",
+    "isoler-une-grandeur-dans-une-formule",
+    "poids-et-masse",
+    "conversions-de-surfaces-et-de-volumes",
+    "loi-d-ohm",
+    "fonction-affine"
+   ],
+   "verrou": {
+    "id": "test-et-tp-complements-du-referentiel",
+    "wk": "zdrnNxlDCIGp/PzXzedCOD8L8oiaRMra4YYJYQF7sus1GX4kA5/Pbx/kIX6IQVNuSOUMu3H+vIOrshq+",
+    "wkc": "872GKXzRoAN/wvjBWE4DiiHe0EpRXF2qIl4B78dOxAhmKtDzr2RaWc/dxsWI0kwWRy8ovDQR/fT46zKP",
+    "chap": "et-chap-tp-complements-du-referentiel"
+   },
+   "fichier": "e25c2a3f47d6629489eb6230.bin"
   }
  ],
  "fiches": {
