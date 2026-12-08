@@ -8,7 +8,7 @@
    - Enregistrement : pointsdecours/<uid>__devoir:<dossier>  { type: "devoir", liste: { <séance t>: { arret, taches, min, type, at } } }.
      La partie déclarée ne fait JAMAIS avancer la jauge (seul le travail vérifié compte).
    - Vérification et note : rythme.js (statutsMaison, critère « Maison »). Pronote garde la trace collective et l'annonce de l'évaluation. */
-import { toMs, heures, devoirId, absentA, tpDansJauge } from "./rythme.js?v=20261208a";
+import { toMs, heures, devoirId, absentA, tpDansJauge } from "./rythme.js?v=20261208d";
 
 export const BUDGET = 15, MAX = 20;
 const arrondi = m => Math.max(5, Math.round(m / 5) * 5);
@@ -61,7 +61,26 @@ function tache(x, min, extra){
 /* Calcul du devoir.
    arret = { num: pièce en cours, q: prochaine question (activité) ou "fini", etat: "pas" | "commence" | "fini" (autres pièces) }
          ou { attente: true } = « j'ai fini ce que j'avais commencé, j'attends la vérification du professeur ». */
+/* 08/12/2026 : pièce annoncée par le professeur pour la séance suivante (séance.suivante, dossiers à ordre libre).
+   Si c'est un TP pas encore fait : devoir commun à TOUTE la classe de le lire avant de venir (sinon déséquilibre entre binômes),
+   toujours ajouté au devoir habituel (même au-delà de 20 min), hors jauge, jamais vérifié. */
+const tachePrep = x => ({ num: x.num, titre: x.titre, min: 10, complet: true, prep: true,
+  quoi: "prépare-le pour la prochaine séance : lis la situation déclenchante, l'énoncé et les questions de la partie A (le TP se fait en classe)" });
+function annonce(e){
+  const s = (e.toutes || []).filter(x => x.t).sort((a, b) => a.t - b.t), der = s[s.length - 1];
+  const x = der && der.suivante ? e.items.find(y => y.num === der.suivante) : null;
+  return x && x.tp && !x.fait ? x : null;
+}
 export function calculer(ch, e, arret){
+  const A = annonce(e);
+  if (!A || (arret && arret.tp && arret.num === A.num)) return calculer0(ch, e, arret);
+  /* Devoir habituel calculé SANS le TP annoncé (ni son point de cours) : l'élève qui a fini continue la boucle
+     (point de cours, exemples…) ; la lecture du TP s'ajoute pour tout le monde, hors jauge et jamais vérifiée. */
+  const sansTP = e.items.filter(y => y !== A && !(y.pdc && String(y.num).replace(/^Point de cours\s*[–-]\s*/, "") === A.num));
+  const r0 = calculer0(ch, { ...e, items: sansTP }, arret);
+  return { ...r0, min: (r0.min || 0) + 10, taches: (r0.taches || []).concat([tachePrep(A)]) };
+}
+function calculer0(ch, e, arret){
   arret = arret || {};
   const tpJ = tpDansJauge(ch), estPapier = x => !!(x && x.corrige && (!x.tp || tpJ));   // 04/12/2026 : TP = pièce papier en CIRA/CIM
   /* 04/12/2026 : arrêt sur un TP (CIRA, CIM) : s'il reste une partie, le devoir est de finir le TP ;
@@ -102,7 +121,7 @@ export function calculer(ch, e, arret){
     } else if (x.anim) reste = x.duree * 60 * (1 - (x.part || 0));
     /* 04/12/2026 : TP pas encore commencé : il se fait en classe (mesures), rien à en faire à la maison */
     if (x.tp && k !== iA) { if (taches.length) break;
-      return { type: "attente", min: 10, taches: [{ quoi: "Rien de nouveau à commencer : la suite est le " + x.num + ", qui se fait en classe. Relis la partie de « L'essentiel du dossier » déjà vue et refais un exemple de tête.", min: 10, complet: false }] }; }
+      return { type: "attente", min: 10, taches: [{ ...tachePrep(x), complet: false }] }; }
     /* 04/12/2026 : TP commencé en classe (mesures faites) : le devoir est de finir tout le TP, pas seulement 15 min */
     if (x.tp && x.parties && k === iA && !taches.length) {
       const r = extra && extra.qs ? extra.qs : questions(x), m = r.reduce((a, y) => a + y.min, 0);

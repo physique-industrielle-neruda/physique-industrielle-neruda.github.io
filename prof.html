@@ -203,8 +203,8 @@ import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/fireba
 import { getAuth, onAuthStateChanged, signInWithEmailAndPassword, createUserWithEmailAndPassword, signOut, setPersistence, browserLocalPersistence } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
 import { getFirestore, doc, getDoc, getDocs, setDoc, deleteDoc, collection, query, where, onSnapshot, serverTimestamp, writeBatch, updateDoc } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 import { profil as calcProfil, profilHtml, synthese, PROFIL_CSS, COMPS, LIBS as CLIBS, NIVEAUX, niveauDe, pointsAnim, bilanAnnee, anneeHtml, ANNEE_CSS } from "./competences.js";
-import { etat as etatRythme, STATUTS, heures, baremeDe, rythmeDoc, rythmeDocId, oralActs, oralCible, comDe, ORAL_NIVEAUX, estApprenti, MAISON, absentA, traceDansSeance, devoirId, tpDansJauge, appliquerOrdre, blocsOrdre } from "./rythme.js?v=20261208a";
-import { texteTache } from "./devoirs.js?v=20261208a";
+import { etat as etatRythme, STATUTS, heures, baremeDe, rythmeDoc, rythmeDocId, oralActs, oralCible, comDe, ORAL_NIVEAUX, estApprenti, MAISON, absentA, traceDansSeance, devoirId, tpDansJauge, appliquerOrdre, blocsOrdre } from "./rythme.js?v=20261208d";
+import { texteTache } from "./devoirs.js?v=20261208d";
 import { calculer as chronoCalc, seanceCourante, chronoPdc, pieceId, CHRONO_ST, minTxt, ecartTxt } from "./chrono.js?v=20261202a";
 /* 02/12/2026 : caméra mise de côté (tournee.js conservé, non chargé) ; tournée = liste manuelle fait / non fait */
 /* Documents « rythme » de chaque élève (mini-oral, tutorats) pour le profil de compétences (25/11/2026) */
@@ -756,6 +756,10 @@ function ordreDesSeances(ch, seances){
   const L = blocsCatalogue(ch).slice(), cle = b => b[0].num;
   const choisis = []; (seances || []).slice().sort((a, b) => a.t - b.t).forEach(s => (s.pieces || []).forEach(n => { if (!choisis.includes(n)) choisis.push(n); }));
   const blocsCh = choisis.map(n => L.find(b => b.some(x => x.num === n))).filter(Boolean);
+  /* Pièce annoncée pour la séance suivante (dernière séance seulement) : placée juste après les pièces faites */
+  const tri = (seances || []).slice().sort((a, b) => a.t - b.t), der = tri[tri.length - 1];
+  const bA = der && der.suivante ? L.find(b => b[0].num === der.suivante) : null;
+  if (bA && !blocsCh.includes(bA)) blocsCh.push(bA);
   if (!blocsCh.length) return null;
   let p = L.indexOf(blocsCh[0]);
   blocsCh.forEach(b => { const i = L.indexOf(b); if (i < p) return; L.splice(i, 1); L.splice(p, 0, b); p++; });
@@ -772,12 +776,17 @@ function choisirPieces(ch, seances, titre){
     ov.innerHTML = `<div class="or-box" style="max-height:85vh;overflow:auto"><b>${esc(titre)}</b>
       <p class="note">Coche ce que la classe a travaillé pendant ce créneau, même si ce n'est pas fini. Un élève qui n'a pas terminé aura la fin en devoir ; l'ordre du dossier suit ce que tu coches.</p>
       <div style="text-align:left;margin:8px 0">${blocs.map((b, i) => `<label style="display:flex;gap:8px;align-items:flex-start;padding:6px 2px;border-top:1px solid var(--grid)"><input type="checkbox" data-i="${i}" style="margin-top:3px;width:20px;height:20px"><span>${lib(b)}${deja.has(b[0].num) ? " <small style=\"color:var(--ok)\">· déjà travaillé en séance</small>" : ""}</span></label>`).join("")}</div>
+      <label style="display:block;text-align:left;margin:10px 0 4px;font-weight:700">La prochaine fois, on fait :
+        <select id="cpSuiv" style="display:block;width:100%;margin-top:4px;font:inherit;padding:8px;border:1px solid var(--grid);border-radius:8px">
+        <option value="">— la suite du dossier</option>${blocs.filter(b => !b[0].pdc && !b[0].parcours).map((b, i) => `<option value="${esc(b[0].num)}">${esc(b[0].titre || b[0].num)}</option>`).join("")}</select></label>
+      <p class="note" style="text-align:left">Elle passe juste après ce qui est fait. Si c'est un TP, les élèves ont « prépare le TP » en devoir (en plus de finir ce qui n'est pas fini).</p>
       <div class="or-btns"><button class="btn ok" data-c="ok">Enregistrer le créneau</button><button class="btn ghost" data-c="x">Annuler</button></div></div>`;
     document.body.appendChild(ov);
     ov.querySelectorAll("button").forEach(bt => bt.onclick = () => {
       const pris = [...ov.querySelectorAll("input:checked")].map(x => blocs[+x.dataset.i][0].num);
       if (bt.dataset.c === "ok" && !pris.length && !confirm("Rien de coché : enregistrer le créneau sans pièce (ex. évaluation) ?")) return;
-      ov.remove(); ok(bt.dataset.c === "ok" ? pris : null); });
+      const suiv = ov.querySelector("#cpSuiv").value || null;
+      ov.remove(); ok(bt.dataset.c === "ok" ? { pieces: pris, suivante: suiv } : null); });
   });
 }
 function rythmePanel(c, g, el, getP, rerender){
@@ -881,12 +890,14 @@ function rythmePanel(c, g, el, getP, rerender){
     /* 08/12/2026 : dossier à ordre libre : le professeur choisit les pièces travaillées ; l'ordre du dossier en découle */
     let pieces = null, extra = {};
     if (R.ordreLibre) {
-      pieces = await choisirPieces(ch, k.seances, "Ce qu'on a fait pendant ce créneau (" + heures(h) + ")");
-      if (pieces === null) return;
-      const ns = k.seances.concat([{ t, h, pieces }]), ordre = ordreDesSeances(ch, ns);
+      const rep = await choisirPieces(ch, k.seances, "Ce qu'on a fait pendant ce créneau (" + heures(h) + ")");
+      if (rep === null) return;
+      pieces = rep.pieces; if (rep.suivante) extra.suivante = rep.suivante;
+      const ns = k.seances.concat([{ t, h, pieces, ...(extra.suivante ? { suivante: extra.suivante } : {}) }]), ordre = ordreDesSeances(ch, ns);
       if (ordre) extra.ordre = ordre;
     }
-    const nv = { t, h, ...(tp ? { tp: true, ...(num ? { num } : {}) } : {}), ...(pieces ? { pieces } : {}) };
+    const nv = { t, h, ...(tp ? { tp: true, ...(num ? { num } : {}) } : {}), ...(pieces ? { pieces } : {}), ...(extra.suivante ? { suivante: extra.suivante } : {}) };
+    delete extra.suivante;
     const ok = await ecrireTous({ seances: k.seances.concat([nv]), tpDebut: null, ...extra }, (tp ? "Séance de TP" : "Séance de " + heures(h)) + " enregistrée" + (pieces && pieces.length ? " : " + pieces.join(", ") : "") + ".");
     if (ok && extra.ordre) { appliquerOrdre(ch, extra.ordre); rerender(); }
     if (ok && !tp) noterAbsences(t, h, true);

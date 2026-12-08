@@ -75,7 +75,7 @@ export function statutsMaison(items, devDoc, r, seancesCours, now){
     else if (prof[t]) statut = prof[t];
     else if (sansRep || tard) statut = lr ? "sansrep" : "attente";
     else if (suiv) {
-      const fin = finJourMs(suiv), tch = d.taches || [];
+      const fin = finJourMs(suiv), tch = (d.taches || []).filter(x => !x.prep);   // 08/12/2026 : préparation de TP annoncée, jamais vérifiée
       if (tch.some(x => !x.num || !x.complet)) statut = "verifier";
       else { const ok = tch.filter(x => { const it = items.find(y => y.num === x.num); return it && it.t && it.t <= fin; }).length;
         statut = ok === tch.length ? "fait" : ok ? "partiel" : "non"; }
@@ -222,7 +222,7 @@ export function etat(ch, src){
   const ecart = contenuTout - contenuEss;   // temps gagné par le chemin essentiel
   const contenu = ess ? contenuEss : contenuTout;
   const limite = finJour(r.evalDate);
-  const toutes = (r.seances || []).map(s => ({ t: toMs(s.t), h: +s.h || 0, tp: !!s.tp })).filter(s => s.t).sort((a, b) => a.t - b.t);
+  const toutes = (r.seances || []).map(s => ({ t: toMs(s.t), h: +s.h || 0, tp: !!s.tp, ...(s.suivante ? { suivante: s.suivante } : {}) })).filter(s => s.t).sort((a, b) => a.t - b.t);
   const seances = toutes.filter(s => tpJ || !s.tp);   // 04/12/2026 : séances de TP dans le temps écoulé (sauf rythme.tpSepares)
   const seancesCours = toutes.filter(s => !s.tp);   // devoirs du dossier, absences : séances de cours seulement
   const ecoule = seances.reduce((s, x) => s + x.h, 0);
