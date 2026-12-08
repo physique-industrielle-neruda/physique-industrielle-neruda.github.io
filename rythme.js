@@ -246,7 +246,8 @@ export function etat(ch, src){
   /* 03/12/2026 : tolérance de 15 min (TOL) avant « Léger retard », pour ne pas inquiéter les élèves pour quelques minutes */
   const statut = retard < -1e-6 ? "avance" : retard <= TOL + 1e-6 ? "vert" : retard <= 1 ? "orange" : "rouge";
   const avance = fait - (ess ? attendu(ecoule) : ecoule);
-  const frein = !ess && avance >= marge && ecoule < contenu;
+  /* 08/12/2026 : frein désactivable par classe et par dossier depuis l'appli prof (r.sansFrein) */
+  const frein = !ess && !r.sansFrein && avance >= marge && ecoule < contenu;
   const reste = Math.max(0, contenu - fait), resteCours = Math.max(0, total - ecoule);
   /* Régularité : à chaque séance, l'élève est-il à jour avant la séance suivante ? (vert 1, orange 0,5, rouge 0) */
   const scores = []; let cum = 0;
