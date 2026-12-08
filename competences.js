@@ -47,7 +47,15 @@ export function profil(map, pouces, anim, com){
     }
     const st = pouces && pouces[docu];
     if (!st || !st.valide) return;
-    Object.entries(qs).forEach(([q, c]) => { const n = Math.min(3, (st.niveaux || {})[q] || 0); if (R[c]) R[c].p.push(3 - n); });
+    /* 08/12/2026 : question découpée en parties « X (a) », « X (b) »… (une échelle de coups de pouce par partie).
+       Si l'élève a des niveaux sur la question entière (ancienne fiche), on garde la question entière ; sinon, on compte les parties. */
+    const niv = st.niveaux || {}, parent = q => (q.match(/^(.*\S)\s+\([a-h]\)$/) || [])[1];
+    const decoupees = new Set(Object.keys(qs).map(parent).filter(Boolean));
+    Object.entries(qs).forEach(([q, c]) => {
+      const p = parent(q);
+      if (p && p in niv) return;
+      if (!p && decoupees.has(q) && !(q in niv)) return;
+      const n = Math.min(3, niv[q] || 0); if (R[c]) R[c].p.push(3 - n); });
   });
   const out = {};
   COMPS.forEach(c => {
