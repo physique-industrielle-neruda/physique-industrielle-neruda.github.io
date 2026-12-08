@@ -774,19 +774,18 @@ function choisirPieces(ch, seances, titre){
     const lib = b => esc(b[0].titre || b[0].num) + (b.length > 1 ? " <small style=\"color:var(--muted)\">+ son point de cours</small>" : "");
     const ov = document.createElement("div"); ov.className = "or-ov";
     ov.innerHTML = `<div class="or-box" style="max-height:85vh;overflow:auto"><b>${esc(titre)}</b>
-      <p class="note">Coche ce que la classe a travaillé pendant ce créneau, même si ce n'est pas fini. Un élève qui n'a pas terminé aura la fin en devoir ; l'ordre du dossier suit ce que tu coches.</p>
+      <p class="note">Seulement pour ce que <b>toute la classe</b> a fait ensemble (ex. un TP) : coche-le, même si ce n'est pas fini. Si chacun a avancé à son rythme, ne coche rien : « Chacun à son rythme ». Chaque élève est suivi par « Où t'es-tu arrêté ? » et ses corrigés.</p>
       <div style="text-align:left;margin:8px 0">${blocs.map((b, i) => `<label style="display:flex;gap:8px;align-items:flex-start;padding:6px 2px;border-top:1px solid var(--grid)"><input type="checkbox" data-i="${i}" style="margin-top:3px;width:20px;height:20px"><span>${lib(b)}${deja.has(b[0].num) ? " <small style=\"color:var(--ok)\">· déjà travaillé en séance</small>" : ""}</span></label>`).join("")}</div>
       <label style="display:block;text-align:left;margin:10px 0 4px;font-weight:700">La prochaine fois, on fait :
         <select id="cpSuiv" style="display:block;width:100%;margin-top:4px;font:inherit;padding:8px;border:1px solid var(--grid);border-radius:8px">
         <option value="">— la suite du dossier</option>${blocs.filter(b => !b[0].pdc && !b[0].parcours).map((b, i) => `<option value="${esc(b[0].num)}">${esc(b[0].titre || b[0].num)}</option>`).join("")}</select></label>
       <p class="note" style="text-align:left">Elle passe juste après ce qui est fait. Si c'est un TP, les élèves ont « prépare le TP » en devoir (en plus de finir ce qui n'est pas fini).</p>
-      <div class="or-btns"><button class="btn ok" data-c="ok">Enregistrer le créneau</button><button class="btn ghost" data-c="x">Annuler</button></div></div>`;
+      <div class="or-btns"><button class="btn ok" data-c="ok">Enregistrer le créneau</button><button class="btn" data-c="libre">Chacun à son rythme</button><button class="btn ghost" data-c="x">Annuler</button></div></div>`;
     document.body.appendChild(ov);
     ov.querySelectorAll("button").forEach(bt => bt.onclick = () => {
-      const pris = [...ov.querySelectorAll("input:checked")].map(x => blocs[+x.dataset.i][0].num);
-      if (bt.dataset.c === "ok" && !pris.length && !confirm("Rien de coché : enregistrer le créneau sans pièce (ex. évaluation) ?")) return;
+      const c = bt.dataset.c, pris = c === "ok" ? [...ov.querySelectorAll("input:checked")].map(x => blocs[+x.dataset.i][0].num) : [];
       const suiv = ov.querySelector("#cpSuiv").value || null;
-      ov.remove(); ok(bt.dataset.c === "ok" ? { pieces: pris, suivante: suiv } : null); });
+      ov.remove(); ok(c === "x" ? null : { pieces: pris, suivante: suiv }); });
   });
 }
 function rythmePanel(c, g, el, getP, rerender){
