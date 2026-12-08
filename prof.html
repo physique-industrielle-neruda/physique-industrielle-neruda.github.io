@@ -741,6 +741,45 @@ function choisirAbsents(lignes, quand, fini){
   st.textContent = ".ab-box{max-height:90dvh;overflow:auto}.ab-list{display:flex;flex-direction:column;gap:2px;margin:8px 0}.ab-l{display:flex;gap:8px;align-items:center;padding:6px 8px;border-radius:8px;cursor:pointer}"
   + ".ab-l.ab-s{background:#FBE5D6}.ab-l input{width:18px;height:18px}.ry-abs{font-size:.75rem;color:#5A6577;background:#EEF1F5}";
   document.head.appendChild(st); })();
+/* 08/12/2026 : « ce qu'on a fait » (dossiers rythme.ordreLibre, d'abord « Acides, bases et pH » CIRA).
+   En cochant le créneau, le professeur choisit les pièces travaillées (séance.pieces). L'ordre du dossier en découle :
+   les pièces choisies se placent les unes après les autres, dans l'ordre des séances, à partir de la première choisie ;
+   tout ce qui n'a pas encore été choisi garde l'ordre du dossier papier. Jauge, devoirs, « Où t'es-tu arrêté ? » suivent. */
+function blocsCatalogue(ch){
+  const base = ch.rythme.itemsCatalogue || ch.rythme.items, blocs = [], de = new Map();
+  base.forEach(x => { const src = x.pdc ? String(x.num).replace(/^Point de cours\s*[–-]\s*/, "") : null;
+    const b = src && de.get(src); if (b) { b.push(x); de.set(x.num, b); return; }
+    const nb = [x]; blocs.push(nb); de.set(x.num, nb); });
+  return blocs;
+}
+function ordreDesSeances(ch, seances){
+  const L = blocsCatalogue(ch).slice(), cle = b => b[0].num;
+  const choisis = []; (seances || []).slice().sort((a, b) => a.t - b.t).forEach(s => (s.pieces || []).forEach(n => { if (!choisis.includes(n)) choisis.push(n); }));
+  const blocsCh = choisis.map(n => L.find(b => b.some(x => x.num === n))).filter(Boolean);
+  if (!blocsCh.length) return null;
+  let p = L.indexOf(blocsCh[0]);
+  blocsCh.forEach(b => { const i = L.indexOf(b); if (i < p) return; L.splice(i, 1); L.splice(p, 0, b); p++; });
+  return L.flat().map(x => x.num);
+}
+/* Fenêtre : pièces travaillées pendant le créneau (null = annulé) */
+function choisirPieces(ch, seances, titre){
+  return new Promise(ok => {
+    const deja = new Set(); (seances || []).forEach(s => (s.pieces || []).forEach(n => deja.add(n)));
+    const pos = new Map(ch.rythme.items.map((x, i) => [x.num, i]));
+    const blocs = blocsCatalogue(ch).sort((a, b) => pos.get(a[0].num) - pos.get(b[0].num));
+    const lib = b => esc(b[0].titre || b[0].num) + (b.length > 1 ? " <small style=\"color:var(--muted)\">+ son point de cours</small>" : "");
+    const ov = document.createElement("div"); ov.className = "or-ov";
+    ov.innerHTML = `<div class="or-box" style="max-height:85vh;overflow:auto"><b>${esc(titre)}</b>
+      <p class="note">Coche ce que la classe a travaillé pendant ce créneau, même si ce n'est pas fini. Un élève qui n'a pas terminé aura la fin en devoir ; l'ordre du dossier suit ce que tu coches.</p>
+      <div style="text-align:left;margin:8px 0">${blocs.map((b, i) => `<label style="display:flex;gap:8px;align-items:flex-start;padding:6px 2px;border-top:1px solid var(--grid)"><input type="checkbox" data-i="${i}" style="margin-top:3px;width:20px;height:20px"><span>${lib(b)}${deja.has(b[0].num) ? " <small style=\"color:var(--ok)\">· déjà travaillé en séance</small>" : ""}</span></label>`).join("")}</div>
+      <div class="or-btns"><button class="btn ok" data-c="ok">Enregistrer le créneau</button><button class="btn ghost" data-c="x">Annuler</button></div></div>`;
+    document.body.appendChild(ov);
+    ov.querySelectorAll("button").forEach(bt => bt.onclick = () => {
+      const pris = [...ov.querySelectorAll("input:checked")].map(x => blocs[+x.dataset.i][0].num);
+      if (bt.dataset.c === "ok" && !pris.length && !confirm("Rien de coché : enregistrer le créneau sans pièce (ex. évaluation) ?")) return;
+      ov.remove(); ok(bt.dataset.c === "ok" ? pris : null); });
+  });
+}
 function rythmePanel(c, g, el, getP, rerender){
   const ch = g.ch, R = ch.rythme, BAREME_C = baremeDe(ch);
   if (!R) return { html: () => "", bind: () => {}, stop: () => {} };
@@ -839,7 +878,17 @@ function rythmePanel(c, g, el, getP, rerender){
       if (ok && coupe) noterAbsences(tpD, hc, true);
       return;
     }
-    const ok = await ecrireTous({ seances: k.seances.concat([{ t, h, ...(tp ? { tp: true, ...(num ? { num } : {}) } : {}) }]), tpDebut: null }, (tp ? "Séance de TP" : "Séance de " + h + " h") + " enregistrée.");
+    /* 08/12/2026 : dossier à ordre libre : le professeur choisit les pièces travaillées ; l'ordre du dossier en découle */
+    let pieces = null, extra = {};
+    if (R.ordreLibre) {
+      pieces = await choisirPieces(ch, k.seances, "Ce qu'on a fait pendant ce créneau (" + heures(h) + ")");
+      if (pieces === null) return;
+      const ns = k.seances.concat([{ t, h, pieces }]), ordre = ordreDesSeances(ch, ns);
+      if (ordre) extra.ordre = ordre;
+    }
+    const nv = { t, h, ...(tp ? { tp: true, ...(num ? { num } : {}) } : {}), ...(pieces ? { pieces } : {}) };
+    const ok = await ecrireTous({ seances: k.seances.concat([nv]), tpDebut: null, ...extra }, (tp ? "Séance de TP" : "Séance de " + heures(h)) + " enregistrée" + (pieces && pieces.length ? " : " + pieces.join(", ") : "") + ".");
+    if (ok && extra.ordre) { appliquerOrdre(ch, extra.ordre); rerender(); }
     if (ok && !tp) noterAbsences(t, h, true);
   };
   /* Bandeau « Passer en TP » (onglet du dossier et « Aujourd'hui ») */
@@ -943,7 +992,7 @@ function rythmePanel(c, g, el, getP, rerender){
     const blocs = ORD || blocsOrdre(ch), modif = !!ORD;
     const lib = b => b.map(x => esc(x.num)).join(" + ");
     return `<p class="sec">Ordre du dossier pour la classe</p><div class="card ry" id="ryOrdre">
-      <p class="note">Si tu fais une pièce avant une autre (ex. un TP avant une activité), déplace-la ici puis enregistre : la jauge, les devoirs, « Où t'es-tu arrêté ? » et les étapes du site suivent ce nouvel ordre. Les durées, la note et la date d'évaluation ne changent pas ; le dossier papier non plus. Un point de cours reste attaché à son activité ou à son TP.${R.ordrePerso && !modif ? " <b>Ordre modifié pour la classe.</b>" : ""}</p>
+      <p class="note"><b>Normalement, rien à faire ici :</b> quand tu coches le créneau, tu choisis ce qu'on a fait, et l'ordre suit tout seul. Ce réglage manuel ne sert qu'en cas de besoin (il est recalculé à la coche suivante). Si tu fais une pièce avant une autre, déplace-la ici puis enregistre : la jauge, les devoirs, « Où t'es-tu arrêté ? » et les étapes du site suivent ce nouvel ordre. Les durées, la note et la date d'évaluation ne changent pas ; le dossier papier non plus. Un point de cours reste attaché à son activité ou à son TP.${R.ordrePerso && !modif ? " <b>Ordre modifié pour la classe.</b>" : ""}</p>
       <ol style="padding-left:22px;margin:6px 0">${blocs.map((b, i) => `<li style="margin:3px 0"><button class="mini" data-ordup="${i}"${i ? "" : " disabled"} aria-label="Monter">▲</button> <button class="mini" data-orddn="${i}"${i < blocs.length - 1 ? "" : " disabled"} aria-label="Descendre">▼</button> ${lib(b)}</li>`).join("")}</ol>
       <div class="btns">${modif ? `<button class="btn ok" id="ryOrdSave">Enregistrer cet ordre pour la classe</button><button class="btn" id="ryOrdCancel">Annuler</button>` : ""}${R.ordrePerso && !modif ? `<button class="btn" id="ryOrdReset">Revenir à l'ordre du dossier papier</button>` : ""}</div></div>`;
   };
@@ -972,7 +1021,9 @@ function rythmePanel(c, g, el, getP, rerender){
     const u = $("#ryUndo"); if (u) u.onclick = () => { const k = commun(); if (!k.seances.length || !confirm("Annuler la dernière séance cochée ?")) return;
       /* 04/12/2026 : créneau partagé cours + TP (TP coché juste après le cours, même créneau) : les deux partent ensemble */
       const n = k.seances.length, a = k.seances[n - 2], b = k.seances[n - 1], paire = n >= 2 && b.tp && !a.tp && b.t - a.t < 3 * 3600e3 && b.t - a.t > 0 && Math.abs(b.t - a.t - b.h * 3600e3) < 20 * 60e3;
-      ecrireTous({ seances: k.seances.slice(0, paire ? -2 : -1) }, paire ? "Dernier créneau (cours + TP) annulé." : "Dernière séance annulée."); };
+      const ns = k.seances.slice(0, paire ? -2 : -1), od = R.ordreLibre && k.seances.some(x => x.pieces) ? (ordreDesSeances(ch, ns) || []) : null;
+      if (od) appliquerOrdre(ch, od);
+      ecrireTous({ seances: ns, ...(od ? { ordre: od } : {}) }, paire ? "Dernier créneau (cours + TP) annulé." : "Dernière séance annulée."); };
     const d = $("#ryEval"); if (d) d.onchange = () => ecrireTous({ evalDate: d.value || "" }, d.value ? "Date de l'évaluation enregistrée." : "Date de l'évaluation effacée.");
     document.querySelectorAll(".ryg [data-ess]").forEach(b => b.onclick = async () => {
       const uid = b.dataset.ess, v = DOCS[uid] || {}, nom = (el.find(e => e.uid === uid) || {}).nom || "";
@@ -1111,13 +1162,15 @@ const chapsJour = c => { const k = CAT.classes.find(x => x.id === c.site); if (!
   + ".j-sea .btns{padding:0 12px}.j-sea .note{padding:0 12px}"
   + ".j-dv{background:#FFF2CC;border-color:#E8C35A}.j-dv .jr{border-top-color:#F0DC9A}.j-dv .ry-pill{border:0;cursor:pointer;font:inherit;font-weight:700;font-size:.78rem}.j-dv .ry-pill[aria-pressed=true]{outline:2px solid currentColor}";
   document.head.appendChild(st); })();
-/* 08/12/2026 : « dossierEnCours » (catalogue, par classe) : dossier en cours imposé tant qu'il n'est pas encore ouvert ;
-   une fois ouvert, on revient à la règle normale (le dernier dossier ouvert), donc le réglage s'efface tout seul. */
+/* 08/12/2026 : « dossierEnCours » (catalogue, par classe) : dossier en cours imposé, quel que soit l'ordre des ouvertures
+   passées ; dès qu'un autre dossier est ouvert après « dossierEnCoursDepuis », on revient à la règle normale. */
 function enCoursFixe(c, chs, PREM){
   const k = CAT.classes.find(x => x.id === c.site), t = k && k.dossierEnCours; if (!t) return null;
   const ch = chs.find(x => x.titre === t); if (!ch) return null;
-  const o = chs.filter(x => PREM[x.verrou.id]).sort((a, b) => PREM[b.verrou.id] - PREM[a.verrou.id]);
-  return !PREM[ch.verrou.id] || o[0] === ch ? ch : null;
+  /* Un autre dossier ouvert APRÈS la date du réglage reprend la main (le réglage s'efface tout seul) */
+  const depuis = Date.parse((k.dossierEnCoursDepuis || "2000-01-01") + "T00:00:00");
+  const plusRecent = chs.some(x => x !== ch && PREM[x.verrou.id] && PREM[x.verrou.id] > depuis && PREM[x.verrou.id] > (PREM[ch.verrou.id] || 0));
+  return plusRecent ? null : ch;
 }
 const JOUR = {};   // dossier choisi à la main, par classe (gardé au retour)
 /* 01/12/2026 : pages du dossier papier par pièce (tournée de vérification caméra), fichier scan-pages.json */

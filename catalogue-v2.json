@@ -5950,6 +5950,7 @@
   {
    "id": "cira",
    "dossierEnCours": "Acides, bases et pH",
+   "dossierEnCoursDepuis": "2026-12-08",
    "nom": "BTS CIRA",
    "court": "CIRA",
    "sous": "Contrôle industriel et régulation automatique",
