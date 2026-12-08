@@ -1111,6 +1111,14 @@ const chapsJour = c => { const k = CAT.classes.find(x => x.id === c.site); if (!
   + ".j-sea .btns{padding:0 12px}.j-sea .note{padding:0 12px}"
   + ".j-dv{background:#FFF2CC;border-color:#E8C35A}.j-dv .jr{border-top-color:#F0DC9A}.j-dv .ry-pill{border:0;cursor:pointer;font:inherit;font-weight:700;font-size:.78rem}.j-dv .ry-pill[aria-pressed=true]{outline:2px solid currentColor}";
   document.head.appendChild(st); })();
+/* 08/12/2026 : « dossierEnCours » (catalogue, par classe) : dossier en cours imposé tant qu'il n'est pas encore ouvert ;
+   une fois ouvert, on revient à la règle normale (le dernier dossier ouvert), donc le réglage s'efface tout seul. */
+function enCoursFixe(c, chs, PREM){
+  const k = CAT.classes.find(x => x.id === c.site), t = k && k.dossierEnCours; if (!t) return null;
+  const ch = chs.find(x => x.titre === t); if (!ch) return null;
+  const o = chs.filter(x => PREM[x.verrou.id]).sort((a, b) => PREM[b.verrou.id] - PREM[a.verrou.id]);
+  return !PREM[ch.verrou.id] || o[0] === ch ? ch : null;
+}
 const JOUR = {};   // dossier choisi à la main, par classe (gardé au retour)
 /* 01/12/2026 : pages du dossier papier par pièce (tournée de vérification caméra), fichier scan-pages.json */
 let SCANP = null;
@@ -1130,6 +1138,7 @@ function paneJour(c){
   const choisir = () => {
     const o = ouverts(), pref = chs.find(ch => ch.titre === JOUR[c.id]);
     if (pref) return pref;
+    const enc = enCoursFixe(c, chs, PREM); if (enc) return enc;
     return o[0] || chs.find(ch => !ch.annee || !an || ch.annee === an) || null;
   };
   const installer = ch => {
@@ -1489,7 +1498,7 @@ function paneRythme(c){
   $("#pane").innerHTML = `<p class="empty">Chargement…</p>`;
   let PREM = {}, P = {}, RY = null, chCur = null, pret = false;
   const ouverts = () => chs.filter(ch => PREM[ch.verrou.id]).sort((a, b) => PREM[b.verrou.id] - PREM[a.verrou.id]);
-  const choisir = () => chs.find(ch => ch.titre === JOUR[c.id]) || ouverts()[0] || chs.find(ch => !ch.annee || !an || ch.annee === an) || null;
+  const choisir = () => chs.find(ch => ch.titre === JOUR[c.id]) || enCoursFixe(c, chs, PREM) || ouverts()[0] || chs.find(ch => !ch.annee || !an || ch.annee === an) || null;
   const ouverts_ = new Set();   // élèves dont le détail est déplié (gardé entre deux mises à jour)
   const pc = (x, tot) => Math.max(0, Math.min(100, 100 * x / tot)).toFixed(1);
   const pill = s => { const st = STATUTS[s.statut];

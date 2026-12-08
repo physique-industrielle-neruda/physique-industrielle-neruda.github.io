@@ -5949,6 +5949,7 @@
   },
   {
    "id": "cira",
+   "dossierEnCours": "Acides, bases et pH",
    "nom": "BTS CIRA",
    "court": "CIRA",
    "sous": "Contrôle industriel et régulation automatique",
