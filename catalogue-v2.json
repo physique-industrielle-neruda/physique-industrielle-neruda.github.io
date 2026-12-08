@@ -7958,6 +7958,7 @@
      },
      "rythme": {
       "marge": 1.0,
+      "ordreLibre": true,
       "seances": [
        1,
        2

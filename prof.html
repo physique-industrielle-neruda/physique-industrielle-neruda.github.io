@@ -203,13 +203,16 @@ import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/fireba
 import { getAuth, onAuthStateChanged, signInWithEmailAndPassword, createUserWithEmailAndPassword, signOut, setPersistence, browserLocalPersistence } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
 import { getFirestore, doc, getDoc, getDocs, setDoc, deleteDoc, collection, query, where, onSnapshot, serverTimestamp, writeBatch, updateDoc } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 import { profil as calcProfil, profilHtml, synthese, PROFIL_CSS, COMPS, LIBS as CLIBS, NIVEAUX, niveauDe, pointsAnim, bilanAnnee, anneeHtml, ANNEE_CSS } from "./competences.js";
-import { etat as etatRythme, STATUTS, heures, baremeDe, rythmeDoc, rythmeDocId, oralActs, oralCible, comDe, ORAL_NIVEAUX, estApprenti, MAISON, absentA, traceDansSeance, devoirId, tpDansJauge } from "./rythme.js?v=20261207a";
-import { texteTache } from "./devoirs.js?v=20261207a";
+import { etat as etatRythme, STATUTS, heures, baremeDe, rythmeDoc, rythmeDocId, oralActs, oralCible, comDe, ORAL_NIVEAUX, estApprenti, MAISON, absentA, traceDansSeance, devoirId, tpDansJauge, appliquerOrdre, blocsOrdre } from "./rythme.js?v=20261208a";
+import { texteTache } from "./devoirs.js?v=20261208a";
 import { calculer as chronoCalc, seanceCourante, chronoPdc, pieceId, CHRONO_ST, minTxt, ecartTxt } from "./chrono.js?v=20261202a";
 /* 02/12/2026 : caméra mise de côté (tournee.js conservé, non chargé) ; tournée = liste manuelle fait / non fait */
 /* Documents « rythme » de chaque élève (mini-oral, tutorats) pour le profil de compétences (25/11/2026) */
 const RYD = {};
-const noterRyd = v => { if (v && v.uid && String(v.doc || "").startsWith("rythme:")) RYD[v.uid + "|" + v.doc] = v; };
+const noterRyd = v => { if (v && v.uid && String(v.doc || "").startsWith("rythme:")) { RYD[v.uid + "|" + v.doc] = v; noterOrdre(v); } };
+/* 08/12/2026 : ordre du dossier choisi dans l'appli (rythme.ordreLibre) : appliqué partout dès qu'un document rythme est lu */
+const chapParId = id => { for (const k of ((typeof CAT !== "undefined" && CAT && CAT.classes) || [])) for (const ch of (k.chapitres || [])) if (ch.verrou && ch.verrou.id === id) return ch; return null; };
+function noterOrdre(v){ if (!v || !("ordre" in v) || !String(v.doc || "").startsWith("rythme:")) return; const ch = chapParId(v.doc.slice(7)); if (ch && ch.rythme && ch.rythme.ordreLibre) appliquerOrdre(ch, v.ordre); }
 
 const FB = {"apiKey":"AIzaSyDH32Ma0shVbsIHR0xNJbahb5MO0RKHRS0","authDomain":"physique-neruda.firebaseapp.com","projectId":"physique-neruda","storageBucket":"physique-neruda.firebasestorage.app","messagingSenderId":"62730174289","appId":"1:62730174289:web:588c846aadd4eec2109d70"};
 const DOMAINE = "@physique-neruda.firebaseapp.com";
@@ -323,6 +326,7 @@ async function loadAll(){
    enregistrée dans prive/cles pour que le compte « professeur » du site range aussi les dossiers. */
 let OUVERT_ENR = null, RESUME_ENR = null;
 async function syncOuvertures(snap){
+  snap.forEach(x => noterOrdre(x.data()));   // 08/12/2026 : ordre du dossier choisi dans l'appli
   const ids = new Set(); (CAT.classes || []).forEach(k => k.chapitres.forEach(ch => ch.verrou && ids.add(ch.verrou.id)));
   const o = {};
   snap.forEach(x => { const v = x.data(); if (!ids.has(v.doc) || v.classe === "invites" || !(v.at && v.at.toMillis)) return;
@@ -883,7 +887,7 @@ function rythmePanel(c, g, el, getP, rerender){
     h += `<p class="note">Durée du dossier : ${heures(contenu)}${aTP && tpJ ? " (TP compris)" : ""} + ${heures(marge)} de marge = <b>${heures(contenu + marge)}</b> · Séances écoulées : <b>${heures(ecoule)}</b> (${auto.length} de cours${tps.length ? `, ${tps.length} de TP` : ""})</p>
       ${tpHtml(!!bloque, (k2, lib, cls, dis) => `<button class="${cls}" data-rytp="${k2}"${dis ? bloque : ""}>${lib}</button>`)}<div class="btns">${sc.map(x => `<button class="btn ok" data-h="${reel(x)}"${bloque}>Créneau complet : ${x} h</button>`).join("")}${aTP && !tpJ ? `<button class="btn ok" data-h="${tpH}" data-tp="1"${bloque}>J'ai TP : ${tpH} h</button>` : ""}</div>${grilleHtml(!auto.length, x => `<button class="mini" data-h="${x}"${bloque}>${heures(x)}</button>`)}${msgBloque}
       <p class="note">Coche la séance <b>en fin de cours</b>. « Créneau complet » compte le temps réel (1 h → 50 min, 2 h → 1 h 50).${aDev ? " Chaque élève voit alors la fenêtre « Où t'es-tu arrêté ? » et reçoit son travail à la maison (environ 15 min), visible dans la colonne « Maison »." : ""}${aTP ? (tpJ ? " Les TP comptent comme une activité : coche le créneau complet, même s'il y a eu du TP. En fin de séance, chaque élève indique où il en est (activité ou TP) ; le TP compte en entier quand tu débloques son corrigé." : " Une séance de TP ne fait pas avancer la jauge.") : ""}${ailleurs.length ? ` ${ailleurs.map(e => esc(e.nom)).join(", ")} : suivi${ailleurs.length > 1 ? "s" : ""} avec la classe ${esc(kc.nom)} (séances cochées là-bas).` : ""} ${der ? `Dernière : ${jour(der.t)} (${der.tp ? "TP, " : ""}${heures(+der.h)}) · ${auto.length ? `<button class="linkbtn" id="ryDuree">corriger la durée du dernier cours</button> · ` : ""}<button class="linkbtn" id="ryUndo">annuler la dernière séance</button>` : ""}</p>${absHtml()}
-      <label class="note ry-date">Date de l'évaluation (la note est arrêtée ce jour-là) : <input type="date" id="ryEval" value="${esc(k.evalDate)}"></label></div>`;
+      <label class="note ry-date">Date de l'évaluation (la note est arrêtée ce jour-là) : <input type="date" id="ryEval" value="${esc(k.evalDate)}"></label></div>${ordreHtml()}`;
     const lignes = el.map(e => ({ e, ...valeurs(e), v: DOCS[e.uid] || {} }));
     /* 25/11/2026 : alerte aux deux tiers du dossier (chemin essentiel + 20 min de reprise avec le professeur) */
     if (aEss && !fg && ecoule >= (2 / 3) * (contenu + marge) - 1e-6) {
@@ -931,7 +935,31 @@ function rythmePanel(c, g, el, getP, rerender){
       <script>window.onload = () => setTimeout(() => window.print(), 300);<\/script></body></html>`);
     w.document.close();
   };
+  /* 08/12/2026 : ordre du dossier pour la classe (rythme.ordreLibre, d'abord « Acides, bases et pH » en CIRA).
+     Les flèches préparent un ordre ; « Enregistrer » l'écrit dans le document rythme de chaque élève (champ « ordre »). */
+  let ORD = null;   // blocs en cours de modification (null = ordre enregistré)
+  const ordreHtml = () => {
+    if (!R.ordreLibre) return "";
+    const blocs = ORD || blocsOrdre(ch), modif = !!ORD;
+    const lib = b => b.map(x => esc(x.num)).join(" + ");
+    return `<p class="sec">Ordre du dossier pour la classe</p><div class="card ry" id="ryOrdre">
+      <p class="note">Si tu fais une pièce avant une autre (ex. un TP avant une activité), déplace-la ici puis enregistre : la jauge, les devoirs, « Où t'es-tu arrêté ? » et les étapes du site suivent ce nouvel ordre. Les durées, la note et la date d'évaluation ne changent pas ; le dossier papier non plus. Un point de cours reste attaché à son activité ou à son TP.${R.ordrePerso && !modif ? " <b>Ordre modifié pour la classe.</b>" : ""}</p>
+      <ol style="padding-left:22px;margin:6px 0">${blocs.map((b, i) => `<li style="margin:3px 0"><button class="mini" data-ordup="${i}"${i ? "" : " disabled"} aria-label="Monter">▲</button> <button class="mini" data-orddn="${i}"${i < blocs.length - 1 ? "" : " disabled"} aria-label="Descendre">▼</button> ${lib(b)}</li>`).join("")}</ol>
+      <div class="btns">${modif ? `<button class="btn ok" id="ryOrdSave">Enregistrer cet ordre pour la classe</button><button class="btn" id="ryOrdCancel">Annuler</button>` : ""}${R.ordrePerso && !modif ? `<button class="btn" id="ryOrdReset">Revenir à l'ordre du dossier papier</button>` : ""}</div></div>`;
+  };
+  const bindOrdre = () => {
+    if (!R.ordreLibre) return;
+    const bouge = (i, d) => { const b = ORD || blocsOrdre(ch), j = i + d; if (j < 0 || j >= b.length) return; const n = b.slice(); [n[i], n[j]] = [n[j], n[i]]; ORD = n; rerender(); };
+    document.querySelectorAll("#ryOrdre [data-ordup]").forEach(x => x.onclick = () => bouge(+x.dataset.ordup, -1));
+    document.querySelectorAll("#ryOrdre [data-orddn]").forEach(x => x.onclick = () => bouge(+x.dataset.orddn, 1));
+    const sv = $("#ryOrdSave"); if (sv) sv.onclick = async () => { const ordre = ORD.flat().map(x => x.num);
+      if (await ecrireTous({ ordre }, "Nouvel ordre enregistré pour la classe.")) { appliquerOrdre(ch, ordre); ORD = null; rerender(); } };
+    const an = $("#ryOrdCancel"); if (an) an.onclick = () => { ORD = null; rerender(); };
+    const rs = $("#ryOrdReset"); if (rs) rs.onclick = async () => { if (!confirm("Revenir à l'ordre du dossier papier pour toute la classe ?")) return;
+      if (await ecrireTous({ ordre: [] }, "Ordre du dossier papier rétabli.")) { appliquerOrdre(ch, []); ORD = null; rerender(); } };
+  };
   const bind = () => {
+    bindOrdre();
     const st = $("#ryStart"); if (st) st.onclick = () => { if (confirm("Démarrer le suivi du rythme pour toute la classe ? Les élèves verront la jauge dans le dossier.")) ecrireTous({ seances: [], evalDate: "" }, "Suivi démarré."); };
     document.querySelectorAll(".ry [data-h]").forEach(b => b.onclick = () => {
       const h = +b.dataset.h, tp = !!b.dataset.tp, k = commun();

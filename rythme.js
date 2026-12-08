@@ -138,7 +138,7 @@ function partsDecl(items, d, ess, T, tpJ){
   if (iA < 0 && arret.attente) { iA = L.findIndex(x => papier(x) && !fait(x)); etatA = { etat: "fini" }; }
   const part = new Map(); if (iA < 0) return part;
   L.forEach((x, k) => { if (fait(x) || !papier(x) || k > iA) return;
-    if (k < iA) { part.set(x, 1); return; }
+    if (k < iA) { if (x.tp && items.ordreLibre) return; part.set(x, 1); return; }   // 08/12/2026 : ordre libre → un TP n'est jamais déduit d'une position plus loin (voir declareA)
     if (x.parties && etatA.q) {
       if (etatA.q === "fini") { part.set(x, 1); return; }
       const qs = []; x.parties.forEach(p => { const q = p.questions && p.questions.length ? p.questions : [p.id + "1"]; q.forEach(y => qs.push({ q: y, min: (+p.min || 0) / q.length })); });
@@ -154,8 +154,14 @@ function partsDecl(items, d, ess, T, tpJ){
 function declareA(items, decls, ess, T, presents, tpJ){
   const avant = decls.filter(d => d.at <= T); if (!avant.length) return new Map();
   const part = partsDecl(items, avant[avant.length - 1], ess, T, tpJ), out = new Map();
+  /* 08/12/2026 (ordre libre, Acides, bases et pH CIRA) : un TP placé avant la position déclarée ne compte comme fait
+     que si l'élève l'a lui-même déclaré à une séance précédente (il l'a donc commencé puis dépassé). */
+  const parLui = x => avant.find(d => d.arret && d.arret.num === x.num);
+  if (items.ordreLibre) { const der = avant[avant.length - 1].arret || {}, iA = der.num ? items.findIndex(x => x.num === der.num) : -1;
+    items.forEach((x, k) => { if (!x.tp || (x.t && x.t <= T) || part.has(x) || (ess && x.horsEss)) return;
+      if (iA >= 0 && k < iA && parLui(x)) part.set(x, 1); }); }
   part.forEach((v, x) => {
-    const prem = avant.find(d => partsDecl(items, d, ess, T, tpJ).get(x) > 0);
+    const prem = avant.find(d => partsDecl(items, d, ess, T, tpJ).get(x) > 0) || parLui(x);
     const n = presents.filter(t => t > prem.t + 60e3 && t <= T).length;
     if (n < 2) out.set(x, v);
   });
@@ -206,6 +212,7 @@ export function etat(ch, src){
     else if (it.parcours) { const v = mp["parcours:" + it.parcours]; if (v && v.fini) { t = toMs(v.date) || now; part = 1; } }
     return { ...it, t, part, fait: !!t };
   });
+  items.ordreLibre = !!R.ordreLibre;   // 08/12/2026 : ordre du dossier choisi par le professeur
   const P = persoDe(ch, src.nom);   // 07/12/2026 : chemin personnel
   if (P) items.forEach(x => { x.horsEss = (P.horsEss || []).includes(x.num); x.maison = (P.maison || []).includes(x.num) || undefined; });
   const tpJ = tpDansJauge(ch), horsJ = x => x.tp && !tpJ;   // 04/12/2026 : TP dans la jauge (sauf rythme.tpSepares)
@@ -322,4 +329,34 @@ export function prevision(ch, seances, debut){
   if (cum < total - 1e-6) return { total, seances: cours, fin: null, eval: null, n: cours.length };
   const evalS = cours[i] || null;
   return { total, seances: cours.slice(0, i), fin: cours[i - 1].t, eval: evalS ? evalS.t : null, n: i };
+}
+
+/* 08/12/2026 : ordre du dossier choisi par le professeur dans son appli (catalogue : rythme.ordreLibre, pour l'instant
+   seulement « Acides, bases et pH » en CIRA). L'ordre est enregistré dans le document rythme de chaque élève
+   (champ « ordre » = liste des pièces, vide = ordre du dossier papier). On réordonne ch.rythme.items SUR PLACE :
+   jauge, devoirs, « Où t'es-tu arrêté ? », bulle d'étape, rappels et avertissements suivent tous cet ordre.
+   Les durées, la note d'investissement et la date d'évaluation ne changent pas ; le dossier papier non plus.
+   Un point de cours en ligne reste toujours collé à son activité ou à son TP (blocs). */
+export const ordreCatalogue = ch => { const R = ch && ch.rythme; if (!R) return [];
+  if (!R.itemsCatalogue) R.itemsCatalogue = R.items.slice(); return R.itemsCatalogue; };
+export function blocsOrdre(ch){
+  const base = ordreCatalogue(ch), blocs = [], de = new Map();
+  base.forEach(x => { const src = x.pdc ? String(x.num).replace(/^Point de cours\s*[–-]\s*/, "") : null;
+    const b = src && de.get(src); if (b) { b.push(x); de.set(x.num, b); return; }
+    const nb = [x]; blocs.push(nb); de.set(x.num, nb); });
+  const pos = new Map(ch.rythme.items.map((x, i) => [x.num, i]));
+  return blocs.sort((a, b) => (pos.has(a[0].num) ? pos.get(a[0].num) : 1e3) - (pos.has(b[0].num) ? pos.get(b[0].num) : 1e3));
+}
+export function appliquerOrdre(ch, ordre){
+  const R = ch && ch.rythme; if (!R || !R.ordreLibre) return false;
+  const base = ordreCatalogue(ch);
+  let L = base;
+  if (Array.isArray(ordre) && ordre.length) {
+    const pos = new Map(ordre.map((n, i) => [n, i])), cle = x => pos.has(x.num) ? pos.get(x.num) : ordre.length + base.indexOf(x);
+    L = base.slice().sort((a, b) => cle(a) - cle(b));
+  }
+  R.ordrePerso = L.some((x, i) => x !== base[i]);
+  if (L.length === R.items.length && L.every((x, i) => x === R.items[i])) return false;
+  R.items.length = 0; L.forEach(x => R.items.push(x));
+  return true;
 }

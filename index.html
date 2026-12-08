@@ -472,8 +472,8 @@ import { getAuth, onAuthStateChanged, signInWithEmailAndPassword, signOut, setPe
 import { getFirestore, doc, getDoc, getDocs, setDoc as fbSetDoc, collection, query, where, onSnapshot, serverTimestamp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 import { profil as calcProfil, profilHtml, synthese, PROFIL_CSS, bilanAnnee, anneeHtml, ANNEE_CSS } from "./competences.js";
 import { creerBinomes } from "./binomes.js";
-import { etat as etatRythme, tpDansJauge, STATUTS, heures, exemplesId, itemDuDoc, rythmeDoc, oralCible, comDe, prevision, estApprenti, MAISON, persoDe } from "./rythme.js?v=20261207a";
-import { creerDevoirs } from "./devoirs.js?v=20261207a";
+import { etat as etatRythme, tpDansJauge, STATUTS, heures, exemplesId, itemDuDoc, rythmeDoc, oralCible, comDe, prevision, estApprenti, MAISON, persoDe, appliquerOrdre } from "./rythme.js?v=20261208a";
+import { creerDevoirs } from "./devoirs.js?v=20261208a";
 import { calculer as chronoCalc, seanceCourante, chronoPdc, CHRONO_ST, minTxt, ecartTxt } from "./chrono.js?v=20261202a";
 import { creerStore } from "./demo-store.js?v=1";
 
@@ -3186,7 +3186,10 @@ async function startSession(user){
       const before = new Set(Object.keys(S.corr)); const now = {}, at = {};
       const ry = {}, chr = {}; snap.forEach(x => { const v = x.data(); if (v.doc && String(v.doc).startsWith("rythme:")) { ry[v.doc.slice(7)] = v; return; } if (v.doc && String(v.doc).startsWith("chrono:")) { chr[v.doc.slice(7)] = v.chrono || {}; return; } if (v.doc && v.cle) { now[v.doc] = v.cle; at[v.doc] = v.at && v.at.toMillis ? v.at.toMillis() : Date.now(); } });
       if (!first) for (const id in now) if (!before.has(id)) { fresh.add(id); toast(id.startsWith("eval-") ? "Ta copie corrigée est disponible dans « Mes évaluations »." : id.startsWith("test-") ? "Un test d'entrée vient d'être ouvert : il est dans le dossier du chapitre." : chapInfo(id) ? "Un nouveau chapitre vient d'être ouvert !" : aPdc(id) ? "Ton corrigé et ton point de cours sont débloqués !" : "Un corrigé vient d'être débloqué !"); }
-      first = false; S.corr = now; S.corrAt = at; S.rythme = ry; S.chrono = chr; render();
+      first = false; S.corr = now; S.corrAt = at; S.rythme = ry; S.chrono = chr;
+      /* 08/12/2026 : ordre du dossier choisi par le professeur (rythme.ordreLibre, champ « ordre » du document rythme) */
+      (CAT.classes || []).forEach(k => (k.chapitres || []).forEach(ch => { if (ch.rythme && ch.rythme.ordreLibre && ch.verrou) appliquerOrdre(ch, (ry[ch.verrou.id] || {}).ordre || []); }));
+      render();
     }, () => {});
     suivreRevisions(user.uid);
     BIN.connexion();
