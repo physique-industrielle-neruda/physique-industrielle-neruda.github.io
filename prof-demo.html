@@ -491,13 +491,26 @@ const courtDe = d => { const t = d.titre || ""; let m, b;
 const rangDe = d => { const b = baseDe(d); return /^Ex/.test(b) ? 1 : b === "Annale" ? 2 : b === "Parcours" ? 3 : /^★/.test(b) ? 4 : 0; };
 const baseDe = d => courtDe(d).split(" ")[0];
 const subDe = d => /pr[ée]paration/i.test(d.titre) ? 0 : /r[ée]sultat/i.test(d.titre) ? 2 : 1;
+/* 08/12/2026 : ordre des boucles du parcours (rythme.items : Activité 1 → Exercice 1 → Activité 2…), ordre libre compris.
+   Utilisé pour le tableau à cadenas de l'onglet « Aujourd'hui », tous les dossiers. Pièces absentes du parcours
+   (« Pour aller plus loin », annale…) : à la fin, dans l'ordre habituel. Pour un même TP : préparation, compte rendu, résultats. */
+const cleNum = n => { const t = String(n || "").normalize("NFD").replace(/[\u0300-\u036f]/g, ""); let m;
+  return (m = /^activite\s*(\d+)/i.exec(t)) ? "A" + m[1] : (m = /^tp\s*(\d+)/i.exec(t)) ? "TP" + m[1] : (m = /^exercice\s*(\d+)/i.exec(t)) ? "Ex" + m[1] : null; };
+const ordonnerBoucles = (ds, ch) => { const items = (ch && ch.rythme && ch.rythme.items) || [];
+  if (!items.length) return ordonner(ds);
+  const parId = new Map(), parBase = new Map();
+  items.forEach((x, i) => { if (x.corrige && !parId.has(x.corrige)) parId.set(x.corrige, i); const k = cleNum(x.num); if (k && !parBase.has(k)) parBase.set(k, i); });
+  const base = ordonner(ds), rang = new Map(base.map((d, i) => [d, i]));
+  const posDe = d => /^★/.test(baseDe(d)) ? Infinity : parId.has(d.corrige.id) ? parId.get(d.corrige.id) : parBase.has(baseDe(d)) ? parBase.get(baseDe(d)) : Infinity;
+  return base.slice().sort((a, b) => { const pa = posDe(a), pb = posDe(b);
+    return (pa === pb ? 0 : pa === Infinity ? 1 : pb === Infinity ? -1 : pa - pb) || (baseDe(a) === baseDe(b) ? subDe(a) - subDe(b) : 0) || rang.get(a) - rang.get(b); }); };
 const ordonner = ds => { const first = {}; ds.forEach((d, i) => { const b = baseDe(d); if (!(b in first)) first[b] = i; });
   return ds.map((d, i) => [d, i]).sort((a, b) => rangDe(a[0]) - rangDe(b[0]) || first[baseDe(a[0])] - first[baseDe(b[0])] || subDe(a[0]) - subDe(b[0]) || a[1] - b[1]).map(x => x[0]); };
 function chapitreGrille(c, g){
   setBar(g.ch.titre, c.nom, true);
   const el = elevesDe(c), mesUid = new Set(el.map(e => e.uid));
   /* Cadenas du test d'entrée et du dossier en premières colonnes (24/11/2026) */
-  const locks = g.docs.filter(d => d.chapitre), docs = ordonner(g.docs.filter(d => !d.chapitre)), cols = locks.concat(docs);
+  const locks = g.docs.filter(d => d.chapitre), docs = ordonnerBoucles(g.docs.filter(d => !d.chapitre), g.ch), cols = locks.concat(docs);
   if (!el.length) { $("#app").innerHTML = `<p class="empty">Créez d'abord les comptes des élèves (onglet « Élèves et comptes »).</p>`; return; }
   let D = new Set(), P = {}, counts = {}, busy = new Set();
   const cles = {};
