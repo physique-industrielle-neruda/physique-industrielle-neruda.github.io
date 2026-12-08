@@ -1435,9 +1435,13 @@ function paneJour(c){
 
     /* 6. En avance / freinés : tutorat proposé avec un élève en retard */
     const avance = S.filter(x => x.s.statut === "avance").sort((a, b) => b.s.avance - a.s.avance);
+    /* 08/12/2026 : frein retirable pour la classe et le dossier, directement depuis « Aujourd'hui » */
+    const kF = A.commun(), freinBtn = `<div class="jr"><span class="n"><b>Frein des élèves en avance : ${kF.sansFrein ? "retiré" : "activé"}</b><small>${kF.sansFrein ? "les élèves en avance continuent sans attendre la séance suivante" : "plus d'1 h d'avance : la suite attend la séance suivante"}</small></span>`
+      + btn(kF.sansFrein ? "Remettre le frein" : "Retirer le frein", () => { if (!confirm(kF.sansFrein ? "Remettre le frein pour toute la classe dans ce dossier ?" : "Retirer le frein pour toute la classe dans ce dossier ? Les élèves en avance pourront continuer sans attendre la séance suivante.")) return; A.ecrireTous({ sansFrein: !kF.sansFrein }, kF.sansFrein ? "Frein remis." : "Frein retiré pour cette classe."); }) + `</div>`;
+    if (!avance.length) h += `<p class="sec">En avance</p><div class="card">${freinBtn}</div>`;
     if (avance.length) {
       const aider = retards;
-      h += `<p class="sec">En avance</p><div class="card">` + avance.map(({ e, s, r }, i) => { const cible = aider[i], nt = (r.tutorats || []).length;
+      h += `<p class="sec">En avance</p><div class="card">${freinBtn}` + avance.map(({ e, s, r }, i) => { const cible = aider[i], nt = (r.tutorats || []).length;
           return `<div class="jr"><span class="n"><b>${esc(e.nom)}</b><small>${s.frein ? "🔒 freiné : la suite attend la prochaine séance" : "en avance"}${cible ? " · peut aider <b>" + esc(cible.e.nom) + "</b>" : ""}${nt ? " · " + plur(nt, "tutorat") : ""}</small></span>${pill(s)}`
             + btn("🤝 Tutorat fait", () => ecrireR(e.uid, { tutorats: (r.tutorats || []).concat([Date.now()]) }, "Tutorat noté.")) + `</div>`; }).join("") + `</div>`;
     }
