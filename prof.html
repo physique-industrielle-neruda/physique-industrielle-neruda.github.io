@@ -988,7 +988,7 @@ function rythmePanel(c, g, el, getP, rerender){
       <button class="btn ghost" id="ryCopy">Copier les notes pour Pronote</button>
       <p class="note">Rythme (travail en autonomie, hors TP) : <span class="ry-pill" style="color:${STATUTS.avance.couleur};background:${STATUTS.avance.fond}">+1 h</span> en avance · <span class="ry-pill" style="color:${STATUTS.vert.couleur};background:${STATUTS.vert.fond}">à jour</span> · <span class="ry-pill" style="color:${STATUTS.orange.couleur};background:${STATUTS.orange.fond}">jusqu'à 1 h de retard</span> · <span class="ry-pill" style="color:${STATUTS.rouge.couleur};background:${STATUTS.rouge.fond}">plus d'1 h</span> · 🔒 frein : plus d'1 h d'avance, la suite attend la prochaine séance.<br>
       Corrigés : activités, TP et exercices dont tu as débloqué le corrigé avant la fin du jour de l'évaluation. Cours : corrections des exemples ouvertes par l'élève lui-même, sans demande${R.items.some(x => x.pdc) ? ", et points de cours en ligne terminés (pastilles P1, P2…)" : ""} ; pastille verte = fait, date au survol ou en appui long. Animation : part des questions traitées.
-      Régularité : à chaque séance cochée (hors TP), l'élève est-il à jour avant la séance suivante (à jour ou en avance 1, orange ½, rouge 0) ? ${aDev ? "Maison : 📝 = devoir donné à la dernière séance (survol : le détail, clic : le remplacer par le tien) ; pastilles = devoirs précédents, vérifiés automatiquement s'ils sont faits en ligne avant le cours (point de cours, exemple), sinon « À vérifier » : clique pour choisir fait / en partie / pas fait (fait 1, en partie ½, pas fait 0). Alternants notés comme les autres ; « + hors note ? » sous un élève : cas particulier, régularité sur 5. " : ""}Ajust. : ta correction manuelle de la note. La note ne porte que sur le travail : les coups de pouce et le comportement ne comptent jamais.${aEss ? "<br>Chemin essentiel : pour un élève en retard, les pièces facultatives (" + esc(R.items.filter(x => x.horsEss).map(x => x.titre).join(", ")) + ") sortent de sa jauge et de sa régularité à partir du jour où tu l'ouvres. Sa note d'investissement compte toujours tout le dossier." : ""}
+      Régularité : à chaque séance cochée (hors TP), l'élève est-il à jour avant la séance suivante (à jour ou en avance 1, orange ½, rouge 0) ? ${aDev ? "Maison : 📝 = devoir donné à la dernière séance (survol : le détail, clic : le remplacer par le tien) ; pastilles = devoirs précédents, vérifiés automatiquement s'ils sont faits en ligne avant le cours (point de cours, exemple), sinon « À vérifier » : clique pour choisir fait / en partie / pas fait (fait 1, en partie ½, pas fait 0) ; « Fait » sur un devoir qui termine une activité débloque aussi son corrigé. Alternants notés comme les autres ; « + hors note ? » sous un élève : cas particulier, régularité sur 5. " : ""}Ajust. : ta correction manuelle de la note. La note ne porte que sur le travail : les coups de pouce et le comportement ne comptent jamais.${aEss ? "<br>Chemin essentiel : pour un élève en retard, les pièces facultatives (" + esc(R.items.filter(x => x.horsEss).map(x => x.titre).join(", ")) + ") sortent de sa jauge et de sa régularité à partir du jour où tu l'ouvres. Sa note d'investissement compte toujours tout le dossier." : ""}
       « Figer » enregistre les notes du jour : elles ne changent plus, même si un élève continue l'animation.</p>`;
     return h;
   };
@@ -1070,6 +1070,7 @@ function rythmePanel(c, g, el, getP, rerender){
       const uid = b.dataset.dvst, t = b.dataset.t, v = DOCS[uid] || {}, m = { ...(v.maison || {}) }, cur = m[t] || null;
       const nx = ORDRE[(ORDRE.indexOf(cur) + 1) % ORDRE.length]; if (nx) m[t] = nx; else delete m[t];
       ecrire1(uid, { maison: m }, nx ? "Devoir : " + MAISON[nx].lib.toLowerCase() + "." : "Devoir : statut automatique.");
+      if (nx === "fait") debloquerFait(uid, t);   // 10/12/2026
     });
     document.querySelectorAll(".ryg [data-dvedit]").forEach(b => b.onclick = () => {
       const uid = b.dataset.dvedit, t = b.dataset.t, v = DOCS[uid] || {}, nom = (el.find(e => e.uid === uid) || {}).nom || "";
@@ -1151,7 +1152,27 @@ function rythmePanel(c, g, el, getP, rerender){
   };
   const rappeler = async (uid, corrigeId) => { const it = R.items.find(x => x.corrige === corrigeId), num = it ? it.num : ""; try { await setDoc(ref(uid), { uid, doc: docId, classe: c.id, rappel: { num, at: Date.now() }, maj: serverTimestamp() }, { merge: true }); return true; }
     catch(x){ toast("Rappel impossible (" + (x.code || x.message) + ")."); return false; } };
-  return { html, bind: () => { bind(); if (aOral) bindOral(); }, stop, cibleDe, noterOral, aOral, api, manquesAvant, rappeler };
+  /* 10/12/2026 : « Fait » sur un devoir qui termine une pièce papier (activité, TP, exercice) → son corrigé se débloque,
+     où que tu choisisses « Fait » (onglet Aujourd'hui ou colonne Maison) ; mini-oral et garde-fou des exemples compris. */
+  const corrigesFaitDe = (uid, t) => { const e = el.find(x => x.uid === uid); if (!e) return [];
+    let s; try { s = etatDe(e); } catch(_) { return []; }
+    const x = (s.maison || []).find(y => String(y.t) === String(t)); if (!x) return [];
+    return (x.taches || []).filter(y => y.num && y.complet && !y.prep).map(y => (R.items.find(z => z.num === y.num) || {}).corrige).filter(Boolean); };
+  const debloquerFait = async (uid, t) => {
+    const nom = (el.find(e => e.uid === uid) || {}).nom || "";
+    for (const cid of corrigesFaitDe(uid, t)) {
+      if ((AT[uid] || {})[cid]) continue;
+      const d = (g.docs || []).find(dd => dd.corrige && dd.corrige.id === cid); if (!d) continue;
+      if (aOral) { const ci = cibleDe(uid);
+        if (ci && !ci.fait && ci.corrige === cid) { const n = await new Promise(ok => choisirOral(nom, ci.num, ok, true));
+          if (n === null) continue; if (n) await noterOral(uid, n, ci.num); } }
+      if (!(await gardeExercice({ manquesAvant, rappeler }, d, uid, nom))) continue;
+      try { if (!MAITRE) throw new Error("cles");
+        await setDoc(doc(db, "deblocages", cid + "_" + uid), { uid, doc: cid, classe: c.id, cle: await unwrap(d), at: serverTimestamp() });
+        toast("Corrigé débloqué pour " + nom + "."); }
+      catch(x){ toast(x.message === "cles" ? "Clés absentes : importez le fichier dans Réglages." : "Échec du déblocage, vérifie la connexion."); }
+    } };
+  return { html, bind: () => { bind(); if (aOral) bindOral(); }, stop, cibleDe, noterOral, aOral, api, manquesAvant, rappeler, debloquerFait };
 }
 /* 04/12/2026 : avertissement avant de débloquer le corrigé d'un exercice dont les exemples / points de cours ne sont pas faits en ligne.
    Renvoie true pour débloquer quand même, false sinon (« Attendre » envoie le rappel à l'élève). */
@@ -1306,10 +1327,7 @@ function paneJour(c){
                 if (mm[x.t] === st) delete mm[x.t]; else mm[x.t] = st;
                 ecrireR(e.uid, { maison: mm }, mm[x.t] ? e.nom + " : " + lib.toLowerCase() + "." : e.nom + " : statut automatique.");
                 /* 10/12/2026 : « Fait » sur un devoir qui termine une pièce papier → son corrigé se débloque (mini-oral et garde-fou compris) */
-                if (mm[x.t] === "fait") (async () => { for (const y of (x.taches || []).filter(y => y.num && y.complet && !y.prep)) {
-                  const it = items.find(z => z.num === y.num); if (!it || !it.corrige) continue;
-                  const d = (g.docs || []).find(dd => dd.corrige && dd.corrige.id === it.corrige);
-                  if (d && !D.has(d.corrige.id + "_" + e.uid)) await debloquerUn(d, e.uid); } })(); });
+                if (mm[x.t] === "fait") RY.debloquerFait(e.uid, x.t); });
               return `<button class="ry-pill" data-act="${acts.length - 1}" aria-pressed="${choisi === st}" style="color:${m.couleur};background:${choisi === st ? m.fond : "#fff"}">${lib}</button>`; }).join(" ") + `</div>`).join("")
           + (auto.length ? `<div class="jr"><span class="n"><small>Se valideront tout seuls (point de cours ou exemple fait en ligne avant le début du cours) : ${esc(auto.join(", "))}</small></span></div>` : "")
           + (sansRep.length ? `<div class="jr"><span class="n"><small><b style="color:#C0392B">N'ont pas dit où ils s'étaient arrêtés</b> à la dernière séance : ${esc(sansRep.join(", "))}. S'ils ne répondent pas avant ta coche de fin d'heure, leur devoir compte « pas fait (sans réponse) ».</small></span></div>` : "")
