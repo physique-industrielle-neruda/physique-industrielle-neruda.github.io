@@ -53,7 +53,19 @@ const finJourMs = t => { const d = new Date(t); d.setHours(23, 59, 59, 999); ret
    Automatique quand chaque tâche correspond à une pièce entière suivie par le site (corrigé débloqué, point de cours terminé,
    correction d'exemple ouverte) ; sinon « à vérifier » jusqu'à ce que le professeur choisisse fait / en partie / pas fait.
    Devoirs « avance » (facultatif) et « attente » (rien de nouveau) : jamais comptés. */
+/* 10/12/2026 : le professeur vérifie lui-même tout devoir qui porte sur une pièce papier (activité, TP, exercice), même
+   « termine l'activité » : sinon une activité finie en classe avant son passage comptait « fait ». Dans l'appli, « Fait »
+   débloque alors le corrigé de la pièce terminée. Les devoirs en ligne (point de cours, correction d'exemple…) restent
+   automatiques, mais seulement s'ils sont faits AVANT le début de la séance de vérification.
+   Ne s'applique qu'aux devoirs vérifiés à partir de la mise en place (les anciens gardent leur statut). */
+export const VERIF_PROF_DEPUIS = Date.parse("2026-12-10T15:30:00+01:00");
+export const tachePapier = (items, y) => { const it = y && y.num ? items.find(z => z.num === y.num) : null; return !!(it && it.corrige); };
+export function devoirAVerifier(items, x){
+  if ((x.taches || []).some(y => !y.num || !y.complet)) return true;
+  return (!x.suiv || x.suiv >= VERIF_PROF_DEPUIS) && (x.taches || []).filter(y => !y.prep).some(y => tachePapier(items, y));
+}
 export function statutsMaison(items, devDoc, r, seancesCours, now){
+  const hDe = new Map(seancesCours.map(s => [s.t, +s.h || 1]));
   const liste = (devDoc && devDoc.liste) || {}, prof = (r && r.maison) || {}, perso = (r && r.devoirProf) || {};
   const ts = seancesCours.filter(s => !absentA(r, s.t)).map(s => s.t);   // vérification à la séance suivante où l'élève est présent
   /* 27/11/2026 : séance de cours où l'élève était présent sans répondre à « Où t'es-tu arrêté ? » → devoir « pas fait (sans réponse) »
@@ -76,8 +88,9 @@ export function statutsMaison(items, devDoc, r, seancesCours, now){
     else if (sansRep || tard) statut = lr ? "sansrep" : "attente";
     else if (suiv) {
       const fin = finJourMs(suiv), tch = (d.taches || []).filter(x => !x.prep);   // 08/12/2026 : préparation de TP annoncée, jamais vérifiée
-      if (tch.some(x => !x.num || !x.complet)) statut = "verifier";
-      else { const ok = tch.filter(x => { const it = items.find(y => y.num === x.num); return it && it.t && it.t <= fin; }).length;
+      const nouv = suiv >= VERIF_PROF_DEPUIS, lim = nouv ? suiv - hDe.get(suiv) * 3600e3 : fin;   // 10/12/2026 : en ligne, avant le début du cours
+      if (tch.some(x => !x.num || !x.complet) || (nouv && tch.some(x => tachePapier(items, x)))) statut = "verifier";
+      else { const ok = tch.filter(x => { const it = items.find(y => y.num === x.num); return it && it.t && it.t <= lim; }).length;
         statut = ok === tch.length ? "fait" : ok ? "partiel" : "non"; }
     }
     return { t, suiv: suiv || ((sansRep || tard) ? lr : null), ...d, statut, evaluable };

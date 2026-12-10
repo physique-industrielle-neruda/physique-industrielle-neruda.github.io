@@ -203,8 +203,8 @@ import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/fireba
 import { getAuth, onAuthStateChanged, signInWithEmailAndPassword, createUserWithEmailAndPassword, signOut, setPersistence, browserLocalPersistence } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
 import { getFirestore, doc, getDoc, getDocs, setDoc, deleteDoc, collection, query, where, onSnapshot, serverTimestamp, writeBatch, updateDoc } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 import { profil as calcProfil, profilHtml, synthese, PROFIL_CSS, COMPS, LIBS as CLIBS, NIVEAUX, niveauDe, pointsAnim, bilanAnnee, anneeHtml, ANNEE_CSS } from "./competences.js";
-import { etat as etatRythme, STATUTS, heures, baremeDe, rythmeDoc, rythmeDocId, oralActs, oralCible, comDe, ORAL_NIVEAUX, estApprenti, MAISON, absentA, traceDansSeance, devoirId, tpDansJauge, appliquerOrdre, blocsOrdre } from "./rythme.js?v=20261208e";
-import { texteTache } from "./devoirs.js?v=20261210a";
+import { etat as etatRythme, STATUTS, heures, baremeDe, rythmeDoc, rythmeDocId, oralActs, oralCible, comDe, ORAL_NIVEAUX, estApprenti, MAISON, absentA, traceDansSeance, devoirId, tpDansJauge, appliquerOrdre, blocsOrdre, devoirAVerifier } from "./rythme.js?v=20261210a";
+import { texteTache } from "./devoirs.js?v=20261210b";
 import { calculer as chronoCalc, seanceCourante, chronoPdc, pieceId, CHRONO_ST, minTxt, ecartTxt } from "./chrono.js?v=20261202a";
 /* 02/12/2026 : caméra mise de côté (tournee.js conservé, non chargé) ; tournée = liste manuelle fait / non fait */
 /* Documents « rythme » de chaque élève (mini-oral, tutorats) pour le profil de compétences (25/11/2026) */
@@ -988,7 +988,7 @@ function rythmePanel(c, g, el, getP, rerender){
       <button class="btn ghost" id="ryCopy">Copier les notes pour Pronote</button>
       <p class="note">Rythme (travail en autonomie, hors TP) : <span class="ry-pill" style="color:${STATUTS.avance.couleur};background:${STATUTS.avance.fond}">+1 h</span> en avance · <span class="ry-pill" style="color:${STATUTS.vert.couleur};background:${STATUTS.vert.fond}">à jour</span> · <span class="ry-pill" style="color:${STATUTS.orange.couleur};background:${STATUTS.orange.fond}">jusqu'à 1 h de retard</span> · <span class="ry-pill" style="color:${STATUTS.rouge.couleur};background:${STATUTS.rouge.fond}">plus d'1 h</span> · 🔒 frein : plus d'1 h d'avance, la suite attend la prochaine séance.<br>
       Corrigés : activités, TP et exercices dont tu as débloqué le corrigé avant la fin du jour de l'évaluation. Cours : corrections des exemples ouvertes par l'élève lui-même, sans demande${R.items.some(x => x.pdc) ? ", et points de cours en ligne terminés (pastilles P1, P2…)" : ""} ; pastille verte = fait, date au survol ou en appui long. Animation : part des questions traitées.
-      Régularité : à chaque séance cochée (hors TP), l'élève est-il à jour avant la séance suivante (à jour ou en avance 1, orange ½, rouge 0) ? ${aDev ? "Maison : 📝 = devoir donné à la dernière séance (survol : le détail, clic : le remplacer par le tien) ; pastilles = devoirs précédents, vérifiés automatiquement quand le site suit la pièce entière, sinon « À vérifier » : clique pour choisir fait / en partie / pas fait (fait 1, en partie ½, pas fait 0). Alternants notés comme les autres ; « + hors note ? » sous un élève : cas particulier, régularité sur 5. " : ""}Ajust. : ta correction manuelle de la note. La note ne porte que sur le travail : les coups de pouce et le comportement ne comptent jamais.${aEss ? "<br>Chemin essentiel : pour un élève en retard, les pièces facultatives (" + esc(R.items.filter(x => x.horsEss).map(x => x.titre).join(", ")) + ") sortent de sa jauge et de sa régularité à partir du jour où tu l'ouvres. Sa note d'investissement compte toujours tout le dossier." : ""}
+      Régularité : à chaque séance cochée (hors TP), l'élève est-il à jour avant la séance suivante (à jour ou en avance 1, orange ½, rouge 0) ? ${aDev ? "Maison : 📝 = devoir donné à la dernière séance (survol : le détail, clic : le remplacer par le tien) ; pastilles = devoirs précédents, vérifiés automatiquement s'ils sont faits en ligne avant le cours (point de cours, exemple), sinon « À vérifier » : clique pour choisir fait / en partie / pas fait (fait 1, en partie ½, pas fait 0). Alternants notés comme les autres ; « + hors note ? » sous un élève : cas particulier, régularité sur 5. " : ""}Ajust. : ta correction manuelle de la note. La note ne porte que sur le travail : les coups de pouce et le comportement ne comptent jamais.${aEss ? "<br>Chemin essentiel : pour un élève en retard, les pièces facultatives (" + esc(R.items.filter(x => x.horsEss).map(x => x.titre).join(", ")) + ") sortent de sa jauge et de sa régularité à partir du jour où tu l'ouvres. Sa note d'investissement compte toujours tout le dossier." : ""}
       « Figer » enregistre les notes du jour : elles ne changent plus, même si un élève continue l'animation.</p>`;
     return h;
   };
@@ -1281,7 +1281,7 @@ function paneJour(c){
     if (R.devoirs && lance && !Object.values(DOCS).some(v => v.fige)) {
       const MJ = [["fait", "Fait"], ["partiel", "En partie"], ["non", "Pas fait"]];
       const kser = k.seances.filter(x => !x.tp), derS = kser.length ? kser[kser.length - 1].t : 0;
-      const papier = x => (x.taches || []).some(y => !y.num || !y.complet);
+      const papier = x => devoirAVerifier(items, x);   // 10/12/2026 : toute pièce papier se vérifie à la main
       /* 03/12/2026 : 🎤 si l'activité du devoir est celle que l'élève doit présenter au mini-oral */
       const oralDv = (e, x) => { const ci = RY.aOral ? RY.cibleDe(e.uid) : null; if (!ci || ci.fait) return false;
         return ci.libre || (x.taches || []).some(y => { const it = items.find(z => z.num === y.num); return it && it.corrige === ci.corrige; }); };
@@ -1304,12 +1304,17 @@ function paneJour(c){
           + lignes.filter(l => window.__voirVerifies || !l.choisi).map(({ e, x, choisi, apprenti }) => `<div class="jr"><span class="n"><b>${oralDv(e, x) ? "🎤 " : ""}${esc(e.nom)}</b><small>${esc((x.taches || []).map(texteTache).join(" · "))} · donné le ${new Date(x.t).toLocaleDateString("fr-FR", { weekday: "short", day: "numeric", month: "numeric" })}${apprenti ? " · alternant, hors note" : ""}</small></span>`
             + MJ.map(([st, lib]) => { const m = MAISON[st]; acts.push(() => { const mm = { ...((DOCS[e.uid] || {}).maison || {}) };
                 if (mm[x.t] === st) delete mm[x.t]; else mm[x.t] = st;
-                ecrireR(e.uid, { maison: mm }, mm[x.t] ? e.nom + " : " + lib.toLowerCase() + "." : e.nom + " : statut automatique."); });
+                ecrireR(e.uid, { maison: mm }, mm[x.t] ? e.nom + " : " + lib.toLowerCase() + "." : e.nom + " : statut automatique.");
+                /* 10/12/2026 : « Fait » sur un devoir qui termine une pièce papier → son corrigé se débloque (mini-oral et garde-fou compris) */
+                if (mm[x.t] === "fait") (async () => { for (const y of (x.taches || []).filter(y => y.num && y.complet && !y.prep)) {
+                  const it = items.find(z => z.num === y.num); if (!it || !it.corrige) continue;
+                  const d = (g.docs || []).find(dd => dd.corrige && dd.corrige.id === it.corrige);
+                  if (d && !D.has(d.corrige.id + "_" + e.uid)) await debloquerUn(d, e.uid); } })(); });
               return `<button class="ry-pill" data-act="${acts.length - 1}" aria-pressed="${choisi === st}" style="color:${m.couleur};background:${choisi === st ? m.fond : "#fff"}">${lib}</button>`; }).join(" ") + `</div>`).join("")
-          + (auto.length ? `<div class="jr"><span class="n"><small>Se valideront tout seuls (corrigé, point de cours ou exemple suivis par le site) : ${esc(auto.join(", "))}</small></span></div>` : "")
+          + (auto.length ? `<div class="jr"><span class="n"><small>Se valideront tout seuls (point de cours ou exemple fait en ligne avant le début du cours) : ${esc(auto.join(", "))}</small></span></div>` : "")
           + (sansRep.length ? `<div class="jr"><span class="n"><small><b style="color:#C0392B">N'ont pas dit où ils s'étaient arrêtés</b> à la dernière séance : ${esc(sansRep.join(", "))}. S'ils ne répondent pas avant ta coche de fin d'heure, leur devoir compte « pas fait (sans réponse) ».</small></span></div>` : "")
           + (lignes.length - nv ? `<div class="jr"><span class="n"><small>${plur(lignes.length - nv, "devoir")} déjà vérifié${lignes.length - nv > 1 ? "s" : ""}</small></span>${btn(window.__voirVerifies ? "Masquer" : "Afficher", () => { window.__voirVerifies = !window.__voirVerifies; render(); }, "linkbtn")}</div>` : "")
-          + `</div><p class="note">Coup d'œil au papier quand tu passes voir l'élève. Dès que tu choisis, l'élève disparaît de la liste ; « Afficher » le fait revenir pour corriger (touche à nouveau le choix pour revenir au statut automatique).</p>`;
+          + `</div><p class="note">Coup d'œil au papier quand tu passes voir l'élève. « Fait » sur un devoir qui termine une activité débloque aussi son corrigé. Dès que tu choisis, l'élève disparaît de la liste ; « Afficher » le fait revenir pour corriger (touche à nouveau le choix pour revenir au statut automatique).</p>`;
       }
     }
 
