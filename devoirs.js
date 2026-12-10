@@ -65,7 +65,7 @@ function tache(x, min, extra){
    Si c'est un TP pas encore fait : devoir commun à TOUTE la classe de le lire avant de venir (sinon déséquilibre entre binômes),
    toujours ajouté au devoir habituel (même au-delà de 20 min), hors jauge, jamais vérifié. */
 const tachePrep = x => ({ num: x.num, titre: x.titre, min: 10, complet: true, prep: true,
-  quoi: "prépare-le pour la prochaine séance : lis la situation déclenchante, l'énoncé et les questions de la partie A (le TP se fait en classe)" });
+  quoi: "prépare-le pour la prochaine séance : lis la situation déclenchante, l'énoncé et les questions de la partie A (le TP se fait en classe)" + (x.prep ? " ; " + x.prep : "") });   // 10/12/2026 : x.prep = complément du catalogue (ex. un outil à voir)
 function annonce(e){
   const s = (e.toutes || []).filter(x => x.t).sort((a, b) => a.t - b.t), der = s[s.length - 1];
   const x = der && der.suivante ? e.items.find(y => y.num === der.suivante) : null;
