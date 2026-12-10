@@ -10687,6 +10687,21 @@
    ]
   },
   {
+   "groupe": "Appareils",
+   "titre": "pH-mètre Chauvin Arnoux PPD26",
+   "classes": [
+    "cira"
+   ],
+   "docs": [
+    {
+     "titre": "Utiliser le pH-mètre PPD26",
+     "type": "Simulation",
+     "format": "html",
+     "fichier": "6cecfa3a6b917c459e089244.bin"
+    }
+   ]
+  },
+  {
    "groupe": "Logiciels",
    "titre": "Tableur Excel",
    "docs": [
@@ -10696,6 +10711,21 @@
      "fichier": "4fc2c4553e803da7c5cceb38.bin",
      "taille": 790104,
      "pages": 7
+    }
+   ]
+  },
+  {
+   "groupe": "Gestes de chimie",
+   "titre": "Réaliser un dosage pH-métrique",
+   "classes": [
+    "cira"
+   ],
+   "docs": [
+    {
+     "titre": "Réaliser un dosage pH-métrique",
+     "type": "Simulation",
+     "format": "html",
+     "fichier": "e04185edcfe8005e13f4264c.bin"
     }
    ]
   },
