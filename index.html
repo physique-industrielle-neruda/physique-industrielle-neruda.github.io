@@ -2663,7 +2663,7 @@ function sousTest(c, t, k0, ouvert){
 function renderOutils(view, q){
   const O = { id: "outils" };
   const outils = (CAT.outils || []).map(o => ({ ch: o, docs: o.docs.filter(d => !q || (d.titre + " " + d.type + " " + o.titre + " " + o.groupe).toLowerCase().includes(q)) }))
-    .filter(x => x.docs.length);
+    .filter(x => x.docs.length && (!x.ch.classes || S.prof || S.tous || x.ch.classes.includes(S.site)));   // 10/12/2026 : outil réservé à certaines classes (ex. Gestes de chimie → CIRA)
   if (q && !outils.length) return 0;
   const head = document.createElement("div"); head.className = "classhead";
   head.innerHTML = `<h2>Outils</h2><span class="status is-open">Documents ouverts</span>`;
