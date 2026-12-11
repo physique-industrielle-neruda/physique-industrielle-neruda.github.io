@@ -91,7 +91,9 @@ function calculer0(ch, e, arret){
     const iT = e.items.findIndex(y => y.num === arret.num), nx = e.items.slice(iT + 1).find(y => !y.tp && !y.parcours && !(e.ess && y.horsEss));
     arret = nx ? { num: nx.num, etat: "pas" } : { attente: true };
   }
-  if (e.frein || e.statut === "avance")
+  /* 11/12/2026 : seul le frein (actif) arrête l'élève en avance. Frein retiré (CIRA, Acides, bases et pH) : l'élève en avance
+     continue sa boucle (point de cours, exemples…) au lieu de n'avoir que du facultatif. */
+  if (e.frein)
     return { type: "avance", min: 10, taches: [{ quoi: "Facultatif : tu es en avance. Fais les cartes de révision du dossier (rubrique « Réviser ») ou un « Côté terrain ★ ».", min: 10, complet: false }] };
   const items = e.items.filter(x => (!x.tp || tpJ) && !x.parcours && !(e.ess && x.horsEss));
   const iA = arret.num ? items.findIndex(x => x.num === arret.num) : -1;
@@ -291,6 +293,18 @@ export function creerDevoirs(ctx){
     try { await setDoc(doc(db, "pointsdecours", S.user.uid + "__" + id), v); toast(dv.type === "travail" ? "C'est noté : la fin du TP est dans « Mon travail à faire »." : "C'est noté : TP fini."); }
     catch(_) { toast("Enregistrement impossible, vérifie ta connexion."); }
   }
+  /* 11/12/2026 : devoir déjà enregistré en « avance » (facultatif seul) alors que le frein est retiré : recalculé une fois, sans fenêtre */
+  const recalcules = new Set();
+  function recalculer(c, ch, e, der){
+    const cle = ch.titre + der.t; if (recalcules.has(cle) || ctx.S().demo) return null; recalcules.add(cle);
+    const dv = calculer(ch, e, der.arret || {}); if (!dv || dv.type === "avance") return null;
+    const S = ctx.S(), id = devoirId(ctx.chapIdDe(ch)), ancien = docDe(ch) || {}, vieux = (ancien.liste || {})[der.t] || {};
+    const ent = { ...vieux, taches: dv.taches, min: dv.min, type: dv.type, recalcule: Date.now() };
+    const v = { ...ancien, liste: { ...(ancien.liste || {}), [der.t]: ent }, ...(ancien.dernier && ancien.dernier.t === der.t ? { dernier: { ...ancien.dernier, ...ent } } : {}), date: serverTimestamp() };
+    ctx.MP()[id] = { ...v, date: Date.now() };
+    setDoc(doc(db, "pointsdecours", S.user.uid + "__" + id), v).then(() => ctx.render()).catch(() => {});
+    return { ...der, ...ent };
+  }
   async function enregistrer(c, ch, s, arret, dv){
     const S = ctx.S(), id = devoirId(ctx.chapIdDe(ch)), ancien = docDe(ch) || {};
     const ent = { arret, taches: dv.taches, min: dv.min, type: dv.type, at: Date.now(), ...(arret.tp ? { tpArret: { num: arret.num, fini: !!arret.fini, ...(arret.fini ? {} : { q: arret.q, min: arret.min }) } } : {}) };
@@ -308,7 +322,9 @@ export function creerDevoirs(ctx){
     const s = derniereSeance(r), d = docDe(ch), lst = (e.maison || []);
     /* 04/12/2026 : devoir de dossier et devoir de fin de TP affichés chacun (un « TP fini » ne cache plus le devoir du dossier) */
     const estTP = x => !!(x.tpArret && !x.arret);
-    const lD = lst.filter(x => !x.sansReponse && !estTP(x)), der = lD[lD.length - 1];
+    const lD = lst.filter(x => !x.sansReponse && !estTP(x));
+    let der = lD[lD.length - 1];
+    if (der && der.type === "avance" && !e.frein && s && der.t >= s.t && !(der.taches || []).some(t => t.prof)) der = recalculer(c, ch, e, der) || der;
     const sT = derniereSeanceTP(r), lT = lst.filter(x => x.type === "travail" && x.tpArret && !x.arret), derT = lT[lT.length - 1];
     const tpAff = derT && (!s || derT.t >= s.t) && derT.statut !== "fait";
     const manqueTP = sT && Date.now() - sT.t < 5 * 864e5 && !reponse(ch, sT.t) && tpDe(ch, sT);
