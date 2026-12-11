@@ -92,27 +92,40 @@ function boutons(){
   $("#classes").querySelectorAll(".cl").forEach(b => b.onclick = () => { courante = b.dataset.id; dossier = ""; garder(courante); boutons(); panneaux(); });
 }
 const src = v => `prof.html?bureau=1&c=${encodeURIComponent(courante)}&v=${v}${dossier ? "&d=" + encodeURIComponent(dossier) : ""}`;
+/* 11/12/2026 : une seule vue chargée à la fois (onglets). Quatre panneaux = quatre applis prof ouvertes en même temps,
+   chacune relisant toutes les données des élèves : le quota gratuit de lectures Firebase était épuisé dans la matinée. */
+let vueCour = (() => { try { return localStorage.getItem("tdb-vue") || "jour"; } catch(_) { return "jour"; } })();
 function panneaux(){
   if (!courante) { $("#zone").innerHTML = `<p class="vide">Choisis une classe.</p>`; return; }
-  $("#zone").innerHTML = `<div class="grille">${VUES.map(x => `<section class="pan ${x.cls}"><h2>${esc(x.t)} <small>${esc(x.s)}</small></h2><iframe data-v="${x.v}" title="${esc(x.t)}" src="${src(x.v)}"></iframe></section>`).join("")}</div>`;
+  if (!VUES.some(x => x.v === vueCour)) vueCour = VUES[0].v;
+  const x = VUES.find(y => y.v === vueCour);
+  $("#zone").innerHTML = `<div class="vues" style="display:flex;flex-wrap:wrap;gap:8px;margin:0 0 12px">${VUES.map(y => `<button type="button" class="cl" data-vue="${y.v}" aria-pressed="${y.v === vueCour}" style="padding:8px 14px"><b>${esc(y.t)}</b></button>`).join("")}</div>
+    <div class="grille" style="grid-template-columns:1fr"><section class="pan ${x.cls}"><h2>${esc(x.t)} <small>${esc(x.s)}</small></h2><iframe data-v="${x.v}" title="${esc(x.t)}" src="${src(x.v)}"></iframe></section></div>`;
+  $("#zone").querySelectorAll("[data-vue]").forEach(b => b.onclick = () => { vueCour = b.dataset.vue; try { localStorage.setItem("tdb-vue", vueCour); } catch(_) {} panneaux(); });
 }
 /* Hauteur de chaque panneau = hauteur de son contenu ; changement de dossier dans le panneau « Séance » → les autres suivent */
 window.addEventListener("message", e => {
   if (e.origin !== location.origin || !e.data || !e.data.tdb) return;
   if (e.data.tdb === "h") { const f = [...document.querySelectorAll("iframe")].find(x => x.contentWindow === e.source);
-    if (f) f.style.height = Math.max(160, Math.min(e.data.h + 4, 6000)) + "px"; }
+    if (f) f.style.height = Math.max(160, Math.min(e.data.h + 4, 15000)) + "px"; }
   else if (e.data.tdb === "dossier") { dossier = e.data.d || "";
     document.querySelectorAll("iframe").forEach(f => { if (f.contentWindow !== e.source) f.src = src(f.dataset.v); }); }
 });
 $("#maj").onclick = () => document.querySelectorAll("iframe").forEach(f => { f.src = src(f.dataset.v); });
 
 onAuthStateChanged(auth, async user => {
+  /* 11/12/2026 : tableau de bord désactivé (trop de lectures Firebase) */
+  $("#classes").innerHTML = ""; $("#zone").innerHTML = `<p class="vide">Le tableau de bord est désactivé pour le moment.<br><a href="./">Retour au site</a></p>`; return;
   if (!user || !OK.includes(user.email)) {
     $("#classes").innerHTML = "";
     $("#zone").innerHTML = `<p class="vide">Le tableau de bord est réservé au compte professeur.<br><a href="./">Se connecter sur le site</a>, puis revenir ici.</p>`; return; }
   try {
     const snap = await getDocs(collection(db, "classesVue"));
     CLASSES = []; snap.forEach(d => CLASSES.push({ id: d.id, ...d.data() }));
+    /* Pas encore de copie des listes : reconstruites d'après les fiches élèves et les groupes du catalogue */
+    if (!CLASSES.length) { const cat = await fetch("catalogue-v2.json", { cache: "no-cache" }).then(r => r.json()), se = await getDocs(collection(db, "eleves")), par = {};
+      se.forEach(d => { const v = d.data(); if (v.classe) (par[v.classe] = par[v.classe] || []).push({ nom: v.nom, uid: d.id }); });
+      CLASSES = (cat.groupes || []).filter(g => par[g.id]).map((g, i) => ({ id: g.id, nom: g.nom, site: g.site, ordre: i, eleves: par[g.id] })); }
     CLASSES = CLASSES.filter(c => c.site !== "tous" && c.id !== "invites").sort((a, b) => (a.ordre ?? 99) - (b.ordre ?? 99));
     if (!CLASSES.length) { $("#zone").innerHTML = `<p class="vide">Listes de classes pas encore disponibles : ouvre une fois l'appli professeur sur ton téléphone, puis actualise cette page.</p>`; return; }
     const l = lire(); courante = CLASSES.some(c => c.id === l) ? l : CLASSES[0].id;

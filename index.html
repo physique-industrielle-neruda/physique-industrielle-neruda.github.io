@@ -610,10 +610,9 @@ function ordreChaps(c, xs){
    Si la liste des déblocages n'est pas lisible (invité premium « professeur »), on prend le résumé
    que l'appli professeur enregistre dans prive/cles (champ « ouvertures »). */
 async function chargerOuvertures(resume){
-  OUV = {};
-  try { const snap = await getDocs(collection(db, "deblocages")); const o = {};
-    snap.forEach(x => { const v = x.data(); if (!v.doc || !chapInfo(v.doc) || v.classe === "invites") return; const t = v.at && v.at.toMillis ? v.at.toMillis() : Date.now(); if (!o[v.doc] || t < o[v.doc]) o[v.doc] = t; });
-    OUV = o; } catch(_){ OUV = resume || {}; }
+  /* 11/12/2026 : on lit le résumé tenu à jour par l'appli professeur (prive/cles.ouvertures) au lieu de relire
+     toute la collection « deblocages » à chaque chargement (des milliers de lectures : quota Firebase gratuit épuisé). */
+  OUV = resume || {};
 }
 async function chapKey(id){
   if (S.corr[id]) return importKey(b64(S.corr[id]));
@@ -881,7 +880,8 @@ function renderNav(){
   /* Onglet « Mes évaluations » de l'élève, juste après sa classe (24/11/2026) */
   if (S.user && !S.prof && !S.tous && S.site) { const n = nbMesEvals(); items.push({id:"mes-evaluations", n:"Mes évaluations", mini:"Évals", s: n ? n + " copie" + (n > 1 ? "s" : "") + " corrigée" + (n > 1 ? "s" : "") : "Copies corrigées"}); }
   /* 11/12/2026 : Tableau de bord (PC) — avancement de chaque classe dans le dossier en cours, lecture seule (tableau-de-bord.html) */
-  if (S.user && (S.prof || S.user.email === "professeur" + DOMAINE)) items.push({id:"tableau-de-bord", n:"Tableau de bord", mini:"Tableau", s:"Avancement des classes", lien:"tableau-de-bord.html"});
+  /* 11/12/2026 : onglet retiré (trop de lectures Firebase : quota gratuit épuisé) */
+  if (false) items.push({id:"tableau-de-bord", n:"Tableau de bord", mini:"Tableau", s:"Avancement des classes", lien:"tableau-de-bord.html"});
   if (S.evals) items.push({id:"evaluations", n:"Évaluations", mini:"Évals", s:"Copies corrigées et bilans"});
   if (S.evals && S.maitre) items.push({id:"calendrier", n:"Calendrier", mini:"Calendrier", s:"Séances et heures par classe"});
   if (!S.user) items.push({id:"connexion", n:"Connexion", mini:"Connexion", s:"Accès aux cours de votre BTS"});
@@ -3609,7 +3609,9 @@ function normFacultatifs(){ (CAT.classes || []).forEach(k => (k.chapitres || [])
     $("#q").addEventListener("input", render);
     window.addEventListener("hashchange", route);
     onAuthStateChanged(auth, async user => {
-      await startSession(user);
+      /* 11/12/2026 : si Firebase ne répond pas (quota de lectures épuisé…), on le dit au lieu de laisser une page vide */
+      const lent = setTimeout(() => { if (!booted) $("#view").innerHTML = "<p class='empty'>Le serveur ne répond pas pour le moment (limite quotidienne de lectures atteinte ou connexion lente). Réessaie un peu plus tard.</p>"; }, 10000);
+      await startSession(user); clearTimeout(lent);
       if (user && S.user && (location.hash === "" || location.hash === "#connexion")) location.hash = S.site || CAT.classes[0].id;
       route(); booted = true;
     });

@@ -241,8 +241,10 @@ if (BUREAU) {
     }
   }, true);
   /* Hauteur du contenu envoyée au tableau de bord (iframe sans barre de défilement) */
-  const env = () => { try { parent.postMessage({ tdb: "h", v: QS.get("v"), h: document.documentElement.scrollHeight }, location.origin); } catch(_) {} };
-  new ResizeObserver(env).observe(document.documentElement); setInterval(env, 1500);
+  /* hauteur réelle du contenu (#app), et non celle de la fenêtre, pour que le panneau puisse aussi rétrécir */
+  const env = () => { try { const a = document.getElementById("app"); const h = a ? Math.ceil(a.getBoundingClientRect().bottom + window.scrollY + 16) : document.body.scrollHeight;
+    parent.postMessage({ tdb: "h", v: QS.get("v"), h }, location.origin); } catch(_) {} };
+  { const a = document.getElementById("app"); if (a) new ResizeObserver(env).observe(a); } setInterval(env, 1500);
 }
 const BASE = /\/essai\/[^/]*$/.test(location.pathname) ? "../" : "";
 const SITE_URL = location.origin + location.pathname.replace(/[^/]*$/, "");
@@ -335,6 +337,11 @@ async function loadAll(){
   EVAL = await fetch(BASE + "evaluations.json", {cache:"no-cache"}).then(r => r.ok ? r.json() : { evaluations: [] }).catch(() => ({ evaluations: [] }));
   const snap = await getDocs(collection(db, BUREAU ? "classesVue" : "classes"));
   CLASSES = []; snap.forEach(d => CLASSES.push({ id:d.id, ...d.data() }));
+  /* 11/12/2026 : Tableau de bord sans copie des listes → listes reconstruites d'après les fiches élèves (eleves/<uid>) */
+  if (BUREAU && !CLASSES.length) { const se = await getDocs(collection(db, "eleves")), par = {};
+    se.forEach(d => { const v = d.data(); if (v.classe && v.classe !== "invites") (par[v.classe] = par[v.classe] || []).push({ nom: v.nom || "", login: v.login || "", uid: d.id }); });
+    CLASSES = (CAT.groupes || []).filter(g => par[g.id]).map((g, i) => ({ id: g.id, nom: g.nom, site: g.site, ordre: i,
+      eleves: par[g.id].sort((x, y) => x.nom.localeCompare(y.nom, "fr")) })); }
   /* 11/12/2026 : copie des listes de classes SANS les mots de passe, pour le Tableau de bord du site (compte « professeur ») */
   if (!BUREAU) CLASSES.forEach(c => { const { id, ...v } = c;
     setDoc(doc(db, "classesVue", id), { ...v, eleves: (c.eleves || []).map(({ mdp, ...e }) => e) }).catch(() => {}); });
@@ -343,7 +350,7 @@ async function loadAll(){
   const p = await getDoc(doc(db, "prive", "cles"));
   SITES = p.exists() ? (p.data().sites || {}) : {};
   if (p.exists()) { const o = p.data().ouvertures || {}; OUVERT_ENR = JSON.stringify(Object.keys(o).sort().map(k => [k, o[k]])); }
-  getDocs(collection(db, "deblocages")).then(syncOuvertures).catch(() => {});
+  if (!BUREAU) getDocs(collection(db, "deblocages")).then(syncOuvertures).catch(() => {});   // 11/12/2026 : pas dans le Tableau de bord (lecture seule, quota)
   MAITRE = p.exists() && p.data().corriges ? await crypto.subtle.importKey("raw", b64(p.data().corriges), "AES-GCM", false, ["decrypt"]) : null;
   /* 26/11/2026 : clé propre aux évaluations (copies nominatives), distincte de la clé maître donnée aux invités premium */
   try { const pe = await getDoc(doc(db, "prive", "evaluations"));
