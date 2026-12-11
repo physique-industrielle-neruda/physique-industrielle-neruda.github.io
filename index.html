@@ -3599,6 +3599,14 @@ function demoEvalRow(e){
 function normFacultatifs(){ (CAT.classes || []).forEach(k => (k.chapitres || []).forEach(ch => { const R = ch.rythme; if (!R || R.facultatifs) return;
   const f = R.items.filter(x => x.facultatif); if (f.length) { R.facultatifs = f; R.items = R.items.filter(x => !x.facultatif); } })); }
 (async function init(){
+  /* 11/12/2026 : garde-fou global. Safari limite le nombre de connexions simultanées vers Firebase : avec plusieurs onglets
+     du site ouverts (appli prof, tableau de bord, suivi des apprentis…), une nouvelle page peut rester en attente.
+     Au bout de 8 s : une nouvelle tentative automatique (une seule fois), puis un message clair. */
+  setTimeout(() => { if (booted) return;
+    let deja = false; try { deja = Date.now() - Number(sessionStorage.getItem("relance") || 0) < 60000; } catch(_) {}
+    if (!deja) { try { sessionStorage.setItem("relance", String(Date.now())); } catch(_) {} location.reload(); return; }
+    $("#view").innerHTML = "<p class='empty'>Le site met du temps à répondre. Ferme les autres onglets du site (appli prof, tableau de bord, suivi des apprentis), puis <a href='#' onclick='location.reload();return false'>recharge la page</a>.</p>";
+  }, 8000);
   try {
     CAT = await fetch(BASE + "catalogue-v2.json", {cache:"no-cache"}).then(r => r.json()); normFacultatifs();
     try { PAGES = await fetch(BASE + "pages-dossier.json", {cache:"no-cache"}).then(r => r.ok ? r.json() : {}); } catch(_) { PAGES = {}; }
