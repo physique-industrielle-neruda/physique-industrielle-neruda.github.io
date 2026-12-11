@@ -263,8 +263,57 @@ function bureauLire(ref){
     pr = Promise.all(lots).then(rs => { const vus = new Set(), docs = []; rs.forEach(r => r.forEach(d => { if (!vus.has(d.id)) { vus.add(d.id); docs.push(d); } })); return faux(docs); }); }
   BUREAU_CACHE.set(nom, pr); return pr;
 }
-const onSnapshot = (ref, cb, err) => { if (!BUREAU) return _onSnapshot(ref, cb, err);
-  bureauLire(ref).then(cb).catch(e => { if (err) err(e); }); return () => {}; };
+/* 11/12/2026 (soir) : appli prof allégée (quota Firebase). Avant : chaque écran relisait EN ENTIER les collections
+   deblocages / pointsdecours / tests / revisions (toutes les classes, tout l'historique), à chaque changement d'onglet.
+   Maintenant : une écoute partagée par collection, limitée aux élèves de la classe ouverte (uid « in », paquets de 30),
+   gardée 10 min après le dernier écran qui s'en sert (changer d'onglet ne relit plus rien) et mise en veille quand
+   l'appli reste 5 min en arrière-plan. Accueil : seulement les élèves des classes qui ont des tests d'entrée. */
+const LIVE_COLS = ["deblocages", "pointsdecours", "tests", "revisions"], STORES = new Map();
+let PORTEE = null;   // classe ouverte (null = accueil)
+function porteeUids(){
+  const cl = PORTEE ? [PORTEE] : CLASSES.filter(c => { try { return testsClasse(c).length; } catch(_) { return false; } });
+  const u = new Set(); cl.forEach(c => elevesDe(c).forEach(e => e.uid && u.add(e.uid))); return [...u].sort();
+}
+function diffuser(s){
+  const docs = [...s.docs.values()];
+  if (s.nom === "deblocages") docs.forEach(d => { try { noterOrdre(d.data()); } catch(_) {} });
+  const snap = faux(docs); s.subs.forEach(x => { try { x.cb(snap); } catch(e) { console.error(e); } });
+}
+function ouvrirStore(s){
+  s.docs = new Map(); s.pret = false; s.err = null; s.dort = false;
+  if (!s.uids.length) { s.pret = true; s.stops = []; diffuser(s); return; }
+  const ref = collection(db, s.nom), parts = [];
+  for (let i = 0; i < s.uids.length; i += 30) parts.push(query(ref, where("uid", "in", s.uids.slice(i, i + 30))));
+  const vus = parts.map(() => false);
+  s.stops = parts.map((q, i) => _onSnapshot(q, snap => {
+    snap.docChanges().forEach(ch => { if (ch.type === "removed") s.docs.delete(ch.doc.id); else s.docs.set(ch.doc.id, ch.doc); });
+    vus[i] = true; if (vus.every(Boolean)) { s.pret = true; diffuser(s); }
+  }, e => { s.err = e; s.subs.forEach(x => { if (x.err) try { x.err(e); } catch(_) {} }); }));
+}
+function fermerStore(s, garder){ (s.stops || []).forEach(f => { try { f(); } catch(_) {} }); s.stops = [];
+  if (garder) s.dort = true; else STORES.delete(s.cle); }
+function ecouter(nom, cb, err){
+  const uids = porteeUids(), cle = nom + "|" + uids.join(",");
+  let s = STORES.get(cle);
+  if (!s) { s = { nom, cle, uids, subs: new Set(), t: null }; STORES.set(cle, s); ouvrirStore(s); }
+  else { clearTimeout(s.t); if (s.dort) ouvrirStore(s); }
+  const sub = { cb, err }; s.subs.add(sub);
+  if (s.pret && !s.dort) Promise.resolve().then(() => { if (s.subs.has(sub)) cb(faux([...s.docs.values()])); });
+  else if (s.err && err) err(s.err);
+  return () => { if (!s.subs.delete(sub) || s.subs.size) return;
+    clearTimeout(s.t); s.t = setTimeout(() => { if (!s.subs.size) fermerStore(s, false); }, 10 * 60000); };
+}
+let VEILLE = null;
+document.addEventListener("visibilitychange", () => {
+  if (BUREAU) return;
+  if (document.hidden) { clearTimeout(VEILLE); VEILLE = setTimeout(() => STORES.forEach(s => fermerStore(s, true)), 5 * 60000); }
+  else { clearTimeout(VEILLE); STORES.forEach(s => { if (s.dort) { if (s.subs.size) ouvrirStore(s); else STORES.delete(s.cle); } }); }
+});
+const onSnapshot = (ref, cb, err) => {
+  if (BUREAU) { bureauLire(ref).then(cb).catch(e => { if (err) err(e); }); return () => {}; }
+  if (ref && ref.type === "collection" && LIVE_COLS.includes(ref.id)) return ecouter(ref.id, cb, err);
+  return _onSnapshot(ref, cb, err);
+};
 const BASE = /\/essai\/[^/]*$/.test(location.pathname) ? "../" : "";
 const SITE_URL = location.origin + location.pathname.replace(/[^/]*$/, "");
 
@@ -368,8 +417,10 @@ async function loadAll(){
   try { rappelsProf(null); } catch(_) {}
   const p = await getDoc(doc(db, "prive", "cles"));
   SITES = p.exists() ? (p.data().sites || {}) : {};
-  if (p.exists()) { const o = p.data().ouvertures || {}; OUVERT_ENR = JSON.stringify(Object.keys(o).sort().map(k => [k, o[k]])); }
-  if (!BUREAU) getDocs(collection(db, "deblocages")).then(syncOuvertures).catch(() => {});   // 11/12/2026 : pas dans le Tableau de bord (lecture seule, quota)
+  if (p.exists()) { const o = p.data().ouvertures || {}; OUVERT_ENR = JSON.stringify(Object.keys(o).sort().map(k => [k, o[k]]));
+    const r = p.data().calendrierResume || {}; RES_BASE = { unl: { ...(r.unl || {}) }, ry: { ...(r.ry || {}) } };
+    RESUME_ENR = JSON.stringify([Object.keys(RES_BASE.unl).sort().map(k => [k, RES_BASE.unl[k]]), Object.keys(RES_BASE.ry).sort().map(k => [k, RES_BASE.ry[k]])]); }
+  /* 11/12/2026 (soir) : plus de lecture complète de « deblocages » à l'ouverture ; le résumé est mis à jour classe par classe (syncOuvertures) */
   MAITRE = p.exists() && p.data().corriges ? await crypto.subtle.importKey("raw", b64(p.data().corriges), "AES-GCM", false, ["decrypt"]) : null;
   /* 26/11/2026 : clé propre aux évaluations (copies nominatives), distincte de la clé maître donnée aux invités premium */
   try { const pe = await getDoc(doc(db, "prive", "evaluations"));
@@ -379,13 +430,10 @@ async function loadAll(){
    on le retrouve par l'identifiant pour qu'ils reçoivent aussi les corrigés et évaluations de l'autre classe. */
 /* Résumé des chapitres ouverts (24/11/2026) : date du 1er déblocage de chaque chapitre pour un vrai élève,
    enregistrée dans prive/cles pour que le compte « professeur » du site range aussi les dossiers. */
-let OUVERT_ENR = null, RESUME_ENR = null;
-async function syncOuvertures(snap){
+let OUVERT_ENR = null, RESUME_ENR = null, RES_BASE = { unl: {}, ry: {} };
+async function syncOuvertures(snap, cid){
   snap.forEach(x => noterOrdre(x.data()));   // 08/12/2026 : ordre du dossier choisi dans l'appli
   const ids = new Set(); (CAT.classes || []).forEach(k => k.chapitres.forEach(ch => ch.verrou && ids.add(ch.verrou.id)));
-  const o = {};
-  snap.forEach(x => { const v = x.data(); if (!ids.has(v.doc) || v.classe === "invites" || !(v.at && v.at.toMillis)) return;
-    const t = v.at.toMillis(); if (!o[v.doc] || t < o[v.doc]) o[v.doc] = t; });
   /* 02/12/2026 : résumé par classe (dates d'ouverture des dossiers, séances « J'ai cours », date d'évaluation saisie),
      sans aucun nom ni donnée d'élève, pour le vrai Calendrier montré par le compte de démonstration */
   const unl = {}, ry = {};
@@ -394,6 +442,15 @@ async function syncOuvertures(snap){
       if (!ry[k] || sc.length > ry[k].seances.length || (v.evalDate && !ry[k].evalDate)) ry[k] = { seances: sc, evalDate: v.evalDate || "" }; return; }
     if (!ids.has(v.doc) || !(v.at && v.at.toMillis)) return;
     const t = v.at.toMillis(), k = v.classe + "|" + v.doc; if (!unl[k] || t < unl[k]) unl[k] = t; });
+  /* 11/12/2026 (soir) : seules les données de la classe ouverte (cid) sont lues → on remplace ses entrées, on garde celles des autres classes */
+  if (!cid) return;
+  const pre = cid + "|", garde = o2 => Object.fromEntries(Object.entries(o2).filter(([k]) => !k.startsWith(pre)));
+  const fil = o2 => Object.fromEntries(Object.entries(o2).filter(([k]) => k.startsWith(pre)));
+  Object.assign(unl, garde(RES_BASE.unl), fil(unl)); Object.assign(ry, garde(RES_BASE.ry), fil(ry));
+  Object.keys(unl).forEach(k => { if (!k.startsWith(pre) && !(k in RES_BASE.unl)) delete unl[k]; });
+  Object.keys(ry).forEach(k => { if (!k.startsWith(pre) && !(k in RES_BASE.ry)) delete ry[k]; });
+  RES_BASE = { unl: { ...unl }, ry: { ...ry } };
+  const o = {}; Object.entries(unl).forEach(([k, t]) => { const d = k.slice(k.indexOf("|") + 1); if (ids.has(d) && (!o[d] || t < o[d])) o[d] = t; });
   const jr = JSON.stringify([Object.keys(unl).sort().map(k => [k, unl[k]]), Object.keys(ry).sort().map(k => [k, ry[k]])]);
   if (jr !== RESUME_ENR) { RESUME_ENR = jr;
     updateDoc(doc(db, "prive", "cles"), { calendrierResume: { unl, ry, maj: Date.now() } }).catch(() => { RESUME_ENR = null; }); }
@@ -430,6 +487,7 @@ async function unwrap(d){
 
 /* ---------- Accueil : les classes ---------- */
 function home(){
+  PORTEE = null;
   try { rappelsProf(null); } catch(_) {}
   stack = [[home, []]]; setBar("Corrigés", "Mes classes", false);
   if (!CLASSES.length) {
@@ -451,6 +509,7 @@ function home(){
 /* ---------- Une classe ---------- */
 function classe(id, tab){
   const c = CLASSES.find(x => x.id === id); if (!c) return home();
+  PORTEE = c;
   try { rappelsProf(c); } catch(_) {}
   setBar(c.nom, tab === "jour" ? "Tableau de bord de la séance" : tab === "rythme" ? "Jauges de la classe" : tab === "corriges" ? "Corrigés à débloquer" : tab === "evaluations" ? "Évaluations corrigées" : tab === "tests" ? "Tests d'entrée" : tab === "pdc" ? "Points de cours" : tab === "competences" ? "Profils de compétences" : "Élèves et comptes", true);
   const tabs = `<div class="tabs" role="tablist">${chapsJour(c).length ? `<button role="tab" aria-selected="${tab==="jour"}" data-t="jour">Aujourd'hui</button><button role="tab" aria-selected="${tab==="rythme"}" data-t="rythme">Rythme</button>` : ""}<button role="tab" aria-selected="${tab==="corriges"}" data-t="corriges">Corrigés</button><button role="tab" aria-selected="${tab==="evaluations"}" data-t="evaluations">Évaluations</button>${testsClasse(c).length ? `<button role="tab" aria-selected="${tab==="tests"}" data-t="tests">Tests</button>` : ""}${chapsCompetences(c).length ? `<button role="tab" aria-selected="${tab==="competences"}" data-t="competences">Compétences</button>` : ""}<button role="tab" aria-selected="${tab==="eleves"}" data-t="eleves">Élèves</button></div>`;
@@ -479,7 +538,7 @@ function libDoc(d, n, total){
 function suivreDeblocages(c, cb){
   const mesUid = new Set(elevesDe(c).map(e => e.uid));
   unsub = onSnapshot(collection(db, "deblocages"), snap => {
-    syncOuvertures(snap);
+    syncOuvertures(snap, c.id);
     const counts = {}, prem = {}; snap.forEach(x => { const v = x.data(); if (mesUid.has(v.uid)) { counts[v.doc] = (counts[v.doc] || 0) + 1;
       const t = v.at && v.at.toMillis ? v.at.toMillis() : Date.now(); if (!prem[v.doc] || t < prem[v.doc]) prem[v.doc] = t; } }); cb(counts, prem);
   }, e => toast("Lecture impossible : " + e.code));
