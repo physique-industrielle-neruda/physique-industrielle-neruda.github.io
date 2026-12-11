@@ -400,10 +400,16 @@ function rappelsProf(c){   // 07/12/2026 (11 h 35) : seulement dans la classe ou
   box.innerHTML = L.length ? `<div style="margin:10px 0 0;padding:10px 12px;border-radius:8px;background:#FFF2CC;border-left:5px solid #C55A11;font-size:.95rem;line-height:1.45;color:#18212F"><p style="margin:0 0 4px"><b>📌 Rappel</b></p>${L.join("")}</div>` : "";
 }
 async function loadAll(){
-  CAT = await fetch(BASE + "catalogue-v2.json", {cache:"no-cache"}).then(r => r.json()); normFacultatifs();
-  REV = await fetch(BASE + "revisions.json", {cache:"no-cache"}).then(r => r.ok ? r.json() : REV).catch(() => REV);
-  EVAL = await fetch(BASE + "evaluations.json", {cache:"no-cache"}).then(r => r.ok ? r.json() : { evaluations: [] }).catch(() => ({ evaluations: [] }));
-  const snap = await getDocs(collection(db, BUREAU ? "classesVue" : "classes"));
+  /* 11/12/2026 (soir) : les 6 lectures de départ partent en même temps (avant : l'une après l'autre) → ouverture plus rapide */
+  const [cat, rev, ev, snap, p, pe] = await Promise.all([
+    fetch(BASE + "catalogue-v2.json", {cache:"no-cache"}).then(r => r.json()),
+    fetch(BASE + "revisions.json", {cache:"no-cache"}).then(r => r.ok ? r.json() : REV).catch(() => REV),
+    fetch(BASE + "evaluations.json", {cache:"no-cache"}).then(r => r.ok ? r.json() : { evaluations: [] }).catch(() => ({ evaluations: [] })),
+    getDocs(collection(db, BUREAU ? "classesVue" : "classes")),
+    getDoc(doc(db, "prive", "cles")),
+    getDoc(doc(db, "prive", "evaluations")).catch(() => null)
+  ]);
+  CAT = cat; normFacultatifs(); REV = rev; EVAL = ev;
   CLASSES = []; snap.forEach(d => CLASSES.push({ id:d.id, ...d.data() }));
   /* 11/12/2026 : Tableau de bord sans copie des listes → listes reconstruites d'après les fiches élèves (eleves/<uid>) */
   if (BUREAU && !CLASSES.length) { const se = await getDocs(collection(db, "eleves")), par = {};
@@ -415,7 +421,6 @@ async function loadAll(){
     setDoc(doc(db, "classesVue", id), { ...v, eleves: (c.eleves || []).map(({ mdp, ...e }) => e) }).catch(() => {}); });
   CLASSES.sort((a, b) => (a.ordre ?? 99) - (b.ordre ?? 99));
   try { rappelsProf(null); } catch(_) {}
-  const p = await getDoc(doc(db, "prive", "cles"));
   SITES = p.exists() ? (p.data().sites || {}) : {};
   if (p.exists()) { const o = p.data().ouvertures || {}; OUVERT_ENR = JSON.stringify(Object.keys(o).sort().map(k => [k, o[k]]));
     const r = p.data().calendrierResume || {}; RES_BASE = { unl: { ...(r.unl || {}) }, ry: { ...(r.ry || {}) } };
@@ -423,8 +428,7 @@ async function loadAll(){
   /* 11/12/2026 (soir) : plus de lecture complète de « deblocages » à l'ouverture ; le résumé est mis à jour classe par classe (syncOuvertures) */
   MAITRE = p.exists() && p.data().corriges ? await crypto.subtle.importKey("raw", b64(p.data().corriges), "AES-GCM", false, ["decrypt"]) : null;
   /* 26/11/2026 : clé propre aux évaluations (copies nominatives), distincte de la clé maître donnée aux invités premium */
-  try { const pe = await getDoc(doc(db, "prive", "evaluations"));
-    EVK = pe.exists() && pe.data().cle ? await crypto.subtle.importKey("raw", b64(pe.data().cle), "AES-GCM", false, ["decrypt"]) : null; } catch(_) { EVK = null; }
+  try { EVK = pe.exists() && pe.data().cle ? await crypto.subtle.importKey("raw", b64(pe.data().cle), "AES-GCM", false, ["decrypt"]) : null; } catch(_) { EVK = null; }
 }
 /* Élèves inscrits dans deux classes (ex. 2ET / 2ETA) : leur compte (uid) n'est enregistré que dans une classe ;
    on le retrouve par l'identifiant pour qu'ils reçoivent aussi les corrigés et évaluations de l'autre classe. */
@@ -2389,7 +2393,7 @@ async function bureau(){
   if (v === "jour" || v === "rythme") { if (!chapsJour(c).length) { $("#app").innerHTML = `<p class="empty">Pas encore de dossier de la nouvelle méthode pour cette classe.</p>`; return; }
     classe(c.id, v); return; }
   const chs = chapsJour(c), ids = new Set(chs.map(ch => ch.verrou.id)), mesUid = new Set(elevesDe(c).map(e => e.uid)), PREM = {};
-  const snap = await getDocs(collection(db, "deblocages"));
+  const snap = await bureauLire(collection(db, "deblocages"));   // 11/12/2026 (soir) : seulement les élèves de la classe (avant : toute la collection)
   snap.forEach(x => { const d = x.data(); noterOrdre(d); noterRyd(d);
     if (mesUid.has(d.uid) && ids.has(d.doc)) { const t = d.at && d.at.toMillis ? d.at.toMillis() : 0; if (!PREM[d.doc] || t < PREM[d.doc]) PREM[d.doc] = t; } });
   const an = anDeClasse(c), ouv = chs.filter(ch => PREM[ch.verrou.id]).sort((a, b) => PREM[b.verrou.id] - PREM[a.verrou.id]);

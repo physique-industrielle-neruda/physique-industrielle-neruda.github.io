@@ -95,23 +95,39 @@ const src = v => `prof.html?bureau=1&c=${encodeURIComponent(courante)}&v=${v}${d
 /* 11/12/2026 : une seule vue chargée à la fois (onglets). Quatre panneaux = quatre applis prof ouvertes en même temps,
    chacune relisant toutes les données des élèves : le quota gratuit de lectures Firebase était épuisé dans la matinée. */
 let vueCour = (() => { try { return localStorage.getItem("tdb-vue") || "jour"; } catch(_) { return "jour"; } })();
+/* 11/12/2026 (soir) : chaque vue déjà ouverte est GARDÉE en mémoire (cadre masqué) au lieu d'être détruite :
+   revenir sur une vue ou une classe déjà vue est instantané et ne relit rien dans Firebase. « Actualiser » relit tout. */
+const CADRES = new Map();   // "classe|vue|dossier" → iframe
+const cle = v => courante + "|" + v + "|" + dossier;
+function structure(){
+  if ($("#cadres")) return;
+  $("#zone").innerHTML = `<div class="vues" id="vues" style="display:flex;flex-wrap:wrap;gap:8px;margin:0 24px;padding-top:8px"></div>
+    <div class="grille" style="grid-template-columns:1fr"><section class="pan" id="pan"><h2 id="panT"></h2><div id="cadres"></div></section></div>`;
+}
 function panneaux(){
   if (!courante) { $("#zone").innerHTML = `<p class="vide">Choisis une classe.</p>`; return; }
+  structure();
   if (!VUES.some(x => x.v === vueCour)) vueCour = VUES[0].v;
   const x = VUES.find(y => y.v === vueCour);
-  $("#zone").innerHTML = `<div class="vues" style="display:flex;flex-wrap:wrap;gap:8px;margin:0 0 12px">${VUES.map(y => `<button type="button" class="cl" data-vue="${y.v}" aria-pressed="${y.v === vueCour}" style="padding:8px 14px"><b>${esc(y.t)}</b></button>`).join("")}</div>
-    <div class="grille" style="grid-template-columns:1fr"><section class="pan ${x.cls}"><h2>${esc(x.t)} <small>${esc(x.s)}</small></h2><iframe data-v="${x.v}" title="${esc(x.t)}" src="${src(x.v)}"></iframe></section></div>`;
-  $("#zone").querySelectorAll("[data-vue]").forEach(b => b.onclick = () => { vueCour = b.dataset.vue; try { localStorage.setItem("tdb-vue", vueCour); } catch(_) {} panneaux(); });
+  $("#vues").innerHTML = VUES.map(y => `<button type="button" class="cl" data-vue="${y.v}" aria-pressed="${y.v === vueCour}" style="padding:8px 14px"><b>${esc(y.t)}</b></button>`).join("");
+  $("#vues").querySelectorAll("[data-vue]").forEach(b => b.onclick = () => { vueCour = b.dataset.vue; try { localStorage.setItem("tdb-vue", vueCour); } catch(_) {} panneaux(); });
+  $("#pan").className = "pan " + x.cls; $("#panT").innerHTML = `${esc(x.t)} <small>${esc(x.s)}</small>`;
+  const k = cle(x.v); let f = CADRES.get(k);
+  if (!f) { f = document.createElement("iframe"); f.dataset.v = x.v; f.dataset.k = k; f.title = x.t; f.src = src(x.v);
+    $("#cadres").appendChild(f); CADRES.set(k, f); }
+  CADRES.forEach(g => g.style.display = g === f ? "block" : "none");
 }
-/* Hauteur de chaque panneau = hauteur de son contenu ; changement de dossier dans le panneau « Séance » → les autres suivent */
+function toutRelire(){ CADRES.forEach(f => f.remove()); CADRES.clear(); panneaux(); }
+/* Hauteur du panneau = hauteur de son contenu ; changement de dossier dans une vue → les autres vues de la classe sont relues */
 window.addEventListener("message", e => {
   if (e.origin !== location.origin || !e.data || !e.data.tdb) return;
-  if (e.data.tdb === "h") { const f = [...document.querySelectorAll("iframe")].find(x => x.contentWindow === e.source);
-    if (f) f.style.height = Math.max(160, Math.min(e.data.h + 4, 15000)) + "px"; }
-  else if (e.data.tdb === "dossier") { dossier = e.data.d || "";
-    document.querySelectorAll("iframe").forEach(f => { if (f.contentWindow !== e.source) f.src = src(f.dataset.v); }); }
+  const f = [...CADRES.values()].find(x => x.contentWindow === e.source);
+  if (e.data.tdb === "h") { if (f) f.style.height = Math.max(160, Math.min(e.data.h + 4, 15000)) + "px"; }
+  else if (e.data.tdb === "dossier") { const d = e.data.d || ""; if (d === dossier) return; dossier = d;
+    CADRES.forEach((g, k) => { if (g !== f && k.startsWith(courante + "|")) { g.remove(); CADRES.delete(k); } });
+    if (f) { CADRES.forEach((g, k) => { if (g === f) CADRES.delete(k); }); f.dataset.k = cle(f.dataset.v); CADRES.set(f.dataset.k, f); } }
 });
-$("#maj").onclick = () => document.querySelectorAll("iframe").forEach(f => { f.src = src(f.dataset.v); });
+$("#maj").onclick = toutRelire;
 
 onAuthStateChanged(auth, async user => {
   if (!user || !OK.includes(user.email)) {
