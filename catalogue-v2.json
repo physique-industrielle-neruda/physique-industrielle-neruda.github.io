@@ -572,7 +572,7 @@
        "type": "Exemples",
        "format": "exemples",
        "fichier": "d1187a93e545e88bc358ddb8.bin",
-       "taille": 9510,
+       "taille": 11458,
        "cv": "et-chap-statique-des-fluides",
        "rubrique": "Cours"
       },
@@ -2358,7 +2358,7 @@
        "type": "Exemples",
        "format": "exemples",
        "fichier": "a3b7e24570ed8c0f55b0c169.bin",
-       "taille": 9449,
+       "taille": 11397,
        "cv": "et-chap-les-chaines-de-mesure-2eta",
        "rubrique": "Cours"
       },
@@ -3299,7 +3299,7 @@
        "type": "Exemples",
        "format": "exemples",
        "fichier": "116b5d5e3300ea0b5040078c.bin",
-       "taille": 9242,
+       "taille": 11190,
        "cv": "et-chap-onduleur-gradateur-et-alternateur",
        "rubrique": "Cours"
       },
@@ -4686,7 +4686,7 @@
        "type": "Exemples",
        "format": "exemples",
        "fichier": "763870beec097d3e9c303548.bin",
-       "taille": 10898,
+       "taille": 12846,
        "cv": "et-chap-sources-conversions-et-stockage-de-l-energie",
        "rubrique": "Cours"
       },
@@ -5713,7 +5713,7 @@
        "type": "Exemples",
        "format": "exemples",
        "fichier": "3450ab6c634bd69a82b93ec4.bin",
-       "taille": 6743,
+       "taille": 8691,
        "cv": "et-chap-tp-complements-du-referentiel",
        "rubrique": "Cours"
       },
@@ -6930,7 +6930,7 @@
        "type": "Exemples",
        "format": "exemples",
        "fichier": "c85602996ff7649914cef735.bin",
-       "taille": 8425,
+       "taille": 10373,
        "cv": "cira-chap-amplification",
        "rubrique": "Cours"
       },
@@ -7836,7 +7836,7 @@
        "type": "Exemples",
        "format": "exemples",
        "fichier": "d6b1d4cadf2d951e1330fe8f.bin",
-       "taille": 114058,
+       "taille": 116006,
        "cv": "cira-chap-acides-bases-et-ph",
        "rubrique": "Cours"
       },
@@ -8650,7 +8650,7 @@
        "type": "Exemples",
        "format": "exemples",
        "fichier": "a4f8bd2ac93f69fb7e070ffe.bin",
-       "taille": 8844,
+       "taille": 10792,
        "cv": "cira-chap-statique-des-fluides",
        "rubrique": "Cours"
       },
@@ -9460,7 +9460,7 @@
        "type": "Exemples",
        "format": "exemples",
        "fichier": "e2e374e126a110ade4fbbcc7.bin",
-       "taille": 9280,
+       "taille": 11228,
        "cv": "cim-chap-discretisation-et-conversion",
        "rubrique": "Cours"
       },

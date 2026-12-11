@@ -306,6 +306,7 @@ li.pdc-cours .meta{color:#b45309;font-weight:600}
 li.pdc-gris{opacity:.6}
 .guide{margin:14px 0;padding:14px 16px;border:1px solid #2E75B6;border-left:6px solid #1F3864;border-radius:10px;background:#EEF4FB;scroll-margin-top:12px}
 [data-theme="dark"] .guide{background:#16243A;border-color:#3D6EA8}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]) .guide{background:#16243A;border-color:#3D6EA8}}   /* 11/12/2026 : mode sombre du téléphone */
 .guide .guide-t{display:block;color:var(--ink);text-transform:uppercase;letter-spacing:.03em;font-size:.92rem;margin-bottom:6px}
 .guide p{margin:6px 0}.guide .guide-nom{color:var(--accent);font-size:1.05em}
 .guide .guide-pas{margin:6px 0;padding-left:22px}.guide .guide-pas li{margin:3px 0}
@@ -1341,7 +1342,7 @@ function guideBox(c, ch, docs){
     const li = document.createElement("li"); li.className = "guide-ex";
     li.innerHTML = `<span class="type corr">Exemple ${esc(String(x.exemple))}</span><span class="title">Correction de l'exemple ${esc(String(x.exemple))}<span class="meta">Seulement après l'avoir fait : elle s'ouvre directement au bon endroit</span></span>
       <span class="actions"><button class="open" type="button">J'ai fait l'exemple ${esc(String(x.exemple))} : voir la correction</button></span>`;
-    li.querySelector("button").onclick = () => ouvrirExemples(c, exDoc, x.exemple);
+    li.querySelector("button").onclick = () => ouvrirExemples(c, exDoc, x.exemple, true);
     ul.appendChild(li);
     if (cours) ul.appendChild(docRow(c, cours));
   } else guideDocsDe(docs, x).forEach(d => ul.appendChild(docRow(c, d)));
@@ -2045,7 +2046,7 @@ function exemplesRow(c, d){
   li.querySelector("button").onclick = () => ouvrirExemples(c, d);
   return li;
 }
-async function ouvrirExemples(c, d, cible){
+async function ouvrirExemples(c, d, cible, fait){   // fait : l'élève vient de cliquer « J'ai fait l'exemple n » (11/12/2026)
   let html;
   try {
     const key = d.cv ? await chapKey(d.cv) : S.keys[c.id];
@@ -2053,7 +2054,7 @@ async function ouvrirExemples(c, d, cible){
     html = await (await decryptBlob(BASE + "docs/" + c.id + "/" + d.fichier, key, "text/html;charset=utf-8")).text();
   } catch(e) { toast(e.message === "chapitre" ? "Ce chapitre n'est pas encore ouvert." : "Impossible d'ouvrir la correction des exemples. Rechargez la page."); return; }
   const ch = chapDe(c.id, d), id = exemplesId(ch ? chapIdDe(ch) : c.id), eleve = eleveRev(), st = MP[id];
-  html = html.replace("</head>", () => "<script>window.EXEMPLES_INIT = " + JSON.stringify(eleve && st && st.vus ? st.vus : {}) + (eleve ? "" : "; window.EXEMPLES_PROF = true") + ";<\/script></head>");
+  html = html.replace("</head>", () => "<script>window.EXEMPLES_INIT = " + JSON.stringify(eleve && st && st.vus ? st.vus : {}) + (eleve ? "" : "; window.EXEMPLES_PROF = true") + (eleve && fait && cible ? "; window.EXEMPLES_CIBLE = " + JSON.stringify(String(cible)) : "") + ";<\/script></head>");
   const ov = document.createElement("div"); ov.className = "fiche-ov";
   ov.innerHTML = `<div class="bar"><b>${esc(d.titre)}</b><button type="button">Fermer</button></div><iframe title="${esc(d.titre)}"></iframe>`;
   const fr = ov.querySelector("iframe"); fr.srcdoc = html;
