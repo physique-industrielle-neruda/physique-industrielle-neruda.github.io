@@ -263,7 +263,7 @@ function mailsEvenements(d){const M=[],j=iso(d),PROF='julien.mascrier@ac-normand
     M.push({...tu,qui:'Tuteur de '+e.nom,obj:`[Pour info] Tâches lycée de ${nom} évaluées (${r.mat})`,corps:`Bonjour,\n\nPour information, voici l'évaluation au lycée de ${prenom(e)} (${r.mat}) :\n${ta}\n\nAucune action n'est attendue de votre part.${SIG}`})}}});
  return M}
 function profMails(d){const M=mailsDuJour(d);let h=band(5,'Mails automatiques du '+fdl(d),` <em>${M.length}</em>`);
- h+=`<p class="aide">Les mails que le suivi envoie aujourd'hui (rappels, demandes, informations). Ils partent automatiquement une fois l'envoi branché sur le compte Google du site.</p>`;
+ h+=`<p class="aide">Les mails que le suivi envoie aujourd'hui (rappels, demandes, informations). Ils partent automatiquement depuis le compte Google du site (vérification toutes les heures, de 7 h à 22 h) ; les réponses arrivent sur ton adresse académique.</p>`;
  h+=M.length?M.map(m=>`<details class="ml"><summary><b>${esc(m.qui)}</b> — ${esc(m.obj)}</summary><p class="aide">À : ${esc(m.to)}</p><pre>${esc(m.corps)}</pre></details>`).join(''):'<p class="vide">Aucun mail ce jour-là.</p>';return h}
 function profConfig(){let h=band(6,'Apprentis, tuteurs et comptes');
  if(!ELEVES.length){h+=`<p class="aide">Aucun apprenti n'est encore rattaché. Collez la liste (format JSON : nom tel que dans Pronote, classe 1ETA ou 1CIRA, mail, entreprise, tuteur, mail du tuteur) puis importez : chaque apprenti est retrouvé dans les classes du site.</p><textarea id="imp" rows="8" placeholder='[{"nom":"HANTUTE Nolan","cl":"1ETA","mail":"…","ent":"…","tut":"…","tmail":"…"}]'></textarea><p class="err" id="imperr"></p><div class="acts"><button class="btn p" id="importer">Importer</button></div>`;return h}
