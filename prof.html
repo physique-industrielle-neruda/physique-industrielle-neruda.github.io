@@ -387,8 +387,9 @@ function home(){
     const n = (c.eleves || []).length, nc = corriges(c.site, c.id).reduce((a, x) => a + x.docs.filter(d => !d.chapitre).length, 0);
     return `<button class="row" data-id="${esc(c.id)}"><span class="main"><span class="t">${esc(c.nom)}</span><span class="m">${n} élève${n>1?"s":""} · ${nc} corrigé${nc>1?"s":""}</span></span><span class="chev"></span></button>`;
   }).join("");
-  $("#app").innerHTML = `<div id="notif"></div><div class="card">${html}</div>`;
-  $("#app").querySelectorAll(".card .row").forEach(b => b.onclick = () => { const k = CLASSES.find(x => x.id === b.dataset.id); go(classe, b.dataset.id, k && chapsJour(k).length ? "jour" : "corriges"); });
+  $("#app").innerHTML = `<div id="notif"></div><div class="card">${html}</div><p class="sec">Apprentis</p><div class="card"><button class="row" id="apprentis"><span class="main"><span class="t">Suivi des apprentis</span><span class="m">Contrat de co-formation · tuteurs · évaluation par les collègues</span></span><span class="chev"></span></button></div>`;
+  $("#apprentis").onclick = () => { location.href = "apprentis.html"; };
+  $("#app").querySelectorAll(".card .row[data-id]").forEach(b => b.onclick = () => { const k = CLASSES.find(x => x.id === b.dataset.id); go(classe, b.dataset.id, k && chapsJour(k).length ? "jour" : "corriges"); });
   if ((REV.tests || []).length) suivreTests(etat => afficherNotif(etat));
 }
 
