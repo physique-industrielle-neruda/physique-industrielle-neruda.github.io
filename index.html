@@ -495,6 +495,7 @@ let CAT = null, current = null, booted = false;
 let PAGES = {};   // 04/12/2026 : pages du dossier papier (pages-dossier.json)
 let EVAL = { evaluations: [] }, NOMS = {};
 /* Session : rôle, classe, clés */
+let APPRENTI = false;   /* 11/12/2026 : élève suivi comme apprenti (contrat de co-formation) */
 let S = { user:null, prof:false, evals:false, premium:false, tous:false, nom:"", site:null, groupe:null, keys:{}, maitre:null, evk:null, corr:{}, corrAt:{}, rythme:{}, chrono:{} };
 let unsubCorr = null, fresh = new Set();
 /* Mes révisions : tests d'entrée et fiches de révision (revisions.json, Firestore « tests » et « revisions ») */
@@ -884,13 +885,16 @@ function renderNav(){
   if (!S.user) items.push({id:"connexion", n:"Connexion", mini:"Connexion", s:"Accès aux cours de votre BTS"});
   if (S.user && testsOuverts().length) { const n = fichesAFaire(); items.push({id:"revisions", n:"Mes révisions", mini:"Révisions", s: n ? n + " fiche" + (n > 1 ? "s" : "") + " à travailler" : "Tests d'entrée et fiches"}); }
   if (S.user && (CAT.outils || []).length) items.push({id:"outils", n:"Outils", mini:"Outils", s:"Fiches méthodes et simulations"});
+  /* 11/12/2026 : suivi du contrat de co-formation des apprentis (page apprentis.html) */
+  if (S.user && S.prof) items.push({id:"apprentis", n:"Suivi des apprentis", mini:"Apprentis", s:"Contrat de co-formation", lien:"apprentis.html"});
+  if (S.user && !S.prof && APPRENTI) items.push({id:"apprentis", n:"Mon contrat d'apprentissage", mini:"Contrat", s:"Point entreprise et avancement", lien:"apprentis.html"});
   if (S.demo) items.push({id:"demo", n:"Démonstration", mini:"Démo", s:"Changer d'élève"});
   const itemsVus = demoCoteProf() ? [{id:"demo-appli", n:"Appli professeur", mini:"Appli", s:"Téléphone · classes fictives"}, {id:"demo-calendrier", n:"Calendrier", mini:"Calendrier", s:"Le vrai, toutes les classes"}, {id:"demo", n:"Démonstration", mini:"Démo", s:"Changer d'élève"}] : items;
   for (const it of itemsVus) {
     const b = document.createElement("button");
     b.type = "button"; b.setAttribute("aria-pressed", String(it.id === current));
     b.innerHTML = `<span class="n">${esc(it.n)}</span><span class="n mini">${esc(it.mini)}</span><span class="s">${esc(it.s)}</span>`;
-    b.onclick = () => { location.hash = it.id; };
+    b.onclick = () => { if (it.lien) location.href = it.lien; else location.hash = it.id; };
     nav.appendChild(b);
   }
 }
@@ -3125,7 +3129,7 @@ async function startSession(user){
   demoQuitter();
   unsubRev.forEach(f => f()); unsubRev = []; MT = {}; MF = {}; MP = {}; VUE_REV = null; S.mpCharge = false; donneesOuvert = false; ficheOuverte = false;
   S = { user:null, prof:false, evals:false, premium:false, tous:false, nom:"", site:null, groupe:null, keys:{}, maitre:null, evk:null, corr:{}, corrAt:{}, rythme:{} };
-  KO = null;
+  KO = null; APPRENTI = false;
   if (!user) return;
   try {
     if (user.email === PROF) {
@@ -3159,8 +3163,13 @@ async function startSession(user){
       return;
     }
     const e = await getDoc(doc(db, "eleves", user.uid));
-    if (!e.exists()) { toast("Ce compte n'est rattaché à aucune classe."); await signOut(auth); return; }
+    if (!e.exists()) {
+      /* 11/12/2026 : un tuteur d'apprenti qui se connecte ici est envoyé vers son espace de suivi */
+      try { const t = await getDoc(doc(db, "tuteurs", user.uid)); if (t.exists()) { location.href = "apprentis.html"; return; } } catch(_) {}
+      toast("Ce compte n'est rattaché à aucune classe."); await signOut(auth); return; }
     const { nom, site, classe, premium } = e.data();
+    /* 11/12/2026 : apprenti suivi (contrat de co-formation) → onglet « Mon contrat d'apprentissage » */
+    APPRENTI = false; try { const ap = await getDoc(doc(db, "apprentis", user.email.split("@")[0])); APPRENTI = ap.exists(); } catch(_) {}
     if (premium) {
       /* Invité premium : tous les BTS et tous les corrigés ouverts (sans l'appli professeur) */
       const p = await getDoc(doc(db, "prive", "cles"));
