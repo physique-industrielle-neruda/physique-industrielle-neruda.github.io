@@ -289,7 +289,7 @@ function rendre(){if(!S.role)return;
 
 /* ---------- Firebase ---------- */
 const FB={"apiKey":"AIzaSyDH32Ma0shVbsIHR0xNJbahb5MO0RKHRS0","authDomain":"physique-neruda.firebaseapp.com","projectId":"physique-neruda","storageBucket":"physique-neruda.firebasestorage.app","messagingSenderId":"62730174289","appId":"1:62730174289:web:588c846aadd4eec2109d70"};
-const DOMAINE="@physique-neruda.firebaseapp.com",PROF="prof"+DOMAINE;
+const DOMAINE="@physique-neruda.firebaseapp.com",PROF="prof"+DOMAINE,PROF2="professeur"+DOMAINE;   /* 11/12/2026 : le compte « professeur » a aussi la vue référent */
 const fbApp=initializeApp(FB),auth=getAuth(fbApp),db=getFirestore(fbApp);
 let TUT={},unsub=[];
 function toast(m){const t=$('#toast');t.textContent=m;t.hidden=false;clearTimeout(toast.t);toast.t=setTimeout(()=>t.hidden=true,4500)}
@@ -305,7 +305,7 @@ async function demarrer(user){unsub.forEach(f=>f());unsub=[];S.role=null;ELEVES=
  $('#out').hidden=!user;if(!user){loginBox();return}
  $('#app').innerHTML='<p class="vide">Chargement…</p>';
  try{
-  if(user.email===PROF){S.role='prof';const qs=new URLSearchParams(location.search).get('date');if(qs&&/^\d{4}-\d{2}-\d{2}$/.test(qs)){S.date=qs;synDef()}
+  if(user.email===PROF||user.email===PROF2){S.role='prof';const qs=new URLSearchParams(location.search).get('date');if(qs&&/^\d{4}-\d{2}-\d{2}$/.test(qs)){S.date=qs;synDef()}
    unsub.push(onSnapshot(collection(db,'apprentis'),snap=>{ELEVES=[];snap.forEach(x=>ELEVES.push(versEleve(x.id,x.data())));ELEVES.sort((a,b)=>a.cl.localeCompare(b.cl)||a.nom.localeCompare(b.nom));if(!eleve(S.sid))S.sid=ELEVES[0]&&ELEVES[0].id;rendre()},er=>toast('Lecture impossible : '+er.code)));
    unsub.push(onSnapshot(collection(db,'tuteurs'),snap=>{TUT={};snap.forEach(x=>TUT[x.id]=x.data());rendre()},()=>{}));
    unsub.push(onSnapshot(collection(db,'campagnes'),snap=>{S.camps=[];snap.forEach(x=>S.camps.push({id:x.id,...x.data()}));rendre()},()=>{}));

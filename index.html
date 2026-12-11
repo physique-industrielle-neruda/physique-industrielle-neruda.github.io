@@ -886,7 +886,7 @@ function renderNav(){
   if (S.user && testsOuverts().length) { const n = fichesAFaire(); items.push({id:"revisions", n:"Mes révisions", mini:"Révisions", s: n ? n + " fiche" + (n > 1 ? "s" : "") + " à travailler" : "Tests d'entrée et fiches"}); }
   if (S.user && (CAT.outils || []).length) items.push({id:"outils", n:"Outils", mini:"Outils", s:"Fiches méthodes et simulations"});
   /* 11/12/2026 : suivi du contrat de co-formation des apprentis (page apprentis.html) */
-  if (S.user && S.prof) items.push({id:"apprentis", n:"Suivi des apprentis", mini:"Apprentis", s:"Contrat de co-formation", lien:"apprentis.html"});
+  if (S.user && (S.prof || S.user.email === "professeur" + DOMAINE)) items.push({id:"apprentis", n:"Suivi des apprentis", mini:"Apprentis", s:"Contrat de co-formation", lien:"apprentis.html"});
   if (S.user && !S.prof && APPRENTI) items.push({id:"apprentis", n:"Mon contrat d'apprentissage", mini:"Contrat", s:"Point entreprise et avancement", lien:"apprentis.html"});
   if (S.demo) items.push({id:"demo", n:"Démonstration", mini:"Démo", s:"Changer d'élève"});
   const itemsVus = demoCoteProf() ? [{id:"demo-appli", n:"Appli professeur", mini:"Appli", s:"Téléphone · classes fictives"}, {id:"demo-calendrier", n:"Calendrier", mini:"Calendrier", s:"Le vrai, toutes les classes"}, {id:"demo", n:"Démonstration", mini:"Démo", s:"Changer d'élève"}] : items;
