@@ -201,7 +201,7 @@ label.f{display:block;font-size:.9rem;color:var(--muted);margin-top:10px}
 <script type="module">
 import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
 import { getAuth, onAuthStateChanged, signInWithEmailAndPassword, createUserWithEmailAndPassword, signOut, setPersistence, browserLocalPersistence } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
-import { getFirestore, doc, getDoc, getDocs, setDoc as _setDoc, deleteDoc as _deleteDoc, collection, query, where, onSnapshot, serverTimestamp, writeBatch as _writeBatch, updateDoc as _updateDoc } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+import { getFirestore, doc, getDoc, getDocs, setDoc as _setDoc, deleteDoc as _deleteDoc, collection, query, where, onSnapshot as _onSnapshot, serverTimestamp, writeBatch as _writeBatch, updateDoc as _updateDoc } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 import { profil as calcProfil, profilHtml, synthese, PROFIL_CSS, COMPS, LIBS as CLIBS, NIVEAUX, niveauDe, pointsAnim, bilanAnnee, anneeHtml, ANNEE_CSS } from "./competences.js";
 import { etat as etatRythme, STATUTS, heures, baremeDe, rythmeDoc, rythmeDocId, oralActs, oralCible, comDe, ORAL_NIVEAUX, estApprenti, MAISON, absentA, traceDansSeance, devoirId, tpDansJauge, appliquerOrdre, blocsOrdre, devoirAVerifier } from "./rythme.js?v=20261210a";
 import { texteTache } from "./devoirs.js?v=20261210b";
@@ -246,6 +246,25 @@ if (BUREAU) {
     parent.postMessage({ tdb: "h", v: QS.get("v"), h }, location.origin); } catch(_) {} };
   { const a = document.getElementById("app"); if (a) new ResizeObserver(env).observe(a); } setInterval(env, 1500);
 }
+/* 11/12/2026 : en mode « bureau » (Tableau de bord du site), aucune écoute en direct : chaque collection est lue UNE fois,
+   et seulement pour les élèves de la classe affichée (uid « in », par paquets de 30). Quelques centaines de lectures
+   par affichage au lieu de plusieurs dizaines de milliers (quota Firebase épuisé le 11/12/2026). Bouton « Actualiser » pour relire. */
+const BUREAU_CACHE = new Map();
+function faux(docs){ return { docs, size: docs.length, empty: !docs.length, forEach: f => docs.forEach(f), docChanges: () => docs.map(d => ({ type: "added", doc: d })) }; }
+function bureauLire(ref){
+  const nom = ref.type === "collection" ? ref.id : null;
+  if (!nom || !["deblocages", "pointsdecours", "tests", "revisions"].includes(nom)) return getDocs(ref);   // requête déjà ciblée
+  if (BUREAU_CACHE.has(nom)) return BUREAU_CACHE.get(nom);
+  const k = CLASSES.find(x => x.id === QS.get("c"));
+  const uids = k ? [...new Set(elevesDe(k).map(e => e.uid).filter(Boolean))] : [];
+  let pr;
+  if (!uids.length) pr = Promise.resolve(faux([]));
+  else { const lots = []; for (let i = 0; i < uids.length; i += 30) lots.push(getDocs(query(ref, where("uid", "in", uids.slice(i, i + 30)))));
+    pr = Promise.all(lots).then(rs => { const vus = new Set(), docs = []; rs.forEach(r => r.forEach(d => { if (!vus.has(d.id)) { vus.add(d.id); docs.push(d); } })); return faux(docs); }); }
+  BUREAU_CACHE.set(nom, pr); return pr;
+}
+const onSnapshot = (ref, cb, err) => { if (!BUREAU) return _onSnapshot(ref, cb, err);
+  bureauLire(ref).then(cb).catch(e => { if (err) err(e); }); return () => {}; };
 const BASE = /\/essai\/[^/]*$/.test(location.pathname) ? "../" : "";
 const SITE_URL = location.origin + location.pathname.replace(/[^/]*$/, "");
 

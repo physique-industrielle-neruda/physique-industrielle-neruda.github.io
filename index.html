@@ -880,8 +880,8 @@ function renderNav(){
   /* Onglet « Mes évaluations » de l'élève, juste après sa classe (24/11/2026) */
   if (S.user && !S.prof && !S.tous && S.site) { const n = nbMesEvals(); items.push({id:"mes-evaluations", n:"Mes évaluations", mini:"Évals", s: n ? n + " copie" + (n > 1 ? "s" : "") + " corrigée" + (n > 1 ? "s" : "") : "Copies corrigées"}); }
   /* 11/12/2026 : Tableau de bord (PC) — avancement de chaque classe dans le dossier en cours, lecture seule (tableau-de-bord.html) */
-  /* 11/12/2026 : onglet retiré (trop de lectures Firebase : quota gratuit épuisé) */
-  if (false) items.push({id:"tableau-de-bord", n:"Tableau de bord", mini:"Tableau", s:"Avancement des classes", lien:"tableau-de-bord.html"});
+  /* 11/12/2026 : rétabli en version légère (une vue à la fois, lecture unique limitée à la classe affichée) */
+  if (S.user && (S.prof || S.user.email === "professeur" + DOMAINE)) items.push({id:"tableau-de-bord", n:"Tableau de bord", mini:"Tableau", s:"Avancement des classes", lien:"tableau-de-bord.html"});
   if (S.evals) items.push({id:"evaluations", n:"Évaluations", mini:"Évals", s:"Copies corrigées et bilans"});
   if (S.evals && S.maitre) items.push({id:"calendrier", n:"Calendrier", mini:"Calendrier", s:"Séances et heures par classe"});
   if (!S.user) items.push({id:"connexion", n:"Connexion", mini:"Connexion", s:"Accès aux cours de votre BTS"});

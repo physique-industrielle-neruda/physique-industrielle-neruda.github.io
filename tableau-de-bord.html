@@ -114,8 +114,6 @@ window.addEventListener("message", e => {
 $("#maj").onclick = () => document.querySelectorAll("iframe").forEach(f => { f.src = src(f.dataset.v); });
 
 onAuthStateChanged(auth, async user => {
-  /* 11/12/2026 : tableau de bord désactivé (trop de lectures Firebase) */
-  $("#classes").innerHTML = ""; $("#zone").innerHTML = `<p class="vide">Le tableau de bord est désactivé pour le moment.<br><a href="./">Retour au site</a></p>`; return;
   if (!user || !OK.includes(user.email)) {
     $("#classes").innerHTML = "";
     $("#zone").innerHTML = `<p class="vide">Le tableau de bord est réservé au compte professeur.<br><a href="./">Se connecter sur le site</a>, puis revenir ici.</p>`; return; }
