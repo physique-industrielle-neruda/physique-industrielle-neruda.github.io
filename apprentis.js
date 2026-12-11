@@ -103,6 +103,14 @@ const exm=r=>'';
 
 /* ---------- vue apprenti ---------- */
 function vueApprenti(){const e=eleve(S.sid),d=parse(S.date),i=semaine(d),t=typ(e,i),att=attendus(e,d);let h='';
+ h+=`<details class="mode" ${S.rep.some(r=>r.sid===e.id)?'':'open'}><summary>Comment ça marche ?</summary><div class="modec">
+ <p>Ton contrat de co-formation liste les tâches professionnelles à travailler pendant ta formation. Ce site sert à le remplir au fil de l'année, pour que les visites en entreprise soient déjà préparées.</p>
+ <ol><li><b>Le lundi de ton retour au lycée</b>, tu reçois un mail. Tu racontes en quelques phrases ce que tu as fait en entreprise (à l'écrit, ou au micro de ton téléphone). Environ 10 minutes.</li>
+ <li>Le site te propose les <b>tâches du contrat</b> qui correspondent : ajoute celles qui sont justes, puis envoie.</li>
+ <li><b>Ton tuteur</b> reçoit ton point par mail et évalue chaque tâche.</li>
+ <li><b>Tes professeurs</b> évaluent la partie lycée avant chaque visite. Tu n'as rien à faire pour ça.</li></ol>
+ <p>Tu suis tout ici : l'avancement de ton contrat par compétence et l'historique des demandes. Les mails [À faire] demandent une action ; les mails [Pour info] te tiennent au courant.</p>
+ <p><a class="btn s" href="apprentis-fiche-apprenti.pdf" target="_blank" rel="noopener">Télécharger la fiche explicative (PDF)</a></p></div></details>`;
  h+=band(1,'Cette semaine');
  h+=`<div class="sit"><p><b>${t==='U'?'Tu es au lycée':'Tu es en entreprise'}</b> — semaine du ${fd(lundi(i))} au ${fd(add(lundi(i),4))}.</p>`;
  if(!att.length)h+=t==='U'?`<p>Rien à faire sur le site cette semaine. Ton prochain point se fera à ton retour de l'entreprise.</p>`:`<p>Rien à faire sur le site pour l'instant. Retour au lycée le <b>lundi ${fdl(prochainRetour(e,d))}</b> : ce jour-là, tu feras le point sur ta période en entreprise (10 min).</p>`;
@@ -148,6 +156,7 @@ function syn(e){const[y,mo]=S.syn.mois.split('-').map(Number);const R=S.rep.filt
 /* ---------- vue tuteur ---------- */
 function vueTuteur(){const e=eleve(S.sid);let h=`<div class="sit"><p>${ct(e.id).tut?esc(ct(e.id).tut)+', t':'T'}uteur de <b>${esc(e.nom)}</b> (${e.cl})${ct(e.id).ent?' — '+esc(ct(e.id).ent):''}. Ce compte ne donne accès qu'aux rapports et au contrat de cet apprenti.</p></div>`;
  const att=S.rep.filter(r=>r.sid===e.id&&r.v==='E'&&r.st==='attente');
+ h+=`<details class="mode"><summary>Comment ça marche ?</summary><div class="modec"><p>Après chaque période en entreprise, votre apprenti décrit ce qu'il a fait. Vous recevez alors un mail [À faire] : ouvrez le rapport ci-dessous, donnez un niveau à chaque tâche (échelle IFPRA), ajoutez un commentaire si vous le souhaitez, puis validez. Si l'évaluation n'est pas faite, un rappel part au bout d'une semaine. Les mails [Pour info] vous tiennent simplement au courant.</p><p><a class="btn s" href="apprentis-fiche-tuteur.pdf" target="_blank" rel="noopener">Télécharger la fiche explicative (PDF)</a></p></div></details>`;
  h+=band(1,'Rapports à évaluer',` <em>${att.length}</em>`)+lgd;
  h+=att.length?att.map(r=>carteEval(e,r,'E')).join(''):'<p class="vide">Aucun rapport en attente. Vous recevrez un mail dès que l\'apprenti aura déposé son prochain rapport.</p>';
  const done=S.rep.filter(r=>r.sid===e.id&&r.v==='E'&&r.st!=='attente');
