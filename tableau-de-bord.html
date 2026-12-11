@@ -1,0 +1,126 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Tableau de bord – Physique industrielle</title>
+<meta name="robots" content="noindex">
+<link rel="icon" href="prof-icone.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:wght@400;700&family=Barlow+Condensed:wght@500;600;700&display=swap" rel="stylesheet">
+<style>
+/* 11/12/2026 : Tableau de bord du compte professeur (PC) — vue d'ensemble d'une classe, lecture seule.
+   Chaque panneau est une vue de l'appli prof (prof.html?bureau=1…) ; les validations restent sur le téléphone. */
+:root{--bg:#F4F6F9;--surface:#fff;--ink:#1F3864;--text:#18212F;--muted:#5A6577;--grid:#D8E0EA;--accent:#C55A11;--ok:#3F7A3A}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--text);font:16px/1.45 "Atkinson Hyperlegible",system-ui,sans-serif}
+h1,h2{font-family:"Barlow Condensed","Arial Narrow",sans-serif;margin:0;line-height:1.1}
+.bar{background:var(--ink);color:#fff;padding:14px 24px;display:flex;align-items:center;gap:16px;flex-wrap:wrap}
+.bar h1{font-size:1.9rem;font-weight:600}
+.bar .sub{font-size:.85rem;opacity:.85}
+.bar .esp{flex:1}
+.bar a,.bar button{color:#fff;background:rgba(255,255,255,.12);border:1px solid rgba(255,255,255,.3);border-radius:8px;padding:7px 14px;font:inherit;font-size:.9rem;text-decoration:none;cursor:pointer}
+.bar a:hover,.bar button:hover{background:rgba(255,255,255,.22)}
+.classes{display:flex;gap:12px;padding:18px 24px 6px;flex-wrap:wrap}
+.cl{display:flex;align-items:center;gap:12px;background:var(--surface);border:2px solid var(--grid);border-radius:12px;padding:10px 18px 10px 12px;cursor:pointer;font:inherit;color:var(--text);min-width:170px;text-align:left}
+.cl:hover{border-color:#9DB0CC}
+.cl[aria-pressed=true]{border-color:var(--accent);box-shadow:0 0 0 3px #FBEDE3}
+.cl .ic{width:46px;height:46px;border-radius:10px;display:grid;place-items:center;flex:none;color:#fff}
+.cl .ic svg{width:28px;height:28px}
+.cl b{display:block;font-family:"Barlow Condensed",sans-serif;font-size:1.45rem;font-weight:700;color:var(--ink);line-height:1}
+.cl small{color:var(--muted);font-size:.8rem}
+.info{padding:4px 24px 0;color:var(--muted);font-size:.9rem}
+.grille{display:grid;grid-template-columns:minmax(0,3fr) minmax(0,2fr);gap:18px;padding:14px 24px 30px;align-items:start}
+@media (max-width:1100px){.grille{grid-template-columns:minmax(0,1fr)}}
+.pan{background:var(--surface);border:1px solid var(--grid);border-radius:12px;overflow:hidden}
+.pan h2{font-size:1.3rem;color:#fff;background:var(--ink);padding:9px 14px;font-weight:600;display:flex;align-items:baseline;gap:10px}
+.pan h2 small{font-family:"Atkinson Hyperlegible",sans-serif;font-size:.78rem;font-weight:400;opacity:.85}
+.pan.p-dos h2{background:#2E75B6}.pan.p-comp h2{background:#3F7A3A}.pan.p-ry h2{background:#5A6577}
+.pan iframe{display:block;width:100%;height:420px;border:0;background:var(--bg)}
+.vide{padding:40px 24px;text-align:center;color:var(--muted)}
+.vide a{color:var(--accent);font-weight:700}
+</style>
+</head>
+<body>
+<div class="bar">
+  <div><h1>Tableau de bord</h1><div class="sub">Avancement de la classe dans le dossier en cours · lecture seule, les validations se font sur ton téléphone</div></div>
+  <span class="esp"></span>
+  <button type="button" id="maj">Actualiser</button>
+  <a href="./">← Retour au site</a>
+</div>
+<div class="classes" id="classes"></div>
+<div id="zone"><p class="vide">Chargement…</p></div>
+
+<script type="module">
+import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
+import { getAuth, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
+import { getFirestore, getDocs, collection } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+
+const FB = {"apiKey":"AIzaSyDH32Ma0shVbsIHR0xNJbahb5MO0RKHRS0","authDomain":"physique-neruda.firebaseapp.com","projectId":"physique-neruda","storageBucket":"physique-neruda.firebasestorage.app","messagingSenderId":"62730174289","appId":"1:62730174289:web:588c846aadd4eec2109d70"};
+const DOMAINE = "@physique-neruda.firebaseapp.com", OK = ["prof" + DOMAINE, "professeur" + DOMAINE];
+const app = initializeApp(FB), auth = getAuth(app), db = getFirestore(app);
+const $ = s => document.querySelector(s);
+const esc = s => String(s ?? "").replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+
+/* Icône et couleur par BTS */
+const ICONES = {
+  et:   { coul: "#1F3864", svg: '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M13.5 2 5 13.5h5.6L9.5 22 19 9.8h-5.8z"/></svg>' },
+  cira: { coul: "#C55A11", svg: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 17a8 8 0 1 1 16 0"/><path d="M12 17l4.5-5.5"/><circle cx="12" cy="17" r="1.6" fill="currentColor"/><path d="M6.2 11.3l1.2.9M12 7v1.5M17.8 11.3l-1.2.9"/></svg>' },
+  cim:  { coul: "#3F7A3A", svg: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M10.3 2.5h3.4l.5 2.6 2 .9 2.2-1.5 2.4 2.4-1.5 2.2.9 2 2.6.5v3.4l-2.6.5-.9 2 1.5 2.2-2.4 2.4-2.2-1.5-2 .9-.5 2.6h-3.4l-.5-2.6-2-.9-2.2 1.5-2.4-2.4 1.5-2.2-.9-2-2.6-.5v-3.4l2.6-.5.9-2-1.5-2.2 2.4-2.4 2.2 1.5 2-.9z"/><circle cx="12" cy="12" r="3.3"/></svg>' }
+};
+const icone = site => ICONES[site] || ICONES.et;
+/* Nom court pour l'icône (1ETA, 2ET, 2ETA, CIRA, 2CIM…) */
+const COURTS = { et1a: "1ETA", et2: "2ET", et2a: "2ETA", cira1: "CIRA", cim2: "2CIM" };
+const court = c => { if (COURTS[c.id]) return COURTS[c.id]; const n = c.nom || c.id, an = (/(\d)\s*(?:re|ère|e|ème)\s+ann/i.exec(n) || [])[1] || "";
+  if (c.site === "et") return (an || "") + "ET" + (/altern|apprenti|\bA\b/i.test(n) ? "A" : "");
+  if (c.site === "cira") return "CIRA"; if (c.site === "cim") return (an || "") + "CIM"; return n; };
+
+const VUES = [
+  { v: "jour",   cls: "p-jour", t: "Séance et tableau du dossier", s: "devoirs à vérifier · cadenas · séance" },
+  { v: "rythme", cls: "p-ry",   t: "Rythme de la classe", s: "jauges élève par élève" },
+  { v: "dos",    cls: "p-dos",  t: "Corrigés, coups de pouce et investissement", s: "tableau complet du dossier" },
+  { v: "comp",   cls: "p-comp", t: "Compétences", s: "profils du dossier" }
+];
+let CLASSES = [], courante = null, dossier = "";
+const lire = () => { try { return localStorage.getItem("tdb-classe"); } catch(_) { return null; } };
+const garder = id => { try { localStorage.setItem("tdb-classe", id); } catch(_) {} };
+
+function boutons(){
+  $("#classes").innerHTML = CLASSES.map(c => { const ic = icone(c.site), n = (c.eleves || []).filter(e => e.uid).length;
+    return `<button type="button" class="cl" data-id="${esc(c.id)}" aria-pressed="${c.id === courante}"><span class="ic" style="background:${ic.coul}">${ic.svg}</span><span><b>${esc(court(c))}</b><small>${esc(c.nom)} · ${n} élève${n > 1 ? "s" : ""}</small></span></button>`; }).join("");
+  $("#classes").querySelectorAll(".cl").forEach(b => b.onclick = () => { courante = b.dataset.id; dossier = ""; garder(courante); boutons(); panneaux(); });
+}
+const src = v => `prof.html?bureau=1&c=${encodeURIComponent(courante)}&v=${v}${dossier ? "&d=" + encodeURIComponent(dossier) : ""}`;
+function panneaux(){
+  if (!courante) { $("#zone").innerHTML = `<p class="vide">Choisis une classe.</p>`; return; }
+  $("#zone").innerHTML = `<div class="grille">${VUES.map(x => `<section class="pan ${x.cls}"><h2>${esc(x.t)} <small>${esc(x.s)}</small></h2><iframe data-v="${x.v}" title="${esc(x.t)}" src="${src(x.v)}"></iframe></section>`).join("")}</div>`;
+}
+/* Hauteur de chaque panneau = hauteur de son contenu ; changement de dossier dans le panneau « Séance » → les autres suivent */
+window.addEventListener("message", e => {
+  if (e.origin !== location.origin || !e.data || !e.data.tdb) return;
+  if (e.data.tdb === "h") { const f = [...document.querySelectorAll("iframe")].find(x => x.contentWindow === e.source);
+    if (f) f.style.height = Math.max(160, Math.min(e.data.h + 4, 6000)) + "px"; }
+  else if (e.data.tdb === "dossier") { dossier = e.data.d || "";
+    document.querySelectorAll("iframe").forEach(f => { if (f.contentWindow !== e.source) f.src = src(f.dataset.v); }); }
+});
+$("#maj").onclick = () => document.querySelectorAll("iframe").forEach(f => { f.src = src(f.dataset.v); });
+
+onAuthStateChanged(auth, async user => {
+  if (!user || !OK.includes(user.email)) {
+    $("#classes").innerHTML = "";
+    $("#zone").innerHTML = `<p class="vide">Le tableau de bord est réservé au compte professeur.<br><a href="./">Se connecter sur le site</a>, puis revenir ici.</p>`; return; }
+  try {
+    const snap = await getDocs(collection(db, "classesVue"));
+    CLASSES = []; snap.forEach(d => CLASSES.push({ id: d.id, ...d.data() }));
+    CLASSES = CLASSES.filter(c => c.site !== "tous" && c.id !== "invites").sort((a, b) => (a.ordre ?? 99) - (b.ordre ?? 99));
+    if (!CLASSES.length) { $("#zone").innerHTML = `<p class="vide">Listes de classes pas encore disponibles : ouvre une fois l'appli professeur sur ton téléphone, puis actualise cette page.</p>`; return; }
+    const l = lire(); courante = CLASSES.some(c => c.id === l) ? l : CLASSES[0].id;
+    boutons(); panneaux();
+  } catch(e) {
+    $("#zone").innerHTML = `<p class="vide">Lecture impossible (${esc(e.code || e.message)}).${e.code === "permission-denied" ? "<br>Les nouvelles règles Firestore du tableau de bord ne sont pas encore en place." : ""}</p>`;
+  }
+});
+</script>
+</body>
+</html>

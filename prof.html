@@ -201,7 +201,7 @@ label.f{display:block;font-size:.9rem;color:var(--muted);margin-top:10px}
 <script type="module">
 import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
 import { getAuth, onAuthStateChanged, signInWithEmailAndPassword, createUserWithEmailAndPassword, signOut, setPersistence, browserLocalPersistence } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
-import { getFirestore, doc, getDoc, getDocs, setDoc, deleteDoc, collection, query, where, onSnapshot, serverTimestamp, writeBatch, updateDoc } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+import { getFirestore, doc, getDoc, getDocs, setDoc as _setDoc, deleteDoc as _deleteDoc, collection, query, where, onSnapshot, serverTimestamp, writeBatch as _writeBatch, updateDoc as _updateDoc } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 import { profil as calcProfil, profilHtml, synthese, PROFIL_CSS, COMPS, LIBS as CLIBS, NIVEAUX, niveauDe, pointsAnim, bilanAnnee, anneeHtml, ANNEE_CSS } from "./competences.js";
 import { etat as etatRythme, STATUTS, heures, baremeDe, rythmeDoc, rythmeDocId, oralActs, oralCible, comDe, ORAL_NIVEAUX, estApprenti, MAISON, absentA, traceDansSeance, devoirId, tpDansJauge, appliquerOrdre, blocsOrdre, devoirAVerifier } from "./rythme.js?v=20261210a";
 import { texteTache } from "./devoirs.js?v=20261210b";
@@ -218,6 +218,32 @@ const FB = {"apiKey":"AIzaSyDH32Ma0shVbsIHR0xNJbahb5MO0RKHRS0","authDomain":"phy
 const DOMAINE = "@physique-neruda.firebaseapp.com";
 const PROF = "prof" + DOMAINE;
 const app = initializeApp(FB), auth = getAuth(app), db = getFirestore(app);
+/* 11/12/2026 : mode « bureau » (prof.html?bureau=1&c=<classe>&v=jour|rythme|dos|comp), affiché dans l'onglet
+   « Tableau de bord » du site (tableau-de-bord.html), sur le PC. Lecture seule : aucune écriture dans Firestore,
+   clics d'action bloqués ; les validations restent sur le téléphone. Ouvert au compte « professeur » du lycée. */
+const QS = new URLSearchParams(location.search), BUREAU = QS.has("bureau"), LYCEE = "professeur" + DOMAINE;
+const setDoc = BUREAU ? async () => {} : _setDoc, deleteDoc = BUREAU ? async () => {} : _deleteDoc, updateDoc = BUREAU ? async () => {} : _updateDoc;
+const writeBatch = BUREAU ? () => { const b = { set: () => b, update: () => b, delete: () => b, commit: async () => {} }; return b; } : _writeBatch;
+if (BUREAU) {
+  document.documentElement.classList.add("bureau");
+  window.confirm = () => false; window.prompt = () => null;
+  const st = document.createElement("style");
+  st.textContent = ".bureau .bar,.bureau .tabs,.bureau #demandes{display:none!important}.bureau .wrap{max-width:none;padding:0 12px}"
+    + ".bureau body{padding-bottom:12px;font-size:15px}.bureau .grille{max-height:none}.bureau .sec:first-child{margin-top:6px}";
+  document.head.appendChild(st);
+  /* Clics : seuls le dépliage (summary), le choix du dossier et les liens de saut restent actifs */
+  document.addEventListener("click", e => {
+    const t = e.target; if (!(t instanceof Element)) return;
+    if (t.closest("summary, select, option, .saut")) return;
+    if (t.closest("button, td, th, input, label, [data-act], [data-go], [data-uid], .row, a")) {
+      e.preventDefault(); e.stopImmediatePropagation();
+      const x = document.getElementById("toast"); if (x) { x.textContent = "Lecture seule : valide sur ton téléphone."; x.style.display = "block"; clearTimeout(x.t); x.t = setTimeout(() => x.style.display = "none", 2500); }
+    }
+  }, true);
+  /* Hauteur du contenu envoyée au tableau de bord (iframe sans barre de défilement) */
+  const env = () => { try { parent.postMessage({ tdb: "h", v: QS.get("v"), h: document.documentElement.scrollHeight }, location.origin); } catch(_) {} };
+  new ResizeObserver(env).observe(document.documentElement); setInterval(env, 1500);
+}
 const BASE = /\/essai\/[^/]*$/.test(location.pathname) ? "../" : "";
 const SITE_URL = location.origin + location.pathname.replace(/[^/]*$/, "");
 
@@ -307,8 +333,11 @@ async function loadAll(){
   CAT = await fetch(BASE + "catalogue-v2.json", {cache:"no-cache"}).then(r => r.json()); normFacultatifs();
   REV = await fetch(BASE + "revisions.json", {cache:"no-cache"}).then(r => r.ok ? r.json() : REV).catch(() => REV);
   EVAL = await fetch(BASE + "evaluations.json", {cache:"no-cache"}).then(r => r.ok ? r.json() : { evaluations: [] }).catch(() => ({ evaluations: [] }));
-  const snap = await getDocs(collection(db, "classes"));
+  const snap = await getDocs(collection(db, BUREAU ? "classesVue" : "classes"));
   CLASSES = []; snap.forEach(d => CLASSES.push({ id:d.id, ...d.data() }));
+  /* 11/12/2026 : copie des listes de classes SANS les mots de passe, pour le Tableau de bord du site (compte « professeur ») */
+  if (!BUREAU) CLASSES.forEach(c => { const { id, ...v } = c;
+    setDoc(doc(db, "classesVue", id), { ...v, eleves: (c.eleves || []).map(({ mdp, ...e }) => e) }).catch(() => {}); });
   CLASSES.sort((a, b) => (a.ordre ?? 99) - (b.ordre ?? 99));
   try { rappelsProf(null); } catch(_) {}
   const p = await getDoc(doc(db, "prive", "cles"));
@@ -1535,7 +1564,7 @@ function paneJour(c){
     h = h.replace("%%GRILLE%%", grilleH).replace("%%SEANCE%%", hSea);
 
     /* 9. Raccourcis vers les tableaux habituels */
-    h += `<p class="sec">Tableaux</p><div class="card">`
+    if (!BUREAU) h += `<p class="sec">Tableaux</p><div class="card">`
       + `<button class="row" data-go="pouce"><span class="main"><span class="t">Coups de pouce utilisés</span><span class="m">Niveaux ouverts par élève et par question</span></span><span class="chev"></span></button>`
       + `<button class="row" data-go="dos"><span class="main"><span class="t">Tableau du dossier</span><span class="m">Corrigés élève par élève · coups de pouce · rythme et note d'investissement</span></span><span class="chev"></span></button>`
       + (ch.competences && (!ch.competences.groupes || ch.competences.groupes.includes(c.id)) ? `<button class="row" data-go="comp"><span class="main"><span class="t">Profils de compétences du dossier</span><span class="m">Parcours avant l'évaluation</span></span><span class="chev"></span></button>` : "")
@@ -1545,7 +1574,8 @@ function paneJour(c){
     $("#pane").querySelectorAll("[data-act]").forEach(b => b.onclick = () => acts[+b.dataset.act]());
     if (RY && RY.api.bindAbs) RY.api.bindAbs();
     if (RY && RY.api.live) RY.api.live();
-    const sel = $("#jdos"); if (sel) sel.onchange = () => { JOUR[c.id] = opts[+sel.value].titre; render(); };
+    const sel = $("#jdos"); if (sel) sel.onchange = () => { JOUR[c.id] = opts[+sel.value].titre; render();
+      if (BUREAU) try { parent.postMessage({ tdb: "dossier", d: JOUR[c.id] }, location.origin); } catch(_) {} };
     { const pl = $("#pane .j-plus"); if (pl) pl.addEventListener("toggle", () => { window.__jPlus = pl.open; }); }
     { const gr = $("#pane .j-grille"); if (gr) { gr.scrollLeft = window.__jgX || 0; gr.onscroll = () => { window.__jgX = gr.scrollLeft; }; } }
     $("#pane").querySelectorAll(".j-grille td.c").forEach(td => td.onclick = async () => {
@@ -2265,9 +2295,35 @@ async function debloquerDemande(m, silence){
 }
 setInterval(() => { if (DEM.length) afficherDemandes(); }, 60000);   // « il y a … min » à jour
 
+/* 11/12/2026 : affichage d'une vue de l'appli dans le Tableau de bord du site */
+async function bureau(){
+  const c = CLASSES.find(x => x.id === QS.get("c")), v = QS.get("v") || "jour";
+  if (!c) { $("#app").innerHTML = `<p class="empty">Classe introuvable.</p>`; return; }
+  if (QS.get("d")) JOUR[c.id] = QS.get("d");
+  stack = [[home, []]];
+  if (v === "jour" || v === "rythme") { if (!chapsJour(c).length) { $("#app").innerHTML = `<p class="empty">Pas encore de dossier de la nouvelle méthode pour cette classe.</p>`; return; }
+    classe(c.id, v); return; }
+  const chs = chapsJour(c), ids = new Set(chs.map(ch => ch.verrou.id)), mesUid = new Set(elevesDe(c).map(e => e.uid)), PREM = {};
+  const snap = await getDocs(collection(db, "deblocages"));
+  snap.forEach(x => { const d = x.data(); noterOrdre(d); noterRyd(d);
+    if (mesUid.has(d.uid) && ids.has(d.doc)) { const t = d.at && d.at.toMillis ? d.at.toMillis() : 0; if (!PREM[d.doc] || t < PREM[d.doc]) PREM[d.doc] = t; } });
+  const an = anDeClasse(c), ouv = chs.filter(ch => PREM[ch.verrou.id]).sort((a, b) => PREM[b.verrou.id] - PREM[a.verrou.id]);
+  const ch = chs.find(x => x.titre === JOUR[c.id]) || enCoursFixe(c, chs, PREM) || ouv[0] || chs.find(x => !x.annee || !an || x.annee === an);
+  if (!ch) { $("#app").innerHTML = `<p class="empty">Pas encore de dossier de la nouvelle méthode pour cette classe.</p>`; return; }
+  if (v === "dos") go(chapitreCorriges, c.id, ch.titre);
+  else if (v === "comp") { if (ch.competences && (!ch.competences.groupes || ch.competences.groupes.includes(c.id))) go(chapitreCompetences, c, ch);
+    else $("#app").innerHTML = `<p class="empty">Pas de profil de compétences pour « ${esc(ch.titre)} ».</p>`; }
+}
 onAuthStateChanged(auth, async user => {
   stopLive();
+  if (!user && BUREAU) { $("#app").innerHTML = `<p class="empty">Connecte-toi d'abord sur le site avec le compte professeur.</p>`; return; }
   if (!user) { DEM_STOP.forEach(f => f()); DEM_STOP = []; DEM = []; const bx = $("#demandes"); if (bx) bx.innerHTML = ""; return loginScreen(); }
+  if (BUREAU) {   // 11/12/2026 : Tableau de bord du site — jamais de déconnexion ici (même session que le site)
+    if (user.email !== PROF && user.email !== LYCEE) { $("#app").innerHTML = `<p class="empty">Réservé au compte professeur.</p>`; return; }
+    try { await loadAll(); await bureau(); }
+    catch(e){ $("#app").innerHTML = `<p class="empty">Lecture impossible (${esc(e.code || e.message)}).${e.code === "permission-denied" ? " Les règles Firestore du tableau de bord ne sont pas encore en place." : ""}</p>`; }
+    return;
+  }
   if (user.email !== PROF) { await signOut(auth); return loginScreen(); }
   try { await loadAll(); suivreDemandes(); home(); }
   catch(e){ $("#app").innerHTML = `<p class="empty">Chargement impossible (${esc(e.code || e.message)}). Vérifiez la connexion puis rechargez.</p>`; setBar("Corrigés", "", false); }
