@@ -52,7 +52,7 @@ function historique(e,d){const L=[],c=ct(e.id),J=iso(d),tut=c.tut||'Tuteur',SUIV
  for(let x=parse(DEBUT);x<=d;x=add(x,1)){attendus(e,x).forEach(a=>{if(SUIV.has(a.id))return;SUIV.add(a.id);const r=S.rep.find(z=>z.id===a.id);
   const ech=add(a.lim,a.v==='E'?2:3);L.push({date:iso(a.lim),qui:'Apprenti',dem:a.v==='E'?'Point sur la période en entreprise ('+a.b.txt+')':'Volet lycée ('+a.b.txt+')',ech:iso(ech),fait:r?r.date:null,
    mails:[['[À faire]',iso(a.lim),'apprenti'],...(!r||r.date>iso(ech)?[['[À faire] Rappel',iso(ech),'apprenti']]:[]),...(r?(a.v==='E'?[['[À faire]',r.date,'tuteur'],['[Pour info]',r.date,'toi']]:[['[À faire]',r.date,'toi'],['[Pour info]',r.date,'tuteur']]):[])]})})}
- S.rep.filter(r=>r.sid===e.id&&r.v==='U'&&r.dv<=J).forEach(r=>L.push({date:r.date,qui:'Collègue ('+r.prof+')',dem:'Noter les tâches lycée ('+r.mat+')',ech:r.dv,fait:r.dv,mails:[]}));
+ S.rep.filter(r=>r.sid===e.id&&r.v==='U'&&r.dv<=J).forEach(r=>L.push({date:r.date,qui:'Professeurs ('+r.mat+')',dem:'Évaluer les tâches lycée',ech:r.dv,fait:r.dv,mails:[]}));
  S.rep.filter(r=>r.sid===e.id&&r.v==='E').forEach(r=>{if(r.date>J)return;const ech=iso(add(parse(r.date),7));const done=r.st!=='attente'&&r.dv&&r.dv<=J?r.dv:null;
   if(!L.some(l=>l.dem.includes(r.per)&&l.qui==='Apprenti'))L.push({date:r.date,qui:'Apprenti',dem:(r.v==='E'?'Point sur la période en entreprise (':'Volet lycée (')+r.per+')',ech:r.date,fait:r.date,mails:[]});
   const rel=[];for(let k=1;;k++){const t=iso(add(parse(r.date),7*k));if(t>J||(done&&t>=done))break;rel.push(['[À faire] Rappel',t,r.v==='E'?'tuteur':'toi'])}
@@ -176,7 +176,7 @@ const lienCol=c=>LIEN+'?c='+c.id;
 const nbNotes=c=>Object.values(c.notes||{}).reduce((s,o)=>s+Object.values(o).filter(v=>v!=null).length,0);
 function mailCol(c){return{obj:'[À faire] Apprentis — votre avis avant la visite en entreprise (avant le '+fdl(parse(c.lim))+')',corps:`Bonjour,\n\nJe prépare la visite en entreprise de nos apprentis de ${c.cl}. Pourriez-vous indiquer, en ${c.mat}, où ils en sont sur les tâches du contrat de co-formation ?\n\nCela prend environ 5 minutes par apprenti, sans compte ni mot de passe : un clic par tâche, et « – » pour tout ce que vous n'avez pas vu.\n${lienCol(c)}\n\nCe n'est ni une note ni un examen : votre avis me sert seulement à préparer la visite. Si vous préférez, je peux aussi vous donner une fiche papier.\n\nMerci beaucoup,\nJulien Mascrier\nProfesseur référent — Lycée Pablo Neruda, Dieppe`}}
 function profCampagne(d){let h=band(2,'Évaluation des tâches lycée par les collègues');const C=(S.camps||[]).filter(c=>c.actif);
- if(!C.length){const def=iso(add(d,10));h+=`<p class="aide">Avant chaque visite, chaque collègue reçoit un lien vers une page à son nom : il note en quelques clics les tâches du contrat qui relèvent de son enseignement. Pas de compte, pas de mot de passe ; une fiche papier est possible en secours.</p>
+ if(!C.length){const def=iso(add(d,10));h+=`<p class="aide">Avant chaque visite, chaque collègue reçoit un lien vers une page à son nom : il note en quelques clics les tâches lycée du contrat qu'il a vues avec ses apprentis. Pas de compte, pas de mot de passe ; une fiche papier est possible en secours.</p>
   <div class="bar2"><label for="clim">Réponses attendues avant le</label><input type="date" id="clim" value="${def}"><button class="btn p" id="clance">Lancer l'évaluation</button></div>`;
   const D=(S.camps||[]).filter(c=>!c.actif);if(D.length){const last=D.map(c=>c.cid).sort().pop();h+=`<p class="aide">Dernière campagne close : ${D.filter(c=>c.cid===last).length} collègue(s), réponses reportées dans le suivi.</p>`}
   return h}
@@ -195,7 +195,7 @@ function tok(){const a=crypto.getRandomValues(new Uint8Array(18));return[...a].m
 async function lancer(lim){const cid='c'+S.date.replace(/-/g,'');for(const p of profsDe())await setDoc(doc(db,'campagnes',tok()),{cid,prof:p.prof,mat:p.mat,cl:p.cl,tpl:p.tpl,lim,actif:true,apprentis:p.apprentis,notes:{},com:{},rep:null,cree:S.date});toast('Campagne lancée : copie le mail de chaque collègue.')}
 async function clore(){const C=(S.camps||[]).filter(c=>c.actif);let n=0;
  for(const c of C){for(const a of c.apprentis){const N=(c.notes||{})[a.sid]||{},sel={};for(const k in N)if(N[k]!=null)sel[k]={ev:N[k]};if(!Object.keys(sel).length)continue;const e=eleve(a.sid);if(!e)continue;const dt=c.rep||S.date;
-   await setDoc(doc(db,'rapports',a.sid+'-C-'+c.cid+'-'+norm(c.prof).replace(/ /g,'')),{sid:a.sid,uidE:e.uid,tuteurUid:e.tuteurUid||'',v:'U',per:'avant le '+fdl(parse(c.lim)),date:dt,txt:'Évaluation de '+c.prof+' ('+c.mat+')',mat:c.mat,prof:c.prof,sel,st:'evalue',evp:'Collègue ('+c.prof+')',dv:dt,com:(c.com||{})[a.sid]||'',cree:serverTimestamp()});n++}
+   await setDoc(doc(db,'rapports',a.sid+'-C-'+c.cid+'-'+C.indexOf(c)),{sid:a.sid,uidE:e.uid,tuteurUid:e.tuteurUid||'',v:'U',per:'avant le '+fdl(parse(c.lim)),date:dt,txt:'Évaluation des professeurs de '+c.mat,mat:c.mat,prof:'',sel,st:'evalue',evp:'Professeurs ('+c.mat+')',dv:dt,com:(c.com||{})[a.sid]||'',cree:serverTimestamp()});n++}
   await updateDoc(doc(db,'campagnes',c.id),{actif:false})}
  toast(n+' évaluation(s) reportée(s) dans le suivi.')}
 
@@ -259,8 +259,8 @@ function mailsEvenements(d){const M=[],j=iso(d),PROF='julien.mascrier@ac-normand
   if(r.dv===j&&r.st==='evalue'){
    if(r.evp==='Tuteur'){M.push({...ap,qui:'Apprenti · '+e.nom,obj:`[Pour info] Ton tuteur a évalué ta période en entreprise (${r.per})`,corps:`Bonjour ${prenom(e)},\n\nTon tuteur a évalué ton point sur ta période en entreprise :\n${ta}${r.com?'\n\nSon commentaire : « '+r.com+' »':''}\n\nTu retrouves tout dans « Mon contrat d'apprentissage ».\n\nJ. Mascrier, professeur référent`});
     M.push({...pr,qui:'Toi · '+e.nom,obj:`[Pour info] Le tuteur de ${nom} a évalué la période ${r.per}`,corps:`${c.tut||'Le tuteur'} a évalué le point entreprise de ${nom} :\n${ta}${r.com?'\n\nCommentaire : « '+r.com+' »':''}`})}
-   else{M.push({...ap,qui:'Apprenti · '+e.nom,obj:`[Pour info] ${r.prof} a évalué tes tâches au lycée (${r.mat})`,corps:`Bonjour ${prenom(e)},\n\n${r.prof} a évalué les tâches du contrat travaillées en ${r.mat} :\n${ta}${r.com?'\n\nCommentaire : « '+r.com+' »':''}\n\nTu retrouves tout sur le site.\n\nJ. Mascrier, professeur référent`});
-    M.push({...tu,qui:'Tuteur de '+e.nom,obj:`[Pour info] Tâches lycée de ${nom} évaluées (${r.mat})`,corps:`Bonjour,\n\nPour information, voici l'évaluation au lycée de ${prenom(e)} (${r.mat}, ${r.prof}) :\n${ta}\n\nAucune action n'est attendue de votre part.${SIG}`})}}});
+   else{M.push({...ap,qui:'Apprenti · '+e.nom,obj:`[Pour info] Tes professeurs ont évalué tes tâches au lycée (${r.mat})`,corps:`Bonjour ${prenom(e)},\n\nTes professeurs de ${r.mat} ont évalué les tâches du contrat travaillées en ${r.mat} :\n${ta}${r.com?'\n\nCommentaire : « '+r.com+' »':''}\n\nTu retrouves tout sur le site.\n\nJ. Mascrier, professeur référent`});
+    M.push({...tu,qui:'Tuteur de '+e.nom,obj:`[Pour info] Tâches lycée de ${nom} évaluées (${r.mat})`,corps:`Bonjour,\n\nPour information, voici l'évaluation au lycée de ${prenom(e)} (${r.mat}) :\n${ta}\n\nAucune action n'est attendue de votre part.${SIG}`})}}});
  return M}
 function profMails(d){const M=mailsDuJour(d);let h=band(5,'Mails automatiques du '+fdl(d),` <em>${M.length}</em>`);
  h+=`<p class="aide">Les mails que le suivi envoie aujourd'hui (rappels, demandes, informations). Ils partent automatiquement une fois l'envoi branché sur le compte Google du site.</p>`;
@@ -339,7 +339,7 @@ function cartes(){const w=ELEVES.filter(e=>ct(e.id).tuteurUid).map(e=>{const c=c
  $('#print').innerHTML=w;document.body.classList.add('cartes');window.print();setTimeout(()=>document.body.classList.remove('cartes'),500)}
 async function importer(){const er=$('#imperr');er.textContent='';let L;try{L=JSON.parse($('#imp').value)}catch(x){er.textContent='Texte illisible : vérifie le format.';return}
  const cs=await getDocs(collection(db,'classes'));const tous=[];cs.forEach(x=>(x.data().eleves||[]).forEach(v=>tous.push({...v,classe:x.id})));
- const manq=[];for(const a of L){const v=tous.find(t=>norm(t.nom)===norm(a.nom));if(!v||!v.uid){manq.push(a.nom);continue}
+ const manq=[];for(const a of L){const pp=a.nom.split(' '),court=pp.slice(1).join(' ')+' '+pp[0][0]+'.';const v=tous.find(t=>norm(t.nom)===norm(a.nom)&&t.classe===(a.cl==='1CIRA'?'cira1':'et1a'))||tous.find(t=>t.nom===court&&t.classe===(a.cl==='1CIRA'?'cira1':'et1a'));if(!v||!v.uid){manq.push(a.nom);continue}
   await setDoc(doc(db,'apprentis',v.login),{nom:a.nom,cl:a.cl,cal:'ET1',tpl:a.cl==='1CIRA'?'kenzo':'ET',uid:v.uid,mail:a.mail||'',ent:a.ent||'',tut:a.tut||'',tmail:a.tmail||'',ens:a.ens||{},visite:''},{merge:true})}
  toast(manq.length?'Introuvables dans les classes : '+manq.join(', '):'Apprentis importés.')}
 
