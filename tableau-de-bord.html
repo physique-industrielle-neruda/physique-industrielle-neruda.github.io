@@ -36,7 +36,7 @@ h1,h2{font-family:"Barlow Condensed","Arial Narrow",sans-serif;margin:0;line-hei
 .pan{background:var(--surface);border:1px solid var(--grid);border-radius:12px;overflow:hidden}
 .pan h2{font-size:1.3rem;color:#fff;background:var(--ink);padding:9px 14px;font-weight:600;display:flex;align-items:baseline;gap:10px}
 .pan h2 small{font-family:"Atkinson Hyperlegible",sans-serif;font-size:.78rem;font-weight:400;opacity:.85}
-.pan.p-dos h2{background:#2E75B6}.pan.p-comp h2{background:#3F7A3A}.pan.p-ry h2{background:#5A6577}
+.pan.p-dos h2{background:#2E75B6}.pan.p-bil h2{background:#1F3864}.pan.p-dif h2{background:#C55A11}.pan.p-comp h2{background:#3F7A3A}.pan.p-ry h2{background:#5A6577}
 .pan iframe{display:block;width:100%;height:420px;border:0;background:var(--bg)}
 .vide{padding:40px 24px;text-align:center;color:var(--muted)}
 .vide a{color:var(--accent);font-weight:700}
@@ -80,7 +80,10 @@ const VUES = [
   { v: "jour",   cls: "p-jour", t: "Séance et tableau du dossier", s: "devoirs à vérifier · cadenas · séance" },
   { v: "rythme", cls: "p-ry",   t: "Rythme de la classe", s: "jauges élève par élève" },
   { v: "dos",    cls: "p-dos",  t: "Corrigés, coups de pouce et investissement", s: "tableau complet du dossier" },
-  { v: "comp",   cls: "p-comp", t: "Compétences", s: "profils du dossier" }
+  { v: "comp",   cls: "p-comp", t: "Compétences", s: "profils du dossier" },
+  /* 12/12/2026 : mesure de l'efficacité du dispositif */
+  { v: "bilan",  cls: "p-bil",  t: "Bilan", s: "photo de la classe à l'entrée et à la sortie du dossier" },
+  { v: "diff",   cls: "p-dif",  t: "Difficultés", s: "questions qui posent problème à une grande partie de la classe" }
 ];
 let CLASSES = [], courante = null, dossier = "";
 const lire = () => { try { return localStorage.getItem("tdb-classe"); } catch(_) { return null; } };
