@@ -473,8 +473,8 @@ import { getAuth, onAuthStateChanged, signInWithEmailAndPassword, signOut, setPe
 import { getFirestore, doc, getDoc, getDocs, setDoc as fbSetDoc, collection, query, where, onSnapshot, serverTimestamp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 import { profil as calcProfil, profilHtml, synthese, PROFIL_CSS, bilanAnnee, anneeHtml, ANNEE_CSS } from "./competences.js";
 import { creerBinomes } from "./binomes.js";
-import { etat as etatRythme, tpDansJauge, STATUTS, heures, exemplesId, itemDuDoc, rythmeDoc, oralCible, comDe, prevision, estApprenti, MAISON, persoDe, appliquerOrdre } from "./rythme.js?v=20261210a";
-import { creerDevoirs } from "./devoirs.js?v=20261211a";
+import { etat as etatRythme, tpDansJauge, STATUTS, heures, exemplesId, itemDuDoc, rythmeDoc, oralCible, comDe, prevision, estApprenti, MAISON, persoDe, appliquerOrdre } from "./rythme.js?v=20261212a";
+import { creerDevoirs } from "./devoirs.js?v=20261212a";
 import { calculer as chronoCalc, seanceCourante, chronoPdc, CHRONO_ST, minTxt, ecartTxt } from "./chrono.js?v=20261202a";
 import { creerStore } from "./demo-store.js?v=1";
 
@@ -974,7 +974,7 @@ function docRow(c, d){
     if (fresh.has(d.corrige.id)) li.className = "fresh";
     if (!ok && d.corrige.wkc && S.corr[d.corrige.chap] && S.user && !S.demo) {   // 02/12/2026 : l'élève ouvre lui-même son corrigé
       li.innerHTML = `<span class="type corr locked">${LOCK}Corrigé</span>
-        <span class="title">${esc(d.titre)}<span class="meta">Tu as fini l'exercice ? Clique : ton temps est enregistré et le corrigé s'ouvre.</span></span>
+        <span class="title">${esc(d.titre)}<span class="meta">${d.appro ? "Tu as fini l'exercice ? Clique : le corrigé s'ouvre." : "Tu as fini l'exercice ? Clique : ton temps est enregistré et le corrigé s'ouvre."}</span></span>
         <span class="actions"><button class="open" type="button">J'ai terminé l'exercice</button></span>`;
       li.querySelector("button").onclick = () => chronoTerminer(c, d);
       return li;
@@ -1158,6 +1158,7 @@ const NV_TYPES = {
   "Profil":         { ico: '<path d="M4 20V11M10 20V5M16 20v-6M2 20h20"/>', c: "#2E75B6", lab: "Profil de compétences" },
   "Points de cours":{ ico: '<path d="M10 6h10M10 12h10M10 18h10"/><path d="M4 6l1.2 1.2L7.5 5M4 12l1.2 1.2 2.3-2.2M4 18l1.2 1.2 2.3-2.2"/>', c: "#3F7A3A", lab: "Points de cours" },
   "Autres":         { ico: '<path d="M6 3h9l4 4v14H6z"/><path d="M15 3v4h4"/>', c: "#5A6577", lab: "Documents" },
+  "Appro":          { ico: '<path d="M12 3l2.6 5.6 6.1.7-4.5 4.2 1.2 6L12 16.6 6.6 19.5l1.2-6-4.5-4.2 6.1-.7z"/>', c: "#7F6000", lab: "Approfondissement" },
   "PlusLoin":       { ico: '<path d="M12 3l2.6 5.6 6.1.7-4.5 4.2 1.2 6L12 16.6 6.6 19.5l1.2-6-4.5-4.2 6.1-.7z"/>', c: "#7F6000", lab: "Pour aller plus loin" }
 };
 const nvTuile = (ico, c, t, r) => `<span class="nv-tuile" style="--c:${c};width:${t}px;height:${t}px;border-radius:${r || 12}px">${nvSvg(ico, Math.round(t * 0.56))}</span>`;
@@ -1252,6 +1253,13 @@ function nvEtapes(c, ch, docs){
     if (g.r === "Pour commencer") {
       E.push({ cle: k, type: "Pour commencer", lab: "Pour commencer", titre: g.test ? "Test d'entrée" : "Pour commencer", docs: g.docs, test: g.test,
         etat: eleve && g.test ? (MT[g.test.id] ? "fait" : "afaire") : null });
+      return;
+    }
+    if (g.r === "Dossier d'approfondissement") {   // 12/12/2026 : un sous-dossier par exercice ouvert
+      const paquets = [];
+      g.docs.forEach(d => { const id = d.appro || "?"; let p = paquets.find(x => x.id === id); if (!p) paquets.push(p = { id, docs: [] }); p.docs.push(d); });
+      paquets.forEach(p => { const en = p.docs.find(d => !d.corrige && d.format !== "pouce"); p.titre = en ? en.titre : "Approfondissement " + p.id; });
+      E.push({ cle: k, type: "Appro", lab: "Approfondissement · facultatif", titre: eleve ? "Dossier d'approfondissement (ouvert avec ton avance)" : "Dossier d'approfondissement (élèves en avance en fin de dossier)", docs: [], sous: paquets, etat: null });
       return;
     }
     if (g.r === "Pour aller plus loin") {   // 27/11/2026 : exercices facultatifs des élèves freinés, hors jauge et hors note
@@ -1481,6 +1489,7 @@ function renderClasseNv(view, c, chaps){
   if (cur) { const rr = rappelRevisions(c, cur.ch); if (rr) box.appendChild(rr); }   // 04/12/2026
   if (cur) setTimeout(() => fenetreOuverture(c, cur.ch), 700);   // 04/12/2026 : fenêtre à l'ouverture du site (après « Où t'es-tu arrêté ? »)
   if (cur) oralFenetre(cur.ch);   // 04/12/2026 : mini-oral
+  if (cur) setTimeout(() => approFenetre(c, cur.ch), 1200);   // 12/12/2026 : dossier d'approfondissement
   if (eleve && !S.demo) { const fr = feuilleRouteBox(); if (fr) box.appendChild(fr); }
   const h = document.createElement("h3"); h.className = "nv-h"; h.textContent = "Mes dossiers"; box.appendChild(h);
   /* 04/12/2026 : côté professeur seulement, la 2e année ET est scindée en deux rubriques « 2ET » et « 2ETA »
@@ -1622,6 +1631,7 @@ function renderDossierNv(view, c, ch, docs){
   E.forEach((e, i) => { const li = nvEtape(c, e, i + 1, e === av.actuelle, false); if (e === av.actuelle) cible = li; ol.appendChild(li); });
   corpsD.appendChild(ol);
   oralFenetre(ch);
+  setTimeout(() => approFenetre(c, ch), 1200);   // 12/12/2026
   if (gd) cible = gd;
   if (ALLER_ETAPE) { ALLER_ETAPE = false; if (cible) requestAnimationFrame(() => cible.scrollIntoView({ block: "start", behavior: "smooth" })); }
 }
@@ -1841,6 +1851,7 @@ function bouclesFinies(e){
 }
 const PL_ECRIT = {};
 function plusLoinFiltre(c, ch, docs){
+  docs = approFiltre(c, ch, docs);   // 12/12/2026 : dossier d'approfondissement
   if (!docs.some(d => d.plusloin) || !eleveRev()) return docs;
   const id = plId(chapIdDe(ch)), st = MP[id], vus = Object.assign({}, st && st.vus);
   let e = null;
@@ -1860,6 +1871,70 @@ function plusLoinFiltre(c, ch, docs){
   const ouvertes = new Set(Object.keys(vus));
   docs.forEach(d => { if (d.plusloin && d.corrige && S.corr[d.corrige.id]) ouvertes.add(String(d.plusloin).split(".")[0]); });
   return docs.filter(d => !d.plusloin || ouvertes.has(String(d.plusloin).split(".")[0]));
+}
+/* ================= Dossier d'approfondissement (12/12/2026, d'abord « Sources, conversions et stockage de l'énergie », 2ET) =================
+   Remplace le frein et les « Pour aller plus loin ». Il s'ouvre pour un élève quand toutes les pièces avant l'animation sont vérifiées
+   (les boucles sont finies) et qu'il a plus de ch.appro.seuil d'avance. Le site ouvre alors les exercices dans l'ordre jusqu'à couvrir
+   son avance (1 h d'avance ≈ 1 h d'exercices) ; ils restent ouverts (Firestore « pointsdecours/<uid>__appro:<dossier> » : ouverts, at,
+   hist, annonce). Hors jauge, hors note, hors profil. Le corrigé s'ouvre quand l'élève clique « J'ai terminé l'exercice » (clé wkc). */
+const apId = chapId => "appro:" + chapId;
+const aAppro = ch => !!(ch && ch.appro && ch.docs && ch.docs.some(d => d.appro));
+function bouclesToutesFinies(e){
+  const L = e.items.filter(x => !(e.ess && x.horsEss) && !x.facultatif && !x.maison);
+  const i = L.findIndex(x => x.anim || x.parcours);
+  const avant = i < 0 ? L : L.slice(0, i);
+  return avant.length > 0 && avant.every(x => x.fait);
+}
+function approBesoin(ch, avanceH){
+  let s = 0, n = 0;
+  for (const x of ch.appro.exercices) { if (s >= avanceH * 60 - 1e-6) break; s += x.min; n++; }
+  return Math.max(1, n);
+}
+const AP_ECRIT = {};
+function approOuverts(c, ch){
+  if (!aAppro(ch)) return 0;
+  const id = apId(chapIdDe(ch)), st = MP[id], deja = (st && st.ouverts) || 0;
+  if (!eleveRev() || S.demo) return deja;
+  let e = null;
+  try { e = rythmeDe(ch) && chapOK(ch) ? etatEleve(ch) : null; } catch(_) {}
+  if (!e || !bouclesToutesFinies(e) || !(e.avance > ch.appro.seuil + 1e-6)) return deja;
+  const n = Math.min(ch.appro.exercices.length, Math.max(deja, approBesoin(ch, e.avance)));
+  if (n > deja && S.mpCharge && S.user && AP_ECRIT[id] !== n) {
+    AP_ECRIT[id] = n;
+    const hist = ((st && st.hist) || []).concat([{ n, at: Date.now(), avance: Math.round(e.avance * 60) }]);
+    const v = { uid: S.user.uid, pdc: id, type: "appro", site: c ? c.id : "", chap: ch.verrou ? ch.verrou.id : "", titre: "Dossier d'approfondissement", activite: "",
+      nom: S.nom, classe: S.groupe || "", ouverts: n, at: (st && st.at) || Date.now(), hist, annonce: (st && st.annonce) || 0,
+      etape: n, total: ch.appro.exercices.length, erreurs: 0, termine: false, date: serverTimestamp() };
+    MP[id] = { ...v, date: Date.now() };
+    setDoc(doc(db, "pointsdecours", S.user.uid + "__" + id), v).catch(() => {});
+  }
+  return n;
+}
+function approFiltre(c, ch, docs){
+  if (!docs.some(d => d.appro) || !eleveRev()) return docs;
+  const n = approOuverts(c, ch);
+  return docs.filter(d => !d.appro || d.appro <= n);
+}
+const approMin = (ch, n) => ch.appro.exercices.slice(0, n).reduce((s, x) => s + x.min, 0);
+/* Fenêtre qui prévient l'élève (une fois à chaque ouverture de nouveaux exercices) */
+function approFenetre(c, ch){
+  if (S.demo || !eleveRev() || !aAppro(ch)) return;
+  const n = approOuverts(c, ch), id = apId(chapIdDe(ch)), st = MP[id];
+  if (!n || !st || (st.annonce || 0) >= n || document.querySelector(".appro-ov")) return;
+  if (document.querySelector(".donnees-ov,.fiche-ov,.dv-ov")) { setTimeout(() => approFenetre(c, ch), 1500); return; }
+  const neuf = (st.annonce || 0) > 0;
+  const ov = document.createElement("div"); ov.className = "donnees-ov appro-ov";
+  ov.innerHTML = `<div class="donnees-box" role="dialog" aria-modal="true" aria-label="Dossier d'approfondissement"><h2>★ ${neuf ? "De nouveaux exercices d'approfondissement" : "Ton dossier d'approfondissement est ouvert"}</h2>
+    <p>Tu as terminé les boucles du dossier avec <b>plus d'1 h d'avance</b>. Bravo !</p>
+    <p><b>${n} exercice${n > 1 ? "s" : ""}</b> (environ ${approMin(ch, n)} min) ${n > 1 ? "sont ouverts" : "est ouvert"} pour toi dans l'étape « Dossier d'approfondissement », en bas du dossier. Ils sont plus techniques et moins guidés que ceux du dossier, comme une partie de sujet de BTS.</p>
+    <p>Ils sont <b>facultatifs</b> : ils ne comptent ni dans ta jauge ni dans ta note. Quand tu as fini un exercice, clique « J'ai terminé l'exercice » : son corrigé s'ouvre.</p>
+    <p class="oral-pied">Garde du temps pour l'animation de synthèse : elle est à faire avant l'évaluation.</p>
+    <button type="button">J'ai compris</button></div>`;
+  ov.querySelector("button").onclick = () => {
+    MP[id] = { ...MP[id], annonce: n }; ov.remove(); document.body.style.overflow = "";
+    if (S.user) setDoc(doc(db, "pointsdecours", S.user.uid + "__" + id), { annonce: n }, { merge: true }).catch(() => {});
+  };
+  document.body.appendChild(ov); document.body.style.overflow = "hidden"; ov.querySelector("button").focus();
 }
 function freine(c, d){
   if (!eleveRev() || d.corrige || d.lien || /coups?\s+de\s+pouce/i.test(d.titre)) return false;
@@ -1930,7 +2005,7 @@ async function chronoMarquer(chapId, pid){
   const m = MP[pdc] || (MP[pdc] = { uid: S.user.uid, pdc, type: "chrono", fins: {} }); m.fins = { ...(m.fins || {}), [pid]: t };
 }
 async function chronoTerminer(c, d){
-  if (!confirm("As-tu terminé l'exercice ?\nTon temps est enregistré et le corrigé s'ouvre. Corrige-toi ensuite dans une autre couleur.")) return;
+  if (!confirm(d.appro ? "As-tu terminé l'exercice ?\nLe corrigé s'ouvre. Corrige-toi ensuite dans une autre couleur." : "As-tu terminé l'exercice ?\nTon temps est enregistré et le corrigé s'ouvre. Corrige-toi ensuite dans une autre couleur.")) return;
   try { await chronoMarquer(d.corrige.chap, d.corrige.id); render(); openDoc(c.id, d, false); }
   catch(_) { toast("Enregistrement impossible, vérifie ta connexion."); }
 }
@@ -2009,6 +2084,9 @@ function jaugeBox(c, ch){
   const pvE = apercu ? null : previsionEleve(ch, e);
   const evTxt = pvE ? ` <span class="ry-eval">📅 Évaluation ${pvE.fixe ? "le" : "prévue vers le"} <b>${esc(new Date(pvE.ev).toLocaleDateString("fr-FR", { weekday: "long", day: "numeric", month: "long" }))}</b> : encore ${pvE.n} séance${pvE.n > 1 ? "s" : ""} de cours d'ici là${pvE.fixe ? "" : " (date prévisionnelle, ton professeur la confirmera)"}.</span>` : "";
   const conseil = e.frein ? "Tu as plus d'1 h d'avance : la suite s'ouvrira après la prochaine séance. Profites-en pour " + (aPlusLoin(ch) ? "les exercices « Pour aller plus loin » (étape en bas du dossier, ouverte pour chaque boucle terminée), " : "") + "les « Côté terrain ★ » ou les cartes de révision, ou propose au professeur d'aider un camarade en retard (tutorat)."
+    : aAppro(ch) && approOuverts(c, ch) > 0 && e.avance > 0.25 ? "Tu as de l'avance : ton dossier d'approfondissement est ouvert (étape en bas du dossier, facultatif). Garde du temps pour l'animation de synthèse avant l'évaluation."
+    : aAppro(ch) && approOuverts(c, ch) > 0 && !e.items.some(x => x.anim && x.fait) ? "Passe maintenant à l'animation de synthèse : elle est à faire avant l'évaluation. Tu pourras finir l'approfondissement ensuite."
+    : aAppro(ch) && e.statut === "avance" ? "Tu es en avance, continue comme ça. Si tu finis toutes les boucles avec plus d'1 h d'avance, un dossier d'approfondissement s'ouvrira pour toi."
     : e.statut === "avance" ? "Tu es en avance, continue comme ça." : e.statut === "vert" ? "Tu es dans les temps, continue comme ça."
     : e.statut === "orange" ? "Prévois un peu de travail à la maison pour rattraper avant la prochaine séance."
     : "Tu as pris du retard : organise-toi dès maintenant (maison, coups de pouce, appel au professeur).";

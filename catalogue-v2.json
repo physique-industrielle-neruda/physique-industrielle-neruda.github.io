@@ -4819,6 +4819,302 @@
        "rubrique": "Exercices"
       },
       {
+       "titre": "Approfondissement 1 – Les pompes primaires",
+       "type": "Document",
+       "fichier": "e569ad57f01f43bd80f92e30.bin",
+       "taille": 186989,
+       "pages": 2,
+       "cv": "et-chap-sources-conversions-et-stockage-de-l-energie",
+       "rubrique": "Dossier d'approfondissement",
+       "appro": 1
+      },
+      {
+       "titre": "Approfondissement 1 - coups de pouce",
+       "type": "Document",
+       "format": "pouce",
+       "fichier": "01a70a6e6af9605f744f1ffb.bin",
+       "taille": 14453,
+       "pouce": "pouce:et-sources-conversions-et-stockage-de-l-ene-corrige-approfondissement-1",
+       "lie": "et-sources-conversions-et-stockage-de-l-ene-corrige-approfondissement-1",
+       "cv": "et-chap-sources-conversions-et-stockage-de-l-energie",
+       "rubrique": "Dossier d'approfondissement",
+       "appro": 1
+      },
+      {
+       "titre": "Corrigé Approfondissement 1",
+       "type": "Corrigé",
+       "fichier": "e9ee6f2af1de6f4885da9a35.bin",
+       "taille": 123213,
+       "pages": 2,
+       "corrige": {
+        "id": "et-sources-conversions-et-stockage-de-l-ene-corrige-approfondissement-1",
+        "wk": "1N/z990/MmuwzxvM1shl/ceaZsVHw6/r+YQGZG0wsVZQ49V3XdofwZvoDYsDrY8Z3/mdz5DzIME8qav5",
+        "wkc": "NvVvssIpQSKfTuotH1rXopkevEXLE+WnKIGdpoVJ6eBUMXmKFUhdwCH9rvlSRMzYg7ykE2DYSX6shtVg",
+        "chap": "et-chap-sources-conversions-et-stockage-de-l-energie"
+       },
+       "rubrique": "Dossier d'approfondissement",
+       "appro": 1
+      },
+      {
+       "titre": "Approfondissement 2 – Le couvercle de cuve",
+       "type": "Document",
+       "fichier": "a3e754e67c850b0597086db6.bin",
+       "taille": 169917,
+       "pages": 2,
+       "cv": "et-chap-sources-conversions-et-stockage-de-l-energie",
+       "rubrique": "Dossier d'approfondissement",
+       "appro": 2
+      },
+      {
+       "titre": "Approfondissement 2 - coups de pouce",
+       "type": "Document",
+       "format": "pouce",
+       "fichier": "996ddd3813de72751726bc5e.bin",
+       "taille": 13473,
+       "pouce": "pouce:et-sources-conversions-et-stockage-de-l-ene-corrige-approfondissement-2",
+       "lie": "et-sources-conversions-et-stockage-de-l-ene-corrige-approfondissement-2",
+       "cv": "et-chap-sources-conversions-et-stockage-de-l-energie",
+       "rubrique": "Dossier d'approfondissement",
+       "appro": 2
+      },
+      {
+       "titre": "Corrigé Approfondissement 2",
+       "type": "Corrigé",
+       "fichier": "fafa884c09370b0cfd789867.bin",
+       "taille": 113006,
+       "pages": 1,
+       "corrige": {
+        "id": "et-sources-conversions-et-stockage-de-l-ene-corrige-approfondissement-2",
+        "wk": "h9fpXRKaks+QE45JRtf6zWnqmHHsm8nf0OLpq8mgGynomNbR0q81BxXuyDpitsD+5VFhL7HOT4znBgGV",
+        "wkc": "7bSQSqC3tEfwsn/ZSBqB9Wky2AGN7PbnV1znk6d3NxrkHYULTHDTW2i6kyh/k27/5QR2dg6/lJ4aV6E8",
+        "chap": "et-chap-sources-conversions-et-stockage-de-l-energie"
+       },
+       "rubrique": "Dossier d'approfondissement",
+       "appro": 2
+      },
+      {
+       "titre": "Approfondissement 3 – La chaîne énergétique d'une tranche",
+       "type": "Document",
+       "fichier": "18c311d51606e0963aea2abd.bin",
+       "taille": 135186,
+       "pages": 2,
+       "cv": "et-chap-sources-conversions-et-stockage-de-l-energie",
+       "rubrique": "Dossier d'approfondissement",
+       "appro": 3
+      },
+      {
+       "titre": "Approfondissement 3 - coups de pouce",
+       "type": "Document",
+       "format": "pouce",
+       "fichier": "af733e4df085753565b564a4.bin",
+       "taille": 14114,
+       "pouce": "pouce:et-sources-conversions-et-stockage-de-l-ene-corrige-approfondissement-3",
+       "lie": "et-sources-conversions-et-stockage-de-l-ene-corrige-approfondissement-3",
+       "cv": "et-chap-sources-conversions-et-stockage-de-l-energie",
+       "rubrique": "Dossier d'approfondissement",
+       "appro": 3
+      },
+      {
+       "titre": "Corrigé Approfondissement 3",
+       "type": "Corrigé",
+       "fichier": "5210f872505b3e5cea861b4d.bin",
+       "taille": 162455,
+       "pages": 2,
+       "corrige": {
+        "id": "et-sources-conversions-et-stockage-de-l-ene-corrige-approfondissement-3",
+        "wk": "OJ+HujbG72Tk23dcbaIAz9QadHkYDAQPV1BCfNN8t3hUv8ASGIla0UM1pUVyBQAHS0ZbWMVL7WafCmLx",
+        "wkc": "jek179pRqgX4eeeWh0Ir78Ywfboh/GSbAxTNmrQ+bHh/rR352KacpA36wgPveMGheDWVRAzLruH+nLAY",
+        "chap": "et-chap-sources-conversions-et-stockage-de-l-energie"
+       },
+       "rubrique": "Dossier d'approfondissement",
+       "appro": 3
+      },
+      {
+       "titre": "Approfondissement 4 – La chaleur du groupe froid",
+       "type": "Document",
+       "fichier": "d22ec2317f1de254121a7b22.bin",
+       "taille": 180689,
+       "pages": 2,
+       "cv": "et-chap-sources-conversions-et-stockage-de-l-energie",
+       "rubrique": "Dossier d'approfondissement",
+       "appro": 4
+      },
+      {
+       "titre": "Approfondissement 4 - coups de pouce",
+       "type": "Document",
+       "format": "pouce",
+       "fichier": "1bdc9c12c80d12e68061fd64.bin",
+       "taille": 13420,
+       "pouce": "pouce:et-sources-conversions-et-stockage-de-l-ene-corrige-approfondissement-4",
+       "lie": "et-sources-conversions-et-stockage-de-l-ene-corrige-approfondissement-4",
+       "cv": "et-chap-sources-conversions-et-stockage-de-l-energie",
+       "rubrique": "Dossier d'approfondissement",
+       "appro": 4
+      },
+      {
+       "titre": "Corrigé Approfondissement 4",
+       "type": "Corrigé",
+       "fichier": "c2d225f67b3247cf3ce9de32.bin",
+       "taille": 104804,
+       "pages": 1,
+       "corrige": {
+        "id": "et-sources-conversions-et-stockage-de-l-ene-corrige-approfondissement-4",
+        "wk": "MJ19x8HfzCD6K5guFtRlIDDHtdpT6M5KDwMNqWZ560knfWfZkLsHcOcpj0AshoHwAggjYMOBG9DgCKly",
+        "wkc": "1t0Lgdz5LoHqXKMTIA3HWAujSyXZzdc0VtOxIZJmLL7wdcvwbMBs8+bZhID2062KAjkIH0RuNpOQZANX",
+        "chap": "et-chap-sources-conversions-et-stockage-de-l-energie"
+       },
+       "rubrique": "Dossier d'approfondissement",
+       "appro": 4
+      },
+      {
+       "titre": "Approfondissement 5 – Le robot d'inspection",
+       "type": "Document",
+       "fichier": "0acc1a01a0d617770e5529c5.bin",
+       "taille": 172569,
+       "pages": 2,
+       "cv": "et-chap-sources-conversions-et-stockage-de-l-energie",
+       "rubrique": "Dossier d'approfondissement",
+       "appro": 5
+      },
+      {
+       "titre": "Approfondissement 5 - coups de pouce",
+       "type": "Document",
+       "format": "pouce",
+       "fichier": "47908728e3aeec69cb0db619.bin",
+       "taille": 13650,
+       "pouce": "pouce:et-sources-conversions-et-stockage-de-l-ene-corrige-approfondissement-5",
+       "lie": "et-sources-conversions-et-stockage-de-l-ene-corrige-approfondissement-5",
+       "cv": "et-chap-sources-conversions-et-stockage-de-l-energie",
+       "rubrique": "Dossier d'approfondissement",
+       "appro": 5
+      },
+      {
+       "titre": "Corrigé Approfondissement 5",
+       "type": "Corrigé",
+       "fichier": "ea9e6d7331cd2c385407de51.bin",
+       "taille": 106720,
+       "pages": 1,
+       "corrige": {
+        "id": "et-sources-conversions-et-stockage-de-l-ene-corrige-approfondissement-5",
+        "wk": "x2Z6mPfNEvfai1EY9Qknrun4SCvcmrjBoNhAnC/hFUU1f4/y5QM0jYe24/gpCnvFVlAyUzndFbiEd4Pe",
+        "wkc": "4+MFHwnSHSene/8PsT4/4lZTjMax3BALlx79d/ENTXpF8pQwEDmllT9W7H+8O8LCjL+0mHHEBdscANnr",
+        "chap": "et-chap-sources-conversions-et-stockage-de-l-energie"
+       },
+       "rubrique": "Dossier d'approfondissement",
+       "appro": 5
+      },
+      {
+       "titre": "Approfondissement 6 – Stocker le soleil de midi",
+       "type": "Document",
+       "fichier": "eefcec3dd974e749742f0c7a.bin",
+       "taille": 182932,
+       "pages": 2,
+       "cv": "et-chap-sources-conversions-et-stockage-de-l-energie",
+       "rubrique": "Dossier d'approfondissement",
+       "appro": 6
+      },
+      {
+       "titre": "Approfondissement 6 - coups de pouce",
+       "type": "Document",
+       "format": "pouce",
+       "fichier": "3c2865c73d83df35adeace8f.bin",
+       "taille": 13450,
+       "pouce": "pouce:et-sources-conversions-et-stockage-de-l-ene-corrige-approfondissement-6",
+       "lie": "et-sources-conversions-et-stockage-de-l-ene-corrige-approfondissement-6",
+       "cv": "et-chap-sources-conversions-et-stockage-de-l-energie",
+       "rubrique": "Dossier d'approfondissement",
+       "appro": 6
+      },
+      {
+       "titre": "Corrigé Approfondissement 6",
+       "type": "Corrigé",
+       "fichier": "61fe467d1b50b133d43e1b7c.bin",
+       "taille": 110022,
+       "pages": 1,
+       "corrige": {
+        "id": "et-sources-conversions-et-stockage-de-l-ene-corrige-approfondissement-6",
+        "wk": "/l3yMvq2tSuVzo/1RF9dEeNe+IoP5sLI/a1miUSPT+XM5wCG7vE42DboQMF5s4rz3A3kVXCg/uo8cnAF",
+        "wkc": "5lSwBDIF1l9V5tdsdZTzEf86FV2ns1/Uxi5zCaG29SGpBkd/hcFtv00B+4RbqbnXn8ailvs//Xi0tS4U",
+        "chap": "et-chap-sources-conversions-et-stockage-de-l-energie"
+       },
+       "rubrique": "Dossier d'approfondissement",
+       "appro": 6
+      },
+      {
+       "titre": "Approfondissement 7 – Les panneaux de l'atelier ferroviaire",
+       "type": "Document",
+       "fichier": "52cd32b4515f8f452e945b85.bin",
+       "taille": 192256,
+       "pages": 2,
+       "cv": "et-chap-sources-conversions-et-stockage-de-l-energie",
+       "rubrique": "Dossier d'approfondissement",
+       "appro": 7
+      },
+      {
+       "titre": "Approfondissement 7 - coups de pouce",
+       "type": "Document",
+       "format": "pouce",
+       "fichier": "890b02d3c9119c2fe6a020c7.bin",
+       "taille": 14446,
+       "pouce": "pouce:et-sources-conversions-et-stockage-de-l-ene-corrige-approfondissement-7",
+       "lie": "et-sources-conversions-et-stockage-de-l-ene-corrige-approfondissement-7",
+       "cv": "et-chap-sources-conversions-et-stockage-de-l-energie",
+       "rubrique": "Dossier d'approfondissement",
+       "appro": 7
+      },
+      {
+       "titre": "Corrigé Approfondissement 7",
+       "type": "Corrigé",
+       "fichier": "4c78cf5306d480cbc7ca8e02.bin",
+       "taille": 117869,
+       "pages": 2,
+       "corrige": {
+        "id": "et-sources-conversions-et-stockage-de-l-ene-corrige-approfondissement-7",
+        "wk": "a36Cuz593O1unSxZqB3cEsyM51qRqVlIstK0S1H0fxu/xZUPOwSy2/v3Vz0y0EXYn+3Frh7Hj1+kAZM0",
+        "wkc": "MUXScnFYFlN4norkNq+EIga4hBKZBgyCg37QsbOberPZUd96+iRKdFfeEa/0ol4Y0zN4eQazCM1vixnd",
+        "chap": "et-chap-sources-conversions-et-stockage-de-l-energie"
+       },
+       "rubrique": "Dossier d'approfondissement",
+       "appro": 7
+      },
+      {
+       "titre": "Approfondissement 8 – Le soleil pour la blanchisserie",
+       "type": "Document",
+       "fichier": "f4bb526adb7a8556d300f8d2.bin",
+       "taille": 191599,
+       "pages": 2,
+       "cv": "et-chap-sources-conversions-et-stockage-de-l-energie",
+       "rubrique": "Dossier d'approfondissement",
+       "appro": 8
+      },
+      {
+       "titre": "Approfondissement 8 - coups de pouce",
+       "type": "Document",
+       "format": "pouce",
+       "fichier": "0d1c8b63d97ef819df3e206b.bin",
+       "taille": 13373,
+       "pouce": "pouce:et-sources-conversions-et-stockage-de-l-ene-corrige-approfondissement-8",
+       "lie": "et-sources-conversions-et-stockage-de-l-ene-corrige-approfondissement-8",
+       "cv": "et-chap-sources-conversions-et-stockage-de-l-energie",
+       "rubrique": "Dossier d'approfondissement",
+       "appro": 8
+      },
+      {
+       "titre": "Corrigé Approfondissement 8",
+       "type": "Corrigé",
+       "fichier": "90c81ce165977d1c720c9349.bin",
+       "taille": 112669,
+       "pages": 1,
+       "corrige": {
+        "id": "et-sources-conversions-et-stockage-de-l-ene-corrige-approfondissement-8",
+        "wk": "nnUZCE/nrd2NAyzqNJ3VqCAeQIfKQ2FGBDqXW5uE29J17gb6VQmySAiLIxcPCnasgSf3sb5cDx8WF13a",
+        "wkc": "LqW2ccP0idRY9e0tsEcnHzV9W0WOyZmQSeB5n4QkWlVzJkUwPGG5TG4Hs7llbSaBlVkBECxJc7IKG0/u",
+        "chap": "et-chap-sources-conversions-et-stockage-de-l-energie"
+       },
+       "rubrique": "Dossier d'approfondissement",
+       "appro": 8
+      },
+      {
        "titre": "Fiche animation",
        "type": "Fiche",
        "fichier": "2669044d17604dace5d2e3ee.bin",
@@ -4834,286 +5130,6 @@
        "format": "html",
        "cv": "et-chap-sources-conversions-et-stockage-de-l-energie",
        "rubrique": "Animation"
-      },
-      {
-       "titre": "Pour aller plus loin 1.1 – Les pompes primaires",
-       "type": "Document",
-       "fichier": "6c90a76022b3ae8e1376128b.bin",
-       "taille": 148235,
-       "pages": 2,
-       "cv": "et-chap-sources-conversions-et-stockage-de-l-energie",
-       "rubrique": "Pour aller plus loin",
-       "plusloin": "1.1"
-      },
-      {
-       "titre": "Pour aller plus loin 1.1 - coups de pouce",
-       "type": "Document",
-       "format": "pouce",
-       "fichier": "452854645631de9d0a12434c.bin",
-       "taille": 13193,
-       "pouce": "pouce:et-sources-conversions-et-stockage-de-l-ene-corrige-pour-aller-plus-loin-1-1",
-       "lie": "et-sources-conversions-et-stockage-de-l-ene-corrige-pour-aller-plus-loin-1-1",
-       "cv": "et-chap-sources-conversions-et-stockage-de-l-energie",
-       "rubrique": "Pour aller plus loin",
-       "plusloin": "1.1"
-      },
-      {
-       "titre": "Corrigé Pour aller plus loin 1.1",
-       "type": "Corrigé",
-       "fichier": "392051795e0b5d1465c0ee5d.bin",
-       "taille": 84393,
-       "pages": 2,
-       "corrige": {
-        "id": "et-sources-conversions-et-stockage-de-l-ene-corrige-pour-aller-plus-loin-1-1",
-        "wk": "U65lbLFkQLRlauYKD7PmWf4skoJhmbjE/QE1qQJJmVcZgRVNo++FUDe5XTbz2A/i4xYosR0+xCQtV1bP"
-       },
-       "rubrique": "Pour aller plus loin",
-       "plusloin": "1.1"
-      },
-      {
-       "titre": "Pour aller plus loin 1.2 – Le couvercle de cuve",
-       "type": "Document",
-       "fichier": "7d094d3558baa482de851fc0.bin",
-       "taille": 123248,
-       "pages": 2,
-       "cv": "et-chap-sources-conversions-et-stockage-de-l-energie",
-       "rubrique": "Pour aller plus loin",
-       "plusloin": "1.2"
-      },
-      {
-       "titre": "Pour aller plus loin 1.2 - coups de pouce",
-       "type": "Document",
-       "format": "pouce",
-       "fichier": "e6da79294a0b1aca76f57a90.bin",
-       "taille": 12225,
-       "pouce": "pouce:et-sources-conversions-et-stockage-de-l-ene-corrige-pour-aller-plus-loin-1-2",
-       "lie": "et-sources-conversions-et-stockage-de-l-ene-corrige-pour-aller-plus-loin-1-2",
-       "cv": "et-chap-sources-conversions-et-stockage-de-l-energie",
-       "rubrique": "Pour aller plus loin",
-       "plusloin": "1.2"
-      },
-      {
-       "titre": "Corrigé Pour aller plus loin 1.2",
-       "type": "Corrigé",
-       "fichier": "434e24685766561958e3bb6c.bin",
-       "taille": 74184,
-       "pages": 1,
-       "corrige": {
-        "id": "et-sources-conversions-et-stockage-de-l-ene-corrige-pour-aller-plus-loin-1-2",
-        "wk": "DK/hjZBsFVvtPV7IizCBesxsJTA5K3cplAMpfgB7uAWMqLHrldKTcuCGsWgL/5oMhcOy6ENw8pjd7GM2"
-       },
-       "rubrique": "Pour aller plus loin",
-       "plusloin": "1.2"
-      },
-      {
-       "titre": "Pour aller plus loin 2.1 – La chaîne énergétique d'une tranche",
-       "type": "Document",
-       "fichier": "0e02ed79b07ccb9e7482cb83.bin",
-       "taille": 134877,
-       "pages": 2,
-       "cv": "et-chap-sources-conversions-et-stockage-de-l-energie",
-       "rubrique": "Pour aller plus loin",
-       "plusloin": "2.1"
-      },
-      {
-       "titre": "Pour aller plus loin 2.1 - coups de pouce",
-       "type": "Document",
-       "format": "pouce",
-       "fichier": "09f0352840b407fed83d0e94.bin",
-       "taille": 12866,
-       "pouce": "pouce:et-sources-conversions-et-stockage-de-l-ene-corrige-pour-aller-plus-loin-2-1",
-       "lie": "et-sources-conversions-et-stockage-de-l-ene-corrige-pour-aller-plus-loin-2-1",
-       "cv": "et-chap-sources-conversions-et-stockage-de-l-energie",
-       "rubrique": "Pour aller plus loin",
-       "plusloin": "2.1"
-      },
-      {
-       "titre": "Corrigé Pour aller plus loin 2.1",
-       "type": "Corrigé",
-       "fichier": "9850b73c9984e439e665429a.bin",
-       "taille": 132670,
-       "pages": 2,
-       "corrige": {
-        "id": "et-sources-conversions-et-stockage-de-l-ene-corrige-pour-aller-plus-loin-2-1",
-        "wk": "w+Em31LNiuUT1+mYp4yrdymgD8zoFB1xOO67nMJDqy8YzcsRqGjt4fa5LFooqrgXDiCJk+rg+7d/XYfS"
-       },
-       "rubrique": "Pour aller plus loin",
-       "plusloin": "2.1"
-      },
-      {
-       "titre": "Pour aller plus loin 2.2 – La chaleur du groupe froid",
-       "type": "Document",
-       "fichier": "ab00381805220386cfa3be0e.bin",
-       "taille": 128604,
-       "pages": 2,
-       "cv": "et-chap-sources-conversions-et-stockage-de-l-energie",
-       "rubrique": "Pour aller plus loin",
-       "plusloin": "2.2"
-      },
-      {
-       "titre": "Pour aller plus loin 2.2 - coups de pouce",
-       "type": "Document",
-       "format": "pouce",
-       "fichier": "782b8e43ce9caab5e0765e7a.bin",
-       "taille": 12172,
-       "pouce": "pouce:et-sources-conversions-et-stockage-de-l-ene-corrige-pour-aller-plus-loin-2-2",
-       "lie": "et-sources-conversions-et-stockage-de-l-ene-corrige-pour-aller-plus-loin-2-2",
-       "cv": "et-chap-sources-conversions-et-stockage-de-l-energie",
-       "rubrique": "Pour aller plus loin",
-       "plusloin": "2.2"
-      },
-      {
-       "titre": "Corrigé Pour aller plus loin 2.2",
-       "type": "Corrigé",
-       "fichier": "c71fedfe429e5c9efb7416df.bin",
-       "taille": 69973,
-       "pages": 1,
-       "corrige": {
-        "id": "et-sources-conversions-et-stockage-de-l-ene-corrige-pour-aller-plus-loin-2-2",
-        "wk": "ukYrWqH6/0w3KDYclymuDgh+HGsGRMq9tLIQ6X0WfUHbq50lI3BS+7EtYiGNfSgE2lV72RBspgVjTL7d"
-       },
-       "rubrique": "Pour aller plus loin",
-       "plusloin": "2.2"
-      },
-      {
-       "titre": "Pour aller plus loin 3.1 – Le robot d'inspection",
-       "type": "Document",
-       "fichier": "c867cde1785357646ff4d50b.bin",
-       "taille": 132458,
-       "pages": 2,
-       "cv": "et-chap-sources-conversions-et-stockage-de-l-energie",
-       "rubrique": "Pour aller plus loin",
-       "plusloin": "3.1"
-      },
-      {
-       "titre": "Pour aller plus loin 3.1 - coups de pouce",
-       "type": "Document",
-       "format": "pouce",
-       "fichier": "0891c64fe9ff43a4ac60d501.bin",
-       "taille": 12402,
-       "pouce": "pouce:et-sources-conversions-et-stockage-de-l-ene-corrige-pour-aller-plus-loin-3-1",
-       "lie": "et-sources-conversions-et-stockage-de-l-ene-corrige-pour-aller-plus-loin-3-1",
-       "cv": "et-chap-sources-conversions-et-stockage-de-l-energie",
-       "rubrique": "Pour aller plus loin",
-       "plusloin": "3.1"
-      },
-      {
-       "titre": "Corrigé Pour aller plus loin 3.1",
-       "type": "Corrigé",
-       "fichier": "9af7570facc46836ad1c3e70.bin",
-       "taille": 73625,
-       "pages": 1,
-       "corrige": {
-        "id": "et-sources-conversions-et-stockage-de-l-ene-corrige-pour-aller-plus-loin-3-1",
-        "wk": "OpoUIvljmQiMHNYn2Ovr5uls6nq81CWSV12R6OlaI2BUrT+d3G8nSIln8vA8f64f9rwkjHnNk8z0acwV"
-       },
-       "rubrique": "Pour aller plus loin",
-       "plusloin": "3.1"
-      },
-      {
-       "titre": "Pour aller plus loin 3.2 – Stocker le soleil de midi",
-       "type": "Document",
-       "fichier": "1a4a62ed0bf92d4368243478.bin",
-       "taille": 117944,
-       "pages": 2,
-       "cv": "et-chap-sources-conversions-et-stockage-de-l-energie",
-       "rubrique": "Pour aller plus loin",
-       "plusloin": "3.2"
-      },
-      {
-       "titre": "Pour aller plus loin 3.2 - coups de pouce",
-       "type": "Document",
-       "format": "pouce",
-       "fichier": "1387e29f88d408e30603ba0b.bin",
-       "taille": 12190,
-       "pouce": "pouce:et-sources-conversions-et-stockage-de-l-ene-corrige-pour-aller-plus-loin-3-2",
-       "lie": "et-sources-conversions-et-stockage-de-l-ene-corrige-pour-aller-plus-loin-3-2",
-       "cv": "et-chap-sources-conversions-et-stockage-de-l-energie",
-       "rubrique": "Pour aller plus loin",
-       "plusloin": "3.2"
-      },
-      {
-       "titre": "Corrigé Pour aller plus loin 3.2",
-       "type": "Corrigé",
-       "fichier": "23e22555e57a8413ed8b859f.bin",
-       "taille": 74506,
-       "pages": 1,
-       "corrige": {
-        "id": "et-sources-conversions-et-stockage-de-l-ene-corrige-pour-aller-plus-loin-3-2",
-        "wk": "VqXG4fxADBSoUaGSvcVWHnIzMYsJx2K/8+Jt/+kRdzrPsJBbNRKIv4TZvohyNbbrfbVcm4eQdAGh5pSF"
-       },
-       "rubrique": "Pour aller plus loin",
-       "plusloin": "3.2"
-      },
-      {
-       "titre": "Pour aller plus loin 4.1 – Les panneaux de l'atelier ferroviaire",
-       "type": "Document",
-       "fichier": "22a9d995336c9f3024e518d4.bin",
-       "taille": 185345,
-       "pages": 2,
-       "cv": "et-chap-sources-conversions-et-stockage-de-l-energie",
-       "rubrique": "Pour aller plus loin",
-       "plusloin": "4.1"
-      },
-      {
-       "titre": "Pour aller plus loin 4.1 - coups de pouce",
-       "type": "Document",
-       "format": "pouce",
-       "fichier": "a8001a07071fe5ff43647022.bin",
-       "taille": 13190,
-       "pouce": "pouce:et-sources-conversions-et-stockage-de-l-ene-corrige-pour-aller-plus-loin-4-1",
-       "lie": "et-sources-conversions-et-stockage-de-l-ene-corrige-pour-aller-plus-loin-4-1",
-       "cv": "et-chap-sources-conversions-et-stockage-de-l-energie",
-       "rubrique": "Pour aller plus loin",
-       "plusloin": "4.1"
-      },
-      {
-       "titre": "Corrigé Pour aller plus loin 4.1",
-       "type": "Corrigé",
-       "fichier": "62214fd1d6c47386774d8c2a.bin",
-       "taille": 80551,
-       "pages": 2,
-       "corrige": {
-        "id": "et-sources-conversions-et-stockage-de-l-ene-corrige-pour-aller-plus-loin-4-1",
-        "wk": "CvPm9J7+iwbkQ4POMOxedJtADyWnDPmX7smyb8EXomvCJeFcxED531ngWwPV7AfqEEb5pyAMCds1AglS"
-       },
-       "rubrique": "Pour aller plus loin",
-       "plusloin": "4.1"
-      },
-      {
-       "titre": "Pour aller plus loin 4.2 – Le soleil pour la blanchisserie",
-       "type": "Document",
-       "fichier": "baf1b33207de0b5a87b9b2e6.bin",
-       "taille": 148097,
-       "pages": 2,
-       "cv": "et-chap-sources-conversions-et-stockage-de-l-energie",
-       "rubrique": "Pour aller plus loin",
-       "plusloin": "4.2"
-      },
-      {
-       "titre": "Pour aller plus loin 4.2 - coups de pouce",
-       "type": "Document",
-       "format": "pouce",
-       "fichier": "dd3421d4daf4c3c3a6270b60.bin",
-       "taille": 12125,
-       "pouce": "pouce:et-sources-conversions-et-stockage-de-l-ene-corrige-pour-aller-plus-loin-4-2",
-       "lie": "et-sources-conversions-et-stockage-de-l-ene-corrige-pour-aller-plus-loin-4-2",
-       "cv": "et-chap-sources-conversions-et-stockage-de-l-energie",
-       "rubrique": "Pour aller plus loin",
-       "plusloin": "4.2"
-      },
-      {
-       "titre": "Corrigé Pour aller plus loin 4.2",
-       "type": "Corrigé",
-       "fichier": "7b65bad84473debc748cfec4.bin",
-       "taille": 77168,
-       "pages": 1,
-       "corrige": {
-        "id": "et-sources-conversions-et-stockage-de-l-ene-corrige-pour-aller-plus-loin-4-2",
-        "wk": "pgNOyQBxeQT3XGqQdtTOPwyJ7uE5tD9I/GCubDmsz22zcR5siX0x3S4WqpIhJzpFshCCNtwjH9EK4qf+"
-       },
-       "rubrique": "Pour aller plus loin",
-       "plusloin": "4.2"
       },
       {
        "titre": "Mon parcours avant l'évaluation",
@@ -5559,6 +5575,43 @@
       "devoirs": true,
       "oral": true,
       "classeCours": "et2a"
+     },
+     "appro": {
+      "seuil": 1.0,
+      "exercices": [
+       {
+        "n": 1,
+        "min": 20
+       },
+       {
+        "n": 2,
+        "min": 15
+       },
+       {
+        "n": 3,
+        "min": 20
+       },
+       {
+        "n": 4,
+        "min": 15
+       },
+       {
+        "n": 5,
+        "min": 20
+       },
+       {
+        "n": 6,
+        "min": 20
+       },
+       {
+        "n": 7,
+        "min": 20
+       },
+       {
+        "n": 8,
+        "min": 20
+       }
+      ]
      }
     },
     {

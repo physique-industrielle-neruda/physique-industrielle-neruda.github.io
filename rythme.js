@@ -260,7 +260,8 @@ export function etat(ch, src){
   const statut = retard < -1e-6 ? "avance" : retard <= TOL + 1e-6 ? "vert" : retard <= 1 ? "orange" : "rouge";
   const avance = fait - (ess ? attendu(ecoule) : ecoule);
   /* 08/12/2026 : frein désactivable par classe et par dossier depuis l'appli prof (r.sansFrein) */
-  const frein = !ess && !r.sansFrein && avance >= marge && ecoule < contenu;
+  /* 12/12/2026 : pas de frein dans un dossier qui a un dossier d'approfondissement (ch.appro, d'abord « Sources… » 2ET) */
+  const frein = !ess && !r.sansFrein && !ch.appro && avance >= marge && ecoule < contenu;
   const reste = Math.max(0, contenu - fait), resteCours = Math.max(0, total - ecoule);
   /* Régularité : à chaque séance, l'élève est-il à jour avant la séance suivante ? (vert 1, orange 0,5, rouge 0) */
   const scores = []; let cum = 0;
