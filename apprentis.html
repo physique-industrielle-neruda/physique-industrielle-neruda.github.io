@@ -31,7 +31,7 @@ body{background:var(--bg);color:var(--ink);font:15px/1.5 Arial,"Helvetica Neue",
 .cart .sub{margin:4px 0 0;font-size:13px;color:var(--mut)}
 .cart dl{margin:0;display:grid;grid-template-columns:auto 1fr;gap:2px 10px;font-size:13px}.cart dt{color:var(--mut)}.cart dd{margin:0;font-weight:700}
 .ctl{display:flex;flex-wrap:wrap;gap:10px 18px;align-items:end;padding:12px 16px;background:var(--tint);border-bottom:1px solid var(--ln)}
-.seg{display:flex;border:1px solid var(--nav)}.seg button{border:0;border-right:1px solid var(--nav);background:transparent;color:var(--nav);font:700 14px Arial,sans-serif;padding:9px 14px;min-height:40px;cursor:pointer}.seg button:last-child{border-right:0}.seg button.on{background:var(--nav);color:var(--navt)}
+.seg{display:flex;border:1px solid var(--nav)}.seg button{border:0;border-right:1px solid var(--nav);background:transparent;color:var(--nav);font:700 14px Arial,sans-serif;padding:9px 14px;min-height:40px;cursor:pointer}.seg button:last-child{border-right:0}.seg button[aria-pressed=true]{background:var(--nav);color:var(--navt)}#demoVue label{display:block;font-size:12px;color:var(--mut);margin-bottom:3px}.seg button.on{background:var(--nav);color:var(--navt)}
 :root[data-theme=dark] .seg button{color:#cfe0ff}
 .ctl label{display:block;font-size:12px;color:var(--mut);margin-bottom:3px}
 .ctl select,.ctl input{font:15px Arial,sans-serif;padding:8px;border:1px solid var(--ln);background:var(--pap);color:var(--ink);min-height:40px}
@@ -147,6 +147,6 @@ a.btn{text-decoration:none;display:inline-flex;align-items:center}
 </div>
 <div id="print"></div>
 <div id="toast" role="status" hidden></div>
-<script type="module" src="apprentis.js?v=20261211"></script>
+<script type="module" src="apprentis.js?v=20261212"></script>
 </body>
 </html>

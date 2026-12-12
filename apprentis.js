@@ -45,7 +45,7 @@ function attendus(e,d){const i=semaine(d),t=typ(e,i),r=[];
  if(t==='U'&&typ(e,i-1)==='E'){const b=bloc(e,i-1);r.push({v:'E',b,lim:lundi(i),id:e.id+'-E-'+b.a})}
  return r.filter(a=>iso(a.lim)>=DEBUT)}
 /* ---------- historique : demandes, échéances, mails ---------- */
-const DEBUT='2026-12-11';
+let DEBUT='2026-12-11';
 const LIEN='https://physique-industrielle-neruda.github.io/apprentis.html';
 const PROFMAIL='julien.mascrier@ac-normandie.fr';
 function historique(e,d){const L=[],c=ct(e.id),J=iso(d),tut=c.tut||'Tuteur',SUIV=new Set();
@@ -181,7 +181,7 @@ function carteEval(e,r,v){const ks=Object.keys(r.sel);const extra=(r._q||'');
 
 /* ---------- vue professeur ---------- */
 function profsDe(){const L=[];ELEVES.forEach(e=>Object.entries(e.ens||{}).forEach(([mat,P])=>P.forEach(p=>{let x=L.find(o=>o.prof===p&&o.mat===mat&&o.cl===e.cl);if(!x)L.push(x={prof:p,mat,cl:e.cl,tpl:e.tpl,apprentis:[]});x.apprentis.push({sid:e.id,nom:e.nom})})));return L}
-const lienCol=c=>LIEN+'?c='+c.id;
+const lienCol=c=>DEMO?'apprentis.html?demo=1&vue=collegue&camp='+c.id:LIEN+'?c='+c.id;
 const nbNotes=c=>Object.values(c.notes||{}).reduce((s,o)=>s+Object.values(o).filter(v=>v!=null).length,0);
 function mailCol(c){return{obj:'[À faire] Apprentis — votre avis avant la visite en entreprise (avant le '+fdl(parse(c.lim))+')',corps:`Bonjour,\n\nJe prépare la visite en entreprise de nos apprentis de ${c.cl}. Pourriez-vous indiquer, en ${c.mat}, où ils en sont sur les tâches du contrat de co-formation ?\n\nCela prend environ 5 minutes par apprenti, sans compte ni mot de passe : un clic par tâche, et « – » pour tout ce que vous n'avez pas vu.\n${lienCol(c)}\n\nCe n'est ni une note ni un examen : votre avis me sert seulement à préparer la visite. Si vous préférez, je peux aussi vous donner une fiche papier.\n\nMerci beaucoup,\nJulien Mascrier\nProfesseur référent — Lycée Pablo Neruda, Dieppe`}}
 function profCampagne(d){let h=band(2,'Évaluation des tâches lycée par les collègues');const C=(S.camps||[]).filter(c=>c.actif);
@@ -201,11 +201,11 @@ function fichePapier(c){const T=tachesMat(c.tpl,c.mat);
  <p class="fpi">★ non acquis · ★★ en cours d'acquisition · ★★★ acquis · ★★★★ bonne maîtrise — Commentaire : ................................................................................................</p></div>`).join('');
  $('#print').innerHTML=w;document.body.classList.add('cartes');window.print();setTimeout(()=>document.body.classList.remove('cartes'),500)}
 function tok(){const a=crypto.getRandomValues(new Uint8Array(18));return[...a].map(x=>'abcdefghijkmnpqrstuvwxyz23456789'[x%32]).join('')}
-async function lancer(lim){const cid='c'+S.date.replace(/-/g,'');for(const p of profsDe())await setDoc(doc(db,'campagnes',tok()),{cid,prof:p.prof,mat:p.mat,cl:p.cl,tpl:p.tpl,lim,actif:true,apprentis:p.apprentis,notes:{},com:{},rep:null,cree:S.date});toast('Campagne lancée : copie le mail de chaque collègue.')}
+async function lancer(lim){const cid='c'+S.date.replace(/-/g,'');for(const p of profsDe())await sD(doc(db,'campagnes',tok()),{cid,prof:p.prof,mat:p.mat,cl:p.cl,tpl:p.tpl,lim,actif:true,apprentis:p.apprentis,notes:{},com:{},rep:null,cree:S.date});toast('Campagne lancée : copie le mail de chaque collègue.')}
 async function clore(){const C=(S.camps||[]).filter(c=>c.actif);let n=0;
  for(const c of C){for(const a of c.apprentis){const N=(c.notes||{})[a.sid]||{},sel={};for(const k in N)if(N[k]!=null)sel[k]={ev:N[k]};if(!Object.keys(sel).length)continue;const e=eleve(a.sid);if(!e)continue;const dt=c.rep||S.date;
-   await setDoc(doc(db,'rapports',a.sid+'-C-'+c.cid+'-'+C.indexOf(c)),{sid:a.sid,uidE:e.uid,tuteurUid:e.tuteurUid||'',v:'U',per:'avant le '+fdl(parse(c.lim)),date:dt,txt:'Évaluation des professeurs de '+c.mat,mat:c.mat,prof:'',sel,st:'evalue',evp:'Professeurs ('+c.mat+')',dv:dt,com:(c.com||{})[a.sid]||'',cree:serverTimestamp()});n++}
-  await updateDoc(doc(db,'campagnes',c.id),{actif:false})}
+   await sD(doc(db,'rapports',a.sid+'-C-'+c.cid+'-'+C.indexOf(c)),{sid:a.sid,uidE:e.uid,tuteurUid:e.tuteurUid||'',v:'U',per:'avant le '+fdl(parse(c.lim)),date:dt,txt:'Évaluation des professeurs de '+c.mat,mat:c.mat,prof:'',sel,st:'evalue',evp:'Professeurs ('+c.mat+')',dv:dt,com:(c.com||{})[a.sid]||'',cree:serverTimestamp()});n++}
+  await uD(doc(db,'campagnes',c.id),{actif:false})}
  toast(n+' évaluation(s) reportée(s) dans le suivi.')}
 
 /* ---------- page collègue (lien sans compte) ---------- */
@@ -221,7 +221,7 @@ function vueCollegue(){const c=CC;if(!c)return'<p class="vide">Chargement…</p>
   h+=`<label for="cc-${ai}">Commentaire (facultatif)</label><textarea id="cc-${ai}" rows="2" data-ccom="${a.sid}">${esc((c.com||{})[a.sid]||'')}</textarea>`});
  h+=`<p class="err" id="cerr"></p><div class="acts"><button class="btn p" id="csave">Enregistrer</button></div><p class="aide" id="csok">${c.rep?'Dernier enregistrement le '+fdl(parse(c.rep))+'.':''}</p>`;
  return h}
-async function demarrerCollegue(t){$('#out').hidden=true;$('#sidw').hidden=true;$('#c-vue').textContent='Collègue (lycée)';
+async function demarrerCollegue(t){if(DEMO){demoCollegue(t);return}$('#out').hidden=true;$('#sidw').hidden=true;$('#c-vue').textContent='Collègue (lycée)';
  try{const x=await getDoc(doc(db,'campagnes',t));if(!x.exists()){$('#app').innerHTML='<div class="sit"><p>Ce lien n\'est plus valable. Contactez J. Mascrier.</p></div>';return}
   CC={id:t,...x.data()};CC.notes=CC.notes||{};CC.com=CC.com||{};S.role='collegue';$('#c-app').textContent=CC.apprentis.map(a=>a.nom).join(', ');$('#c-cl').textContent=(CLASSE[CC.cl]||CC.cl)+' · '+CC.mat;$('#c-date').textContent=fdl(parse(S.date));$('#app').innerHTML=vueCollegue()}
  catch(e){$('#app').innerHTML='<div class="sit"><p>Ce lien n\'est plus valable ou l\'évaluation est close. Contactez J. Mascrier.</p></div>'}}
@@ -335,26 +335,27 @@ function preuveHtml(r){if(!r.preuve)return'';const p=r.preuve;return`<p class="a
 
 /* ---------- tuteurs : comptes et fiches ---------- */
 function mdpAlea(){const L='abcdefghjkmnpqrstuvwxyz',D='23456789';let s='';const r=crypto.getRandomValues(new Uint32Array(8));for(let i=0;i<6;i++)s+=L[r[i]%L.length];return s+D[r[6]%D.length]+D[r[7]%D.length]}
-async function creerTuteur(login){const e=eleve(login),c=ct(login);if(!c.tut){toast('Indique d\'abord le nom du tuteur.');return}
+async function creerTuteur(login){if(DEMO){toast('Démonstration : la création des comptes tuteurs est désactivée.');return}const e=eleve(login),c=ct(login);if(!c.tut){toast('Indique d\'abord le nom du tuteur.');return}
  const nomT=norm(c.tut).trim().split(' ').pop()||'tuteur';let id='tuteur.'+nomT;if(Object.values(TUT).some(t=>t.login===id))id+='.'+norm(e.nom).split(' ')[0];
  const mdp=mdpAlea(),app2=initializeApp(FB,'creation-'+Date.now()),a2=getAuth(app2);
  try{const cred=await createUserWithEmailAndPassword(a2,id+DOMAINE,mdp);const uid=cred.user.uid;
-  await setDoc(doc(db,'tuteurs',uid),{nom:c.tut,mail:c.tmail||'',login:id,mdp,apprenti:login,cree:serverTimestamp()});
-  await updateDoc(doc(db,'apprentis',login),{tuteurUid:uid,tuteurLogin:id});
-  const anc=await getDocs(query(collection(db,'rapports'),where('sid','==',login)));const ids=[];anc.forEach(x=>ids.push(x.id));for(const k of ids)await updateDoc(doc(db,'rapports',k),{tuteurUid:uid});
+  await sD(doc(db,'tuteurs',uid),{nom:c.tut,mail:c.tmail||'',login:id,mdp,apprenti:login,cree:serverTimestamp()});
+  await uD(doc(db,'apprentis',login),{tuteurUid:uid,tuteurLogin:id});
+  const anc=await getDocs(query(collection(db,'rapports'),where('sid','==',login)));const ids=[];anc.forEach(x=>ids.push(x.id));for(const k of ids)await uD(doc(db,'rapports',k),{tuteurUid:uid});
   await signOut(a2);toast('Compte tuteur créé : '+id)}
  catch(x){toast(x.code==='auth/email-already-in-use'?'L\'identifiant '+id+' existe déjà.':'Création impossible : '+(x.code||x.message))}}
 function cartes(){const w=ELEVES.filter(e=>ct(e.id).tuteurUid).map(e=>{const c=ct(e.id),T=TUT[c.tuteurUid]||{};return`<div class="carte"><h3>Suivi du contrat de co-formation</h3><p>Lycée Pablo Neruda — Dieppe · Professeur référent : J. Mascrier</p><table><tr><td>Tuteur</td><td><b>${esc(c.tut)}</b> — ${esc(c.ent||'')}</td></tr><tr><td>Apprenti</td><td>${esc(e.nom)}</td></tr><tr><td>Adresse</td><td>${esc(LIEN)}</td></tr><tr><td>Identifiant</td><td><b>${esc(T.login||c.tuteurLogin||'')}</b></td></tr><tr><td>Mot de passe</td><td><b>${esc(T.mdp||'')}</b></td></tr></table><p>Contact : ${PROFMAIL}</p></div>`}).join('');
  $('#print').innerHTML=w;document.body.classList.add('cartes');window.print();setTimeout(()=>document.body.classList.remove('cartes'),500)}
-async function importer(){const er=$('#imperr');er.textContent='';let L;try{L=JSON.parse($('#imp').value)}catch(x){er.textContent='Texte illisible : vérifie le format.';return}
+async function importer(){if(DEMO){toast('Démonstration : l\'import est désactivé.');return}const er=$('#imperr');er.textContent='';let L;try{L=JSON.parse($('#imp').value)}catch(x){er.textContent='Texte illisible : vérifie le format.';return}
  const cs=await getDocs(collection(db,'classes'));const tous=[];cs.forEach(x=>(x.data().eleves||[]).forEach(v=>tous.push({...v,classe:x.id})));
  const manq=[];for(const a of L){const pp=a.nom.split(' '),court=pp.slice(1).join(' ')+' '+pp[0][0]+'.';const v=tous.find(t=>norm(t.nom)===norm(a.nom)&&t.classe===(a.cl==='1CIRA'?'cira1':'et1a'))||tous.find(t=>t.nom===court&&t.classe===(a.cl==='1CIRA'?'cira1':'et1a'));if(!v||!v.uid){manq.push(a.nom);continue}
-  await setDoc(doc(db,'apprentis',v.login),{nom:a.nom,cl:a.cl,cal:'ET1',tpl:a.cl==='1CIRA'?'kenzo':'ET',uid:v.uid,mail:a.mail||'',ent:a.ent||'',tut:a.tut||'',tmail:a.tmail||'',ens:a.ens||{},visite:''},{merge:true})}
+  await sD(doc(db,'apprentis',v.login),{nom:a.nom,cl:a.cl,cal:'ET1',tpl:a.cl==='1CIRA'?'kenzo':'ET',uid:v.uid,mail:a.mail||'',ent:a.ent||'',tut:a.tut||'',tmail:a.tmail||'',ens:a.ens||{},visite:''},{merge:true})}
  toast(manq.length?'Introuvables dans les classes : '+manq.join(', '):'Apprentis importés.')}
 
 /* ---------- événements ---------- */
 document.addEventListener('click',async ev=>{const b=ev.target.closest('button,tr[data-pick]');if(!b)return;const d=b.dataset;
- if(b.id==='out'){await signOut(auth);return}
+ if(b.id==='out'){if(DEMO){location.href='./';return}await signOut(auth);return}
+ if(d.demovue){demoVue(d.demovue);return}
  if(d.pick){S.sid=d.pick}
  else if(d.open){const[v,id,per]=d.open.split('|');S.form={v,id,per,txt:'',q:'',sel:{},mat:null,preuve:null}}
  else if('cancel'in d){S.form=null}
@@ -362,7 +363,7 @@ document.addEventListener('click',async ev=>{const b=ev.target.closest('button,t
  else if(d.rm){delete S.form.sel[d.rm]}
  else if(d.niv&&d.niv.startsWith('cc|')){const[,sid,k]=d.niv.split('|');const N=(CC.notes[sid]=CC.notes[sid]||{});N[k]=d.val==='NE'?null:Number(d.val);CC._dirty=1;CC._open=sid+CONTRATS[CC.tpl][Number(k.split('-')[0])].c}
  else if(d.niv&&d.niv.startsWith('cg|')){const[,sid,c]=d.niv.split('|');const g=tachesMat(CC.tpl,CC.mat).find(x=>x.c===c);const N=(CC.notes[sid]=CC.notes[sid]||{});g.t.forEach(t=>N[t.k]=d.val==='NE'?null:Number(d.val));CC._dirty=1;CC._open=sid+c}
- else if(b.id==='csave'){b.disabled=true;document.querySelectorAll('[data-ccom]').forEach(t=>CC.com[t.dataset.ccom]=t.value);try{await updateDoc(doc(db,'campagnes',CC.id),{notes:CC.notes,com:CC.com,rep:S.date,maj:serverTimestamp()});CC.rep=S.date;CC._dirty=0;rendre();$('#csok').textContent='Enregistré. Merci ! Vous pouvez revenir modifier jusqu\'au '+fdl(parse(CC.lim))+'.'}catch(x){b.disabled=false;$('#cerr').textContent='Enregistrement impossible : l\'évaluation est peut-être close. Contactez J. Mascrier.'}return}
+ else if(b.id==='csave'){b.disabled=true;document.querySelectorAll('[data-ccom]').forEach(t=>CC.com[t.dataset.ccom]=t.value);try{await uD(doc(db,'campagnes',CC.id),{notes:CC.notes,com:CC.com,rep:S.date,maj:serverTimestamp()});CC.rep=S.date;CC._dirty=0;rendre();$('#csok').textContent='Enregistré. Merci ! Vous pouvez revenir modifier jusqu\'au '+fdl(parse(CC.lim))+'.'}catch(x){b.disabled=false;$('#cerr').textContent='Enregistrement impossible : l\'évaluation est peut-être close. Contactez J. Mascrier.'}return}
  else if(b.id==='clance'){const v=$('#clim').value;if(!v)return;b.disabled=true;await lancer(v);return}
  else if(b.id==='cclos'){if(!confirmClos){confirmClos=1;b.textContent='Confirmer : clore et reporter';return}confirmClos=0;b.disabled=true;await clore();return}
  else if(d.cmailcp){const c=S.camps.find(x=>x.id===d.cmailcp),m=mailCol(c);navigator.clipboard.writeText('Objet : '+m.obj+'\n\n'+m.corps).then(()=>{$('#cok').textContent='Mail copié pour '+c.prof+' : colle-le dans ta messagerie.'},()=>{$('#cok').textContent='Copie refusée par le navigateur.'});return}
@@ -374,7 +375,7 @@ document.addEventListener('click',async ev=>{const b=ev.target.closest('button,t
    if(r.v==='E'&&ks.some(k=>sel[k].ev===undefined)){document.querySelector(`[data-err="${id}"]`).textContent='Donnez un niveau à chaque tâche (« – » si elle n\'a pas été mobilisée).';return}
    ks.forEach(k=>{if(sel[k].ev===undefined)sel[k].ev=sel[k].n??null});upd={sel,st:'evalue',evp:r.v==='E'?'Tuteur':'Professeur',dv:S.date,com,maj:serverTimestamp()}}
   else upd={sel,st:'refuse',evp:'Professeur',dv:S.date,com,maj:serverTimestamp()};
-  b.disabled=true;try{await updateDoc(doc(db,'rapports',id),upd);delete ED[id];toast('Enregistré.')}catch(x){b.disabled=false;toast('Enregistrement impossible : '+(x.code||x.message));return}}
+  b.disabled=true;try{await uD(doc(db,'rapports',id),upd);delete ED[id];toast('Enregistré.')}catch(x){b.disabled=false;toast('Enregistrement impossible : '+(x.code||x.message));return}}
  else if(b.id==='mic'){micro();return}
  else if(d.scp!==undefined){navigator.clipboard.writeText(syn(eleve(S.sid))[Number(d.scp)].texte).then(()=>{$('#sok').textContent='Copié : colle-le dans ton livret.'},()=>{$('#sok').textContent='Copie refusée : sélectionne le texte ci-dessous.'});return}
  else if(b.id==='cp'){const e=eleve(S.sid),m=etat(e);const lines=[`Contrat de co-formation — ${e.nom} (${e.cl}) — Visite ${S.visite} — ${fdl(parse(S.date))}`];contrat(e).forEach((c,ci)=>c.t.forEach((t,ti)=>{const x=m[ci+'-'+ti];if(x&&x.n!=null)lines.push(`${c.c}\t${t[1]}\t${lab(x.n)}\t${x.src}`)}));
@@ -393,14 +394,14 @@ document.addEventListener('input',ev=>{const t=ev.target;
  if(t.dataset.com){const r=S.rep.find(x=>x.id===t.dataset.com);r.com=t.value;ED[r.id]=r}});
 document.addEventListener('toggle',ev=>{const g=ev.target.dataset&&ev.target.dataset.g;if(g&&CC&&ev.target.open)CC._open=g.replace('|','')},true);
 document.addEventListener('change',async ev=>{const t=ev.target;
- if(t.dataset.cmail){const m={...(S.colMails||{}),[t.dataset.cmail]:t.value.trim()};S.colMails=m;try{await setDoc(doc(db,'apprentisConfig','collegues'),m);toast('Enregistré.')}catch(x){toast('Enregistrement impossible.')}return}
+ if(t.dataset.cmail){const m={...(S.colMails||{}),[t.dataset.cmail]:t.value.trim()};S.colMails=m;try{await sD(doc(db,'apprentisConfig','collegues'),m);toast('Enregistré.')}catch(x){toast('Enregistrement impossible.')}return}
  if(t.id==='sid'){S.sid=t.value;S.form=null}
  else if(t.id==='smois'){if(!t.value)return;S.syn.mois=t.value}
  else if(t.id==='mat'){S.form.mat=t.value;S.form.prof=null}
  else if(t.id==='prf'){S.form.prof=t.value;return}
  else if(t.id==='pv'){const f=t.files[0];if(!f){S.form.preuve=null}else{try{S.form.preuve={nom:f.name,img:await photo(f)};$('#pvinfo').textContent='Photo jointe : '+f.name}catch(x){S.form.preuve=null;$('#pvinfo').textContent='Ce fichier n\'est pas une photo lisible.'}}return}
  else if(t.id==='vis'){S.visite=Number(t.value)}
- else if(t.dataset.ct){const[id,k]=t.dataset.ct.split('|');try{await updateDoc(doc(db,'apprentis',id),{[k]:t.value.trim()});toast('Enregistré.')}catch(x){toast('Enregistrement impossible : '+(x.code||x.message))}return}
+ else if(t.dataset.ct){const[id,k]=t.dataset.ct.split('|');try{await uD(doc(db,'apprentis',id),{[k]:t.value.trim()});toast('Enregistré.')}catch(x){toast('Enregistrement impossible : '+(x.code||x.message))}return}
  else if(t.id==='seul'){S.seulEval=t.checked}
  else return;rendre()});
 document.addEventListener('submit',async ev=>{ev.preventDefault();
@@ -410,7 +411,7 @@ document.addEventListener('submit',async ev=>{ev.preventDefault();
  if(f.txt.trim().length<15){$('#err').textContent='Écris au moins une phrase sur ce que tu as fait.';$('#txt').focus();return}
  const sub=ev.target.querySelector('button.p');sub.disabled=true;
  const data={sid:e.id,uidE:S.user.uid,tuteurUid:ct(e.id).tuteurUid||'',v:f.v,per:f.per,date:S.date,txt:f.txt.trim(),mat:f.v==='U'?f.mat:null,prof:f.v==='U'?f.prof:null,preuve:f.preuve||null,sel:JSON.parse(JSON.stringify(f.sel)),st:'attente',cree:serverTimestamp()};
- try{await setDoc(doc(db,'rapports',f.id),data)}catch(x){sub.disabled=false;$('#err').textContent='Envoi impossible ('+(x.code||x.message)+'). Réessaie dans un instant.';return}
+ try{await sD(doc(db,'rapports',f.id),data)}catch(x){sub.disabled=false;$('#err').textContent='Envoi impossible ('+(x.code||x.message)+'). Réessaie dans un instant.';return}
  S.form=null;rendre();
  $('#app').insertAdjacentHTML('afterbegin',f.v==='E'?`<div class="mail"><h3>Rapport envoyé</h3><p class="aide">Ton tuteur${ct(e.id).tut?' ('+esc(ct(e.id).tut)+')':''} reçoit un mail pour l'évaluer. Tu n'as rien d'autre à faire.</p></div>`:`<div class="mail"><h3>Volet lycée envoyé</h3><p class="aide">Ton professeur référent va valider tes tâches.</p></div>`);$('#app').scrollIntoView()});
 
@@ -425,8 +426,76 @@ function micro(){if(LISTEN){REC&&REC.stop();return}
   REC.start()}catch(x){const p=$('#partial');if(p)p.textContent='Dictée indisponible sur cet appareil : utilise le micro du clavier.'}}
 function majMic(){const b=$('#mic');if(!b)return;b.classList.toggle('p',LISTEN);b.setAttribute('aria-pressed',LISTEN);b.textContent=LISTEN?'■ Arrêter et garder le texte':'● Parler plutôt qu\'écrire'}
 
+/* ================= Démonstration (12/12/2026) : apprentis.html?demo=1 =================
+   Pour le compte de démonstration du site (inspecteur, direction) : apprentis, tuteurs, collègues et rapports fictifs.
+   Aucune lecture ni écriture dans Firebase : tout vit dans la mémoire de la page. Trois points de vue au choix
+   (professeur référent, tuteur, apprenti), plus la page d'un collègue (lien « Ouvrir sa page »). Date simulée : lundi 7 décembre 2026. */
+const DEMO=new URLSearchParams(location.search).has('demo');
+function demoPropre(v){const o={};for(const k in v){const x=v[k];if(x&&typeof x==='object'&&!Array.isArray(x)&&(x._methodName||x.isEqual))continue;o[k]=x}return o}
+async function demoEcrit(ref,v,o,maj){const[col,id]=ref.path.split('/');const w=demoPropre(v);
+ if(col==='rapports'){const i=S.rep.findIndex(r=>r.id===id);if(i>=0)S.rep[i]={...S.rep[i],...w};else S.rep.push({id,...w})}
+ else if(col==='apprentis'){const e=eleve(id);if(e)Object.assign(e,w)}
+ else if(col==='campagnes'){S.camps=S.camps||[];const c=S.camps.find(x=>x.id===id);if(c)Object.assign(c,w);else S.camps.push({id,...w});if(CC&&CC.id===id)Object.assign(CC,w)}
+ else if(col==='apprentisConfig'){S.colMails={...(S.colMails||{}),...w}}
+ setTimeout(()=>{rendre();toast('Démonstration : rien n\'est enregistré.')},0)}
+const sD=(r,v,o)=>DEMO?demoEcrit(r,v,o,false):setDoc(r,v,o);
+const uD=(r,v)=>DEMO?demoEcrit(r,v,null,true):updateDoc(r,v);
+const DEMO_ENS={'Génie électrique':['M. Lefèvre'],'Analyse, diagnostic, maintenance (ADM)':['Mme Garnier']};
+const DEMO_ENS_CIRA={'Instrumentation et régulation':['M. Roussel'],'Automatisme':['Mme Vidal']};
+const DEMO_APP=[
+ {id:'demo.app.1',nom:'LEMARCHAND Théo',cl:'1ETA',tpl:'ET',ent:'Électro-Services Martin',tut:'M. Martin',tmail:'tuteur.martin@exemple.fr',mail:'theo.lemarchand@exemple.fr',ens:DEMO_ENS,tuteurUid:'demo-tut-1',tuteurLogin:'tuteur.martin'},
+ {id:'demo.app.2',nom:'DUVAL Hugo',cl:'1ETA',tpl:'ET',ent:'Ateliers Lebrun',tut:'Mme Lebrun',tmail:'tuteur.lebrun@exemple.fr',mail:'hugo.duval@exemple.fr',ens:DEMO_ENS,tuteurUid:'demo-tut-2',tuteurLogin:'tuteur.lebrun'},
+ {id:'demo.app.3',nom:'BENOIT Ryan',cl:'1ETA',tpl:'ET',ent:'Maintenance Industrielle du Caux',tut:'M. Hamel',tmail:'tuteur.hamel@exemple.fr',mail:'ryan.benoit@exemple.fr',ens:DEMO_ENS,tuteurUid:'demo-tut-3',tuteurLogin:'tuteur.hamel'},
+ {id:'demo.app.4',nom:'COLIN Mathis',cl:'1ETA',tpl:'ET',ent:'Énergies du Littoral',tut:'M. Fournier',tmail:'tuteur.fournier@exemple.fr',mail:'mathis.colin@exemple.fr',ens:DEMO_ENS,tuteurUid:'demo-tut-4',tuteurLogin:'tuteur.fournier'},
+ {id:'demo.app.5',nom:'PERRIN Axel',cl:'1CIRA',tpl:'kenzo',ent:'Process Contrôle Normandie',tut:'Mme Leroy',tmail:'tuteur.leroy@exemple.fr',mail:'axel.perrin@exemple.fr',ens:DEMO_ENS_CIRA,tuteurUid:'demo-tut-5',tuteurLogin:'tuteur.leroy'}];
+const DEMO_TXT=['J\'ai participé au remplacement d\'un variateur sur une ligne de convoyage : consignation de l\'armoire, câblage des nouveaux départs, puis paramétrage et essais avec mon tuteur.',
+ 'Cette période, j\'ai surtout fait du dépannage : recherche d\'un défaut d\'isolement sur un moteur, mesures au mégohmmètre et remplacement du câble. J\'ai aussi mis à jour les schémas.',
+ 'J\'ai câblé une armoire de commande à partir des plans, posé les chemins de câbles sur le chantier et fait les essais de fonctionnement avant la mise en service.',
+ 'J\'ai réalisé la mise en service d\'une installation : contrôle du câblage, mesures, réglage des protections et rédaction du compte rendu pour le client.'];
+const DEMO_TXT_CIRA=['J\'ai étalonné des transmetteurs de pression sur une ligne de dosage, puis réglé une boucle de régulation de débit avec le technicien. J\'ai aussi complété les fiches d\'intervention.',
+ 'J\'ai participé au remplacement d\'un capteur de niveau radar : consignation, montage, configuration et vérification de la chaîne de mesure jusqu\'à l\'automate.'];
+function demoRand(seed){let x=7;for(const c of seed)x=(x*31+c.charCodeAt(0))>>>0;return()=>{x=(x*1664525+1013904223)>>>0;return x/4294967296}}
+function demoTaches(e,v,n,r){const T=taches(e).filter(t=>t.r.includes(v));const out=[];const used=new Set();while(out.length<Math.min(n,T.length)){const t=T[Math.floor(r()*T.length)];if(used.has(t.k))continue;used.add(t.k);out.push(t.k)}return out}
+function demoDonnees(){
+ DEBUT='2026-09-14';S.date='2026-12-07';synDef();S.user={uid:'demo'};
+ ELEVES=DEMO_APP.map(a=>versEleve(a.id,{...a,cal:'ET1'}));
+ const R=[];
+ /* périodes en entreprise : blocs commençant aux semaines 3, 7, 10 et 13 (retours au lycée les 12/10, 02/11, 16/11 et 07/12) */
+ const blocs=[3,7,10,13];
+ ELEVES.forEach((e,ie)=>{const r=demoRand(e.id),txt=e.tpl==='kenzo'?DEMO_TXT_CIRA:DEMO_TXT;
+  blocs.forEach((a,ib)=>{const b=bloc(e,a),lim=lundi(b.b+1),id=e.id+'-E-'+b.a;
+   if(ib===3&&ie===1)return;   /* Hugo n'a pas encore fait le point du 07/12 */
+   const date=iso(ib===2&&ie===2?add(lim,4):lim);   /* Ryan : point du 16/11 fait en retard */
+   const sel={};demoTaches(e,'E',5+Math.floor(r()*4),r).forEach(k=>sel[k]={n:1+Math.floor(r()*2)});
+   const enAttente=ib===3||(ib===2&&ie===3);
+   if(!enAttente){const dv=iso(add(parse(date),ie===2&&ib===1?9:2+Math.floor(r()*3)));for(const k in sel)sel[k].ev=Math.min(3,Math.max(0,sel[k].n+(r()<.3?1:0)-(r()<.15?1:0)));
+    R.push({id,sid:e.id,uidE:'demo',tuteurUid:e.tuteurUid,v:'E',per:b.txt,date,txt:txt[(ib+ie)%txt.length],mat:null,prof:null,sel,st:'evalue',evp:'Tuteur',dv,com:ib===1&&ie===0?'Très bon travail sur la consignation, à poursuivre sur le paramétrage.':''})}
+   else R.push({id,sid:e.id,uidE:'demo',tuteurUid:e.tuteurUid,v:'E',per:b.txt,date,txt:txt[(ib+ie)%txt.length],mat:null,prof:null,sel,st:'attente'})});
+  /* première campagne des collègues (close, avant la visite 1) */
+  Object.keys(e.ens).forEach((mat,im)=>{const sel={};demoTaches(e,'U',4,r).forEach(k=>sel[k]={ev:1+Math.floor(r()*2)});
+   R.push({id:e.id+'-C-c20261016-'+im,sid:e.id,uidE:'demo',tuteurUid:e.tuteurUid,v:'U',per:'avant le 16/10/2026',date:'2026-10-16',txt:'Évaluation des professeurs de '+mat,mat,prof:'',sel,st:'evalue',evp:'Professeurs ('+mat+')',dv:'2026-10-16',com:''})})});
+ S.rep=R;
+ /* campagne en cours avant la visite 2 */
+ const camps=[];const parProf=[];ELEVES.forEach(e=>Object.entries(e.ens).forEach(([mat,P])=>P.forEach(p=>{let x=parProf.find(o=>o.prof===p&&o.mat===mat);if(!x)parProf.push(x={prof:p,mat,cl:e.cl,tpl:e.tpl,apprentis:[]});x.apprentis.push({sid:e.id,nom:e.nom})})));
+ parProf.forEach((p,i)=>{const notes={};if(i%2===0)p.apprentis.slice(0,2).forEach(a=>{const e=eleve(a.sid),r=demoRand(a.sid+p.mat),N={};tachesMat(e.tpl,p.mat).slice(0,3).forEach(g=>g.t.slice(0,2).forEach(t=>N[t.k]=1+Math.floor(r()*3)));notes[a.sid]=N});
+  camps.push({id:'demo-camp-'+(i+1),cid:'c20261204',...p,lim:'2026-12-11',actif:true,notes,com:{},rep:Object.keys(notes).length?'2026-12-05':null,cree:'2026-12-04'})});
+ S.camps=camps;S.colMails={'M. Lefèvre':'collegue.lefevre@exemple.fr','Mme Garnier':'collegue.garnier@exemple.fr','M. Roussel':'collegue.roussel@exemple.fr','Mme Vidal':'collegue.vidal@exemple.fr'};
+ TUT={};ELEVES.forEach((e,i)=>TUT[e.tuteurUid]={nom:e.tut,login:e.tuteurLogin,mdp:'démo',apprenti:e.id});
+}
+function demoBarre(){if($('#demoVue'))return;const w=document.createElement('div');w.id='demoVue';w.innerHTML=`<label>Démonstration · voir le suivi comme</label><div class="seg" role="group" aria-label="Point de vue">${[['prof','Professeur référent'],['tuteur','Tuteur'],['apprenti','Apprenti']].map(([v,l])=>`<button type="button" data-demovue="${v}" aria-pressed="false">${l}</button>`).join('')}</div>`;
+ $('.ctl').insertBefore(w,$('.ctl').firstChild);const n=document.createElement('p');n.className='demo';n.style.cssText='flex-basis:100%;margin:0';n.innerHTML='🎭 <b>Démonstration</b> · apprentis, tuteurs et collègues fictifs · date simulée : lundi 7 décembre 2026 · rien n\'est enregistré';$('.ctl').appendChild(n)}
+function demoVue(v){S.form=null;if(v==='tuteur'){S.role='tuteur';S.sid='demo.app.1'}else if(v==='apprenti'){S.role='apprenti';S.sid='demo.app.2'}else{S.role='prof';if(!eleve(S.sid))S.sid=ELEVES[0].id}
+ document.querySelectorAll('[data-demovue]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.demovue===v));const dansCadre=window.top!==window;$('#out').hidden=dansCadre;$('#out').textContent='Quitter la démonstration';{const l=document.querySelector('.ctl p.demo a');if(l&&dansCadre)l.parentNode.hidden=true}rendre();window.scrollTo(0,0)}
+function demoCollegue(t){const c=(S.camps||[]).find(x=>x.id===t)||(S.camps||[])[0];if(!c)return;CC=c;CC.notes=CC.notes||{};CC.com=CC.com||{};S.role='collegue';
+ $('#sidw').hidden=true;$('#c-vue').textContent='Collègue (lycée)';$('#c-app').textContent=CC.apprentis.map(a=>a.nom).join(', ');$('#c-cl').textContent=(CLASSE[CC.cl]||CC.cl)+' · '+CC.mat;$('#c-date').textContent=fdl(parse(S.date));
+ document.querySelectorAll('[data-demovue]').forEach(b=>b.setAttribute('aria-pressed','false'));$('#app').innerHTML=vueCollegue()}
+function demoDemarrer(){demoDonnees();demoBarre();const q=new URLSearchParams(location.search);
+ if(q.get('vue')==='collegue'){demoCollegue(q.get('camp'));return}
+ demoVue(['tuteur','apprenti'].includes(q.get('vue'))?q.get('vue'):'prof')}
+
 /* ---------- démarrage ---------- */
-fetch('apprentis-donnees.json?v=20261211').then(r=>r.json()).then(D=>{CONTRATS=D.contrats;CAL=D.cal;START=parse(CAL.start);
+fetch('apprentis-donnees.json?v=20261212').then(r=>r.json()).then(D=>{CONTRATS=D.contrats;CAL=D.cal;START=parse(CAL.start);
+ if(DEMO){demoDemarrer();return}
  const ctk=new URLSearchParams(location.search).get('c');if(ctk&&/^[a-z0-9]{12,40}$/.test(ctk)){demarrerCollegue(ctk);return}
  onAuthStateChanged(auth,u=>{S.user=u;demarrer(u)})}).catch(()=>{$('#app').innerHTML='<p class="vide">Impossible de charger les contrats. Recharge la page.</p>'});
 

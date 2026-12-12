@@ -892,7 +892,7 @@ function renderNav(){
   if (S.user && (S.prof || S.user.email === "professeur" + DOMAINE)) items.push({id:"apprentis", n:"Suivi des apprentis", mini:"Apprentis", s:"Contrat de co-formation", lien:"apprentis.html"});
   if (S.user && !S.prof && APPRENTI) items.push({id:"apprentis", n:"Mon contrat d'apprentissage", mini:"Contrat", s:"Point entreprise et avancement", lien:"apprentis.html"});
   if (S.demo) items.push({id:"demo", n:"Démonstration", mini:"Démo", s:"Changer d'élève"});
-  const itemsVus = demoCoteProf() ? [{id:"demo-appli", n:"Appli professeur", mini:"Appli", s:"Téléphone · classes fictives"}, {id:"demo-calendrier", n:"Calendrier", mini:"Calendrier", s:"Le vrai, toutes les classes"}, {id:"demo", n:"Démonstration", mini:"Démo", s:"Changer d'élève"}] : items;
+  const itemsVus = demoCoteProf() ? [{id:"demo-appli", n:"Appli professeur", mini:"Appli", s:"Téléphone · classes fictives"}, {id:"demo-calendrier", n:"Calendrier", mini:"Calendrier", s:"Le vrai, toutes les classes"}, {id:"demo-bilan", n:"Bilan et difficultés", mini:"Bilan", s:"Efficacité d'un dossier · classe fictive"}, {id:"demo-apprentis", n:"Suivi des apprentis", mini:"Apprentis", s:"Contrat de co-formation · fictif"}, {id:"demo", n:"Démonstration", mini:"Démo", s:"Changer d'élève"}] : items;
   for (const it of itemsVus) {
     const b = document.createElement("button");
     b.type = "button"; b.setAttribute("aria-pressed", String(it.id === current));
@@ -3198,7 +3198,7 @@ function route(){
   }
   if (!S.user) current = "connexion";
   else current = ((h === "evaluations" || h === "calendrier") && S.evals) ? h : (h === "mes-evaluations" && !S.prof && !S.tous && S.site) ? h : (h === "mes-competences" && !S.prof && !S.tous && S.site) ? h : (h === "revisions" && testsVisibles().length) ? h : ids.includes(h2) ? h2 : (h === "outils" && (CAT.outils || []).length) ? h : (S.site || ids[0]);
-  if (S.user && S.demo && S.demoCfg && (h === "demo-appli" || h === "demo-calendrier")) current = h;
+  if (S.user && S.demo && S.demoCfg && DEMO_PAGES_PROF.includes(h)) current = h;
   if (S.user && S.demo && (!S.demoCfg || h === "demo")) current = "demo";
   ET_SOUS = ET_ONGLETS.some(o => o.id === current) && etScinde() ? current : null;
   render();
@@ -3302,7 +3302,7 @@ const DEMO = "julien.m" + DOMAINE;
 const DEMO_NIVEAUX = [
   { id: "fragile", lib: "Fragile", aide: "Ouvre souvent les coups de pouce jusqu'au niveau 3, plusieurs fiches de révision après le test d'entrée, en retard sur la jauge." },
   { id: "moyen", lib: "Moyen", aide: "Quelques coups de pouce (niveaux 1 et 2), une ou deux fiches de révision, dans les temps." },
-  { id: "aise", lib: "À l'aise", aide: "Presque aucun coup de pouce, aucune fiche de révision, en avance : la suite du dossier est freinée jusqu'à la séance suivante." }
+  { id: "aise", lib: "À l'aise", aide: "Presque aucun coup de pouce, aucune fiche de révision, en avance : à partir de l'étape « Cours et animation », son dossier d'approfondissement est ouvert (dossiers qui en ont un)." }
 ];
 const DEMO_ETAPES = [
   { id: "test", lib: "Test d'entrée à faire", aide: "Le dossier est encore sous cadenas : seul le test d'entrée est ouvert. Il peut être passé pour de vrai (rien n'est envoyé) et ouvre les fiches de révision." },
@@ -3428,6 +3428,9 @@ async function demoDossier(c, ch, E, niveau, fin, rnd, debutMin){
       MP[animId(ch)] = { pdc: animId(ch), type: "anim", reponses: rep, etape: n, total: 0, date: demoTs(t || fin - 36e5) };
     }
   }
+  /* 12/12/2026 : élève à l'aise, boucles finies avec plus d'1 h d'avance : dossier d'approfondissement ouvert (comme approOuverts) */
+  if (aAppro(ch) && niveau === "aise" && E >= 3 && E <= 5) { const n = approBesoin(ch, 1.1), t0 = fin - 2 * 36e5, id = apId(chapId);
+    MP[id] = { pdc: id, type: "appro", titre: "Dossier d'approfondissement", ouverts: n, at: t0, hist: [{ n, at: t0, avance: 66 }], annonce: n, etape: n, total: ch.appro.exercices.length, termine: false, date: demoTs(t0) }; }
   if (nbEx) MP[exemplesId(chapId)] = { pdc: exemplesId(chapId), type: "exemples", vus, etape: Object.keys(vus).length, total: nbEx, termine: Object.keys(vus).length >= nbEx, date: demoTs(fin - 36e5) };
   if (E >= 5) { const pc = items.find(x => x.parcours); if (pc) await demoCle(pc.parcours, wkDe[pc.parcours]); }
   /* Coups de pouce : niveaux ouverts question par question (pièces faites + pièce en cours) */
@@ -3494,7 +3497,8 @@ async function appliquerDemo(cfg){
    Tout vit dans la mémoire de l'onglet (window.DEMO_STORE) et disparaît à la déconnexion ou au changement de profil. */
 let DEMO_GEN = false, DEMO_PROF_PRET = false, DEMO_PROF_P = null;
 const DEMO_NOUV = new Set();
-const demoCoteProf = () => !!(S.demo && S.demoCfg && (current === "demo-appli" || current === "demo-calendrier"));
+const DEMO_PAGES_PROF = ["demo-appli", "demo-calendrier", "demo-bilan", "demo-apprentis"];   // 12/12/2026 : + Bilan et difficultés, Suivi des apprentis
+const demoCoteProf = () => !!(S.demo && S.demoCfg && DEMO_PAGES_PROF.includes(current));
 const DEMO_NOMS = {
   et: ["Bastien Leroux", "Inès Caradec", "Kylian Morvan", "Lucas Hébert", "Maël Guéguen", "Nathan Delaunay", "Noah Ferrand", "Paul Quéré", "Sacha Lemoine", "Tom Brégeon", "Yanis Rolland", "Enzo Vasseur", "Hugo Tanguy"],
   cira: ["Arthur Pélissier", "Chloé Mahé", "Ethan Barbier", "Jules Corbel", "Léna Marchal", "Mathéo Prigent", "Romain Lesueur"],
@@ -3581,8 +3585,26 @@ function demoPreparerProf(){
   })().finally(() => { DEMO_PROF_P = null; });
   return DEMO_PROF_P;
 }
+/* 12/12/2026 : deux pages de plus côté professeur, chacune dans un cadre pleine largeur (données fictives, rien n'est lu ni écrit) */
+const DEMO_CADRES = {
+  "demo-bilan": { titre: "Bilan et difficultés", etat: "Classe fictive", src: "demo-bilan.html?v=20261212",
+    info: `<p>Sur le PC de son bureau, le professeur mesure l'<b>efficacité de chaque dossier</b>, classe par classe, à partir des données déjà enregistrées par le site. L'onglet « <b>Bilan</b> » compare la position de chaque élève au test d'entrée et à l'évaluation de fin de dossier ; l'onglet « <b>Difficultés</b> » classe les questions qui ont bloqué une grande partie de la classe. Ici, une classe fictive de BTS ET 2e année, dossier « Sources, conversions et stockage de l'énergie ».</p>` },
+  "demo-apprentis": { titre: "Suivi des apprentis", etat: "Apprentis fictifs", src: "apprentis.html?demo=1&v=20261212",
+    info: `<p>Le <b>contrat de co-formation</b> des apprentis de 1re année se remplit au fil de l'année : l'apprenti décrit sa période en entreprise, son <b>tuteur</b> l'évalue depuis son propre compte, les <b>collègues</b> de l'enseignement professionnel notent les tâches du lycée par un simple lien. Les boutons du cadre montrent le suivi du point de vue du professeur référent, du tuteur et de l'apprenti. Apprentis, tuteurs, entreprises et collègues sont fictifs.</p>` }
+};
+function renderDemoCadre(view){
+  const k = DEMO_CADRES[current];
+  const head = document.createElement("div"); head.className = "classhead";
+  head.innerHTML = `<h2>${esc(k.titre)}</h2><span class="status is-open">${esc(k.etat)}</span>`;
+  view.appendChild(head);
+  const info = document.createElement("div"); info.className = "demo-info"; info.innerHTML = k.info; view.appendChild(info);
+  const sec = document.createElement("section"); sec.id = "demoCadre"; sec.setAttribute("aria-label", k.titre + " (démonstration)");
+  sec.innerHTML = `<iframe title="${esc(k.titre)} – démonstration" src="${BASE}${k.src}"></iframe>`;
+  view.appendChild(sec);
+}
 function renderDemoProf(view){
   if (current === "demo-calendrier") { renderCalendrier(view); return; }
+  if (DEMO_CADRES[current]) { renderDemoCadre(view); return; }
   const g = (CAT.groupes || []).find(x => x.id === S.groupe) || {};
   const head = document.createElement("div"); head.className = "classhead";
   head.innerHTML = `<h2>Appli professeur</h2><span class="status is-open">Classes fictives</span>`;
@@ -3612,7 +3634,8 @@ const DEMO_CSS = `.demo-band{display:flex;flex-wrap:wrap;align-items:center;gap:
   .demo-cote button[aria-pressed=true]{background:#1F3864;color:#fff}
   .demo-info{background:var(--surface,#fff);border:1px solid var(--grid,#dde3ec);border-radius:12px;padding:4px 16px;margin:0 0 14px;font-size:.92rem;max-width:860px}
   #demoProf{display:flex;justify-content:center;margin:0 0 24px}#demoProf[hidden]{display:none}
-  #demoProf iframe{width:min(440px,100%);height:min(860px,82vh);border:8px solid #1F3864;border-radius:16px;background:#fff;box-shadow:0 8px 28px rgba(31,56,100,.18)}`;
+  #demoProf iframe{width:min(440px,100%);height:min(860px,82vh);border:8px solid #1F3864;border-radius:16px;background:#fff;box-shadow:0 8px 28px rgba(31,56,100,.18)}
+  #demoCadre{margin:0 0 24px}#demoCadre iframe{display:block;width:100%;height:min(980px,84vh);border:1px solid #D8E0EA;border-radius:12px;background:#fff;box-shadow:0 8px 28px rgba(31,56,100,.12)}`;
 (() => { const st = document.createElement("style"); st.textContent = DEMO_CSS; document.head.appendChild(st); })();
 function demoBandeau(){
   const cfg = S.demoCfg; if (!cfg) return null;
@@ -3635,7 +3658,7 @@ function renderDemo(view){
   view.appendChild(head);
   const box = document.createElement("div"); box.className = "demo-box";
   const gs = demoGroupes(), g0 = gs.find(x => x.id === cfg.groupe) ? cfg.groupe : (gs[0] || {}).id;
-  box.innerHTML = `<p style="margin-top:0">Ce compte montre le site de deux points de vue : <b>côté étudiant</b> (le site tel qu'un étudiant le voit) et <b>côté professeur</b> (l'appli professeur avec des classes fictives, et le vrai calendrier des classes). On passe de l'un à l'autre avec le bouton en haut de page. Choisis un profil d'élève : l'avancement est simulé dans ce navigateur. Aucune donnée d'élève n'est lue ni modifiée, et tout ce qui est fait pendant la démonstration (test d'entrée, fiches, points de cours, animation) est oublié à la déconnexion.</p>
+  box.innerHTML = `<p style="margin-top:0">Ce compte montre le site de deux points de vue : <b>côté étudiant</b> (le site tel qu'un étudiant le voit) et <b>côté professeur</b> (l'appli professeur avec des classes fictives, le vrai calendrier des classes, la mesure de l'efficacité d'un dossier et le suivi des apprentis). On passe de l'un à l'autre avec le bouton en haut de page. Choisis un profil d'élève : l'avancement est simulé dans ce navigateur. Aucune donnée d'élève n'est lue ni modifiée, et tout ce qui est fait pendant la démonstration (test d'entrée, fiches, points de cours, animation) est oublié à la déconnexion.</p>
     <label for="dg">Classe</label><select id="dg">${gs.map(x => `<option value="${esc(x.id)}"${x.id === g0 ? " selected" : ""}>${esc(x.nom)}</option>`).join("")}</select>
     <label for="dd">Dossier en cours</label><select id="dd"></select><p class="aide">Les dossiers précédents sont affichés comme terminés, les suivants restent sous cadenas.</p>
     <label for="dn">Niveau de l'élève</label><select id="dn">${DEMO_NIVEAUX.map(x => `<option value="${x.id}"${x.id === (cfg.niveau || "moyen") ? " selected" : ""}>${esc(x.lib)}</option>`).join("")}</select><p class="aide" id="dna"></p>
@@ -3707,6 +3730,6 @@ function normFacultatifs(){ (CAT.classes || []).forEach(k => (k.chapitres || [])
   }
 })();
 </script>
-<script src="visite.js?v=20261203a" defer></script>   <!-- 02/12/2026 : visite guidée du compte de démonstration -->
+<script src="visite.js?v=20261212" defer></script>   <!-- 02/12/2026 : visite guidée du compte de démonstration -->
 </body>
 </html>

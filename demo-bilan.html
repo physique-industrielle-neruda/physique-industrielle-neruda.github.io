@@ -1,0 +1,340 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Tableau de bord (démonstration) – Physique industrielle</title>
+<meta name="robots" content="noindex">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:wght@400;700&family=Barlow+Condensed:wght@500;600;700&display=swap" rel="stylesheet">
+<style>
+/* 12/12/2026 : démonstration des onglets « Bilan » et « Difficultés » du Tableau de bord (compte julien.m).
+   Même code d'affichage que prof.html (vueBilan, vueDifficultes), alimenté par une classe fictive :
+   aucune donnée d'élève n'est lue. Les pièces du dossier viennent du catalogue public. */
+:root{--bg:#F4F6F9;--surface:#fff;--ink:#1F3864;--text:#18212F;--muted:#5A6577;--grid:#D8E0EA;--accent:#C55A11;--ok:#3F7A3A}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--text);font:16px/1.45 "Atkinson Hyperlegible",system-ui,sans-serif}
+h1,h2{font-family:"Barlow Condensed","Arial Narrow",sans-serif;margin:0;line-height:1.1}
+.bar{background:var(--ink);color:#fff;padding:14px 24px;display:flex;align-items:center;gap:16px;flex-wrap:wrap}
+.bar h1{font-size:1.9rem;font-weight:600}.bar .sub{font-size:.85rem;opacity:.85}
+.bar .demo{margin-left:auto;background:#FFF2CC;color:#5A4500;border-radius:8px;padding:5px 12px;font-size:.85rem;font-weight:700}
+.classes{display:flex;gap:12px;padding:16px 24px 4px;flex-wrap:wrap;align-items:center}
+.cl{display:flex;align-items:center;gap:12px;background:var(--surface);border:2px solid var(--accent);box-shadow:0 0 0 3px #FBEDE3;border-radius:12px;padding:8px 18px 8px 10px}
+.cl .ic{width:42px;height:42px;border-radius:10px;display:grid;place-items:center;color:#fff;background:#1F3864}
+.cl .ic svg{width:26px;height:26px}.cl b{display:block;font-family:"Barlow Condensed",sans-serif;font-size:1.4rem;color:var(--ink);line-height:1}.cl small{color:var(--muted);font-size:.8rem}
+.vues{display:flex;gap:8px;margin-left:12px}
+.vues button{font:inherit;font-weight:700;border:2px solid var(--grid);background:#fff;color:var(--ink);border-radius:10px;padding:8px 16px;cursor:pointer}
+.vues button[aria-pressed=true]{background:var(--ink);color:#fff;border-color:var(--ink)}
+.vues button[data-v=diff][aria-pressed=true]{background:#C55A11;border-color:#C55A11}
+#app{padding:10px 24px 30px}.bl>*{min-width:0}.bl .bx{overflow-x:auto}
+.empty{color:var(--muted);padding:30px}.note{font-size:13px;color:var(--muted)}
+</style>
+</head>
+<body>
+<div class="bar"><div><h1>Tableau de bord</h1><div class="sub">Mesurer l'efficacité du dispositif, dossier par dossier · lecture seule, sur le PC du bureau</div></div><span class="demo">Démonstration · classe fictive</span></div>
+<div class="classes"><div class="cl"><span class="ic"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M13.5 2 5 13.5h5.6L9.5 22 19 9.8h-5.8z"/></svg></span><div><b>2ET</b><small>BTS ET 2e année (classe fictive)</small></div></div>
+<div class="vues" role="group" aria-label="Vue"><button type="button" data-v="bilan" aria-pressed="true">Bilan</button><button type="button" data-v="diff" aria-pressed="false">Difficultés</button></div></div>
+<div id="app"><p class="empty">Préparation de la classe fictive…</p></div>
+<script type="module">
+import { COMPS, LIBS as CLIBS } from "./competences.js";
+const $ = s => document.querySelector(s);
+const esc = s => String(s ?? "").replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+const numDoc = t => { const n = (t || "").normalize("NFKD").replace(/[̀-ͯ]/g, "").toLowerCase().match(/\b(tp|exercice|activite)\s*(\d+)/);
+  return n ? (n[1] === "activite" ? "Activité" : n[1] === "exercice" ? "Exercice" : "TP") + " " + n[2] : null; };
+const JOUR = {};
+let REV = { tests: [], fiches: {} }, CH = null;
+const C = { id: "et2", nom: "BTS ET 2e année (classe fictive)", site: "et" };
+const DOSSIER = "Sources, conversions et stockage de l'énergie";
+
+/* ---------- Code d'affichage repris tel quel de prof.html (onglets Bilan et Difficultés) ---------- */
+const BL_SEUILS = { entree: [0.5, 0.8], sortie: [0.4, 0.7] };   // fragile < 1er seuil ≤ moyen < 2e seuil ≤ à l'aise
+const BL_GR = {
+  fragile: { lib: "Fragile",   couleur: "#C0392B", fond: "#FBE5E1", rang: 0 },
+  moyen:   { lib: "Moyen",     couleur: "#C55A11", fond: "#FBE5D6", rang: 1 },
+  aise:    { lib: "À l'aise",  couleur: "#3F7A3A", fond: "#E2EFDA", rang: 2 }
+};
+const blGroupe = (p, s) => p == null ? null : p < s[0] ? "fragile" : p < s[1] ? "moyen" : "aise";
+const blPct = x => x == null ? "–" : Math.round(x * 100) + " %";
+const blN = t => String(t || "").normalize("NFKD").replace(/[̀-ͯ]/g, "").toLowerCase().replace(/\s*\([^)]*\)\s*$/, "").trim();
+const blMoy = xs => xs.length ? xs.reduce((a, b) => a + b, 0) / xs.length : null;
+(() => { const st = document.createElement("style");
+  st.textContent = ".bl{display:grid;gap:14px;padding:6px 0 14px}.bl h3{font-size:1.15rem;color:#fff;background:#1F3864;margin:0;padding:8px 12px;border-radius:10px 10px 0 0}"
+  + ".bl .bx{background:#fff;border:1px solid #D8E0EA;border-radius:10px}.bl .in{padding:10px 14px}.bl .note{margin:6px 0 0}"
+  + ".bl table{border-collapse:collapse;width:100%;font-size:14px}.bl th{background:#EEF1F5;color:#1F3864;text-align:left;padding:6px 8px;font-weight:700;white-space:nowrap}"
+  + ".bl td{padding:6px 8px;border-top:1px solid #E6EBF1;vertical-align:middle}.bl td.c,.bl th.c{text-align:center}"
+  + ".bl .g{display:inline-block;border-radius:10px;padding:2px 9px;font-size:12px;font-weight:700;white-space:nowrap}"
+  + ".bl .kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:10px}.bl .kpi{border:1px solid #D8E0EA;border-radius:10px;padding:10px 12px;background:#fff}"
+  + ".bl .kpi b{display:block;font-size:1.6rem;color:#1F3864;font-family:'Barlow Condensed',sans-serif;line-height:1.1}.bl .kpi span{font-size:13px;color:#5A6577}"
+  + ".bl .sel{display:flex;gap:10px;align-items:center;flex-wrap:wrap;font-weight:700;color:#1F3864}.bl .sel select{font:inherit;padding:8px 12px;border:1px solid #D8E0EA;border-radius:10px;min-width:280px}"
+  + ".bl .mx td,.bl .mx th{text-align:center}.bl .mx td.v{font-size:1.25rem;font-weight:700}.bl .mx td.d{background:#F4F6F9}"
+  + ".bl .barre{display:flex;height:12px;border-radius:6px;overflow:hidden;background:#EEF1F5;min-width:120px}.bl .barre i{display:block;height:100%}"
+  + ".bl .fl{font-weight:700}.bl .up{color:#3F7A3A}.bl .dn{color:#C0392B}.bl .eq{color:#5A6577}"
+  + ".bl details{border-top:1px solid #E6EBF1}.bl summary{cursor:pointer;padding:8px 12px;font-weight:700;color:#1F3864}"
+  + ".bl .vide{color:#5A6577;font-style:italic}.bl .lg{font-size:13px;color:#5A6577}.bl .alerte{background:#FFF7E0;border:1px solid #E8C35A;border-radius:10px;padding:10px 14px}";
+  document.head.appendChild(st); })();
+
+
+function blEntete(c, ch, chs, vue){
+  return `<div class="sel">Dossier : <select id="blDos">${chs.map(x => `<option ${x === ch ? "selected" : ""}>${esc(x.titre)}</option>`).join("")}</select>
+    <span class="lg">${esc(c.nom)} · ${vue}</span></div>`;
+}
+function blChoix(c, chs, ch, fn){
+  const s = document.getElementById("blDos"); if (!s) return;
+  s.onchange = () => { const nv = chs.find(x => x.titre === s.value); if (!nv) return; JOUR[c.id] = nv.titre;
+    try { parent.postMessage({ tdb: "dossier", d: nv.titre }, location.origin); } catch(_) {}
+    fn(c, nv); };
+}
+const blPastille = g => g ? `<span class="g" style="background:${BL_GR[g].fond};color:${BL_GR[g].couleur}">${BL_GR[g].lib}</span>` : `<span class="vide">–</span>`;
+
+/* ---------------------------------- Onglet « Bilan » ---------------------------------- */
+async function vueBilan(c, ch){
+  const chs = blDossiers(c);
+  if (!ch) { $("#app").innerHTML = `<p class="empty">Pas encore de dossier de la nouvelle méthode pour cette classe.</p>`; return; }
+  $("#app").innerHTML = `<div class="bl">${blEntete(c, ch, chs, "bilan entrée → sortie")}<p class="lg">Chargement des données du dossier…</p></div>`;
+  blChoix(c, chs, ch, vueBilan);
+  let D; try { D = await blDonnees(c, ch); } catch(e) { $("#app").innerHTML = `<p class="empty">Lecture impossible (${esc(e.code || e.message)}).</p>`; return; }
+  const L = D.lignes, avecE = L.filter(x => x.pe != null), avecS = L.filter(x => x.ps != null), deux = L.filter(x => x.pe != null && x.ps != null);
+  const G = ["fragile", "moyen", "aise"];
+  const cpt = (xs, k) => G.map(g => xs.filter(x => x[k] === g).length);
+  const barreG = (xs, k) => { const n = cpt(xs, k), tot = n.reduce((a, b) => a + b, 0) || 1;
+    return `<div class="barre" style="height:22px">${G.map((g, i) => n[i] ? `<i style="width:${n[i] / tot * 100}%;background:${BL_GR[g].couleur}" title="${BL_GR[g].lib} : ${n[i]}"></i>` : "").join("")}</div>
+      <div class="lg" style="margin-top:4px">${G.map((g, i) => `<span style="color:${BL_GR[g].couleur};font-weight:700">${BL_GR[g].lib} ${n[i]}</span>`).join(" · ")}</div>`; };
+
+  /* Indicateurs d'efficacité */
+  const fragE = deux.filter(x => x.ge === "fragile"), fragOk = fragE.filter(x => x.gs !== "fragile");
+  const monte = deux.filter(x => BL_GR[x.gs].rang > BL_GR[x.ge].rang).length, desc = deux.filter(x => BL_GR[x.gs].rang < BL_GR[x.ge].rang).length;
+  const ecart = (k, g) => { const a = blMoy(deux.filter(x => x.ge === "aise").map(x => x[k])), f = blMoy(deux.filter(x => x.ge === "fragile").map(x => x[k])); return a != null && f != null ? a - f : null; };
+  const eE = ecart("pe"), eS = ecart("ps");
+  const prets = avecE.filter(x => x.fiches.length), pretsOk = prets.filter(x => x.pret);
+  const kpis = deux.length ? `<div class="kpis">
+      <div class="kpi"><b>${fragE.length ? fragOk.length + " / " + fragE.length : "–"}</b><span>élèves fragiles à l'entrée qui ne le sont plus à la sortie</span></div>
+      <div class="kpi"><b><span class="up">▲ ${monte}</span> · <span class="dn">▼ ${desc}</span></b><span>élèves qui changent de groupe vers le haut / vers le bas (sur ${deux.length})</span></div>
+      <div class="kpi"><b>${eE == null ? "–" : Math.round(eE * 100) + " pts"} → ${eS == null ? "–" : Math.round(eS * 100) + " pts"}</b><span>écart de réussite entre les « à l'aise » et les « fragiles » de l'entrée (${eE != null && eS != null ? (eS < eE - 0.05 ? "il se resserre ✓" : eS > eE + 0.05 ? "il se creuse" : "stable") : "à suivre"})</span></div>
+      <div class="kpi"><b>${prets.length ? pretsOk.length + " / " + prets.length : "–"}</b><span>élèves ayant terminé leurs fiches de révision (parmi ceux qui en avaient)</span></div>
+    </div>` : "";
+
+  /* Tableau croisé entrée × sortie */
+  const mx = deux.length ? `<table class="mx"><tr><th>Entrée ↓ · Sortie →</th>${G.map(g => `<th>${blPastille(g)}</th>`).join("")}<th>Total</th></tr>`
+    + G.map(ge => { const xs = deux.filter(x => x.ge === ge);
+      return `<tr><th>${blPastille(ge)}</th>${G.map(gs => { const ys = xs.filter(x => x.gs === gs);
+        return `<td class="v${ge === gs ? " d" : ""}" title="${esc(ys.map(y => y.e.nom).join(", "))}" style="color:${ys.length ? BL_GR[gs].couleur : "#B8C2CF"}">${ys.length || "·"}</td>`; }).join("")}<td>${xs.length}</td></tr>`; }).join("")
+    + `</table><p class="lg">Diagonale grisée : élèves restés dans le même groupe. Au-dessus à droite : progression. Survole un nombre pour voir les noms.</p>` : "";
+
+  /* Tableau par élève */
+  const fl = x => x.ge && x.gs ? (BL_GR[x.gs].rang > BL_GR[x.ge].rang ? `<span class="fl up">▲</span>` : BL_GR[x.gs].rang < BL_GR[x.ge].rang ? `<span class="fl dn">▼</span>` : `<span class="fl eq">=</span>`) : "";
+  const ordre = L.slice().sort((a, b) => (a.pe ?? 2) - (b.pe ?? 2) || a.e.nom.localeCompare(b.e.nom));
+  const tab = `<table><tr><th>Élève</th><th class="c">Test d'entrée</th><th class="c">Groupe</th><th class="c">Fiches de révision</th><th class="c">Investissement</th><th class="c">Coups de pouce</th><th class="c">Évaluation</th><th class="c">Groupe</th><th class="c">Évolution</th></tr>`
+    + ordre.map(x => { const nf = x.fiches.filter(f => f.fait).length;
+      return `<tr><td>${esc(x.e.nom)}${x.ess ? ` <span class="lg" title="Chemin essentiel">· essentiel</span>` : ""}</td>
+        <td class="c">${x.test ? esc(x.test.score + " / " + x.test.sur) : '<span class="vide">pas fait</span>'}</td><td class="c">${blPastille(x.ge)}</td>
+        <td class="c">${x.test ? (x.fiches.length ? nf + " / " + x.fiches.length + (x.pret ? " ✓" : "") : "aucune") : "–"}</td>
+        <td class="c">${x.inv == null ? "–" : String(x.inv).replace(".", ",") + " / 20"}</td>
+        <td class="c" title="questions avec au moins un coup de pouce · dont niveau 3">${x.nq}${x.n3 ? ` <span class="lg">(dont ${x.n3} niv. 3)</span>` : ""}</td>
+        <td class="c">${x.sur ? String(Math.round(x.pts / x.sur * 40) / 2).replace(".", ",") + " / 20" : x.ps != null ? blPct(x.ps) : '<span class="vide">–</span>'}</td>
+        <td class="c">${blPastille(x.gs)}</td><td class="c">${fl(x)}</td></tr>`; }).join("") + `</table>`;
+
+  /* Ce qui s'est passé entre les deux : investissement et coups de pouce selon l'évolution */
+  const comp = deux.length >= 3 ? (() => { const parG = g => deux.filter(x => x.gs === g);
+    return `<table><tr><th>Groupe à la sortie</th><th class="c">Élèves</th><th class="c">Investissement moyen</th><th class="c">Coups de pouce moyens</th><th class="c">Fiches de révision terminées</th></tr>`
+      + G.map(g => { const xs = parG(g); if (!xs.length) return ""; const iv = blMoy(xs.map(x => x.inv).filter(v => v != null)), cp = blMoy(xs.map(x => x.nq));
+        const fx = xs.filter(x => x.fiches.length); return `<tr><td>${blPastille(g)}</td><td class="c">${xs.length}</td><td class="c">${iv == null ? "–" : iv.toFixed(1).replace(".", ",") + " / 20"}</td><td class="c">${cp == null ? "–" : cp.toFixed(1).replace(".", ",")}</td><td class="c">${fx.length ? fx.filter(x => x.pret).length + " / " + fx.length : "–"}</td></tr>`; }).join("")
+      + `</table><p class="lg">Si les élèves qui réussissent l'évaluation sont aussi ceux qui se sont le plus investis, le travail dans le dossier paie. Peu d'élèves : regarde les élèves un par un plutôt que les moyennes.</p>`; })() : "";
+
+  /* Synthèse automatique */
+  const phr = [];
+  if (!D.test) phr.push("Pas de test d'entrée pour ce dossier : la photo d'entrée manque.");
+  else if (!avecE.length) phr.push("Aucun élève n'a encore passé le test d'entrée.");
+  if (!D.evs.length) phr.push("Photo de sortie pas encore disponible : elle apparaîtra quand l'évaluation de fin de dossier sera corrigée et publiée (fichier « competences.json » avec les notes par question).");
+  else if (!avecS.length) phr.push("Évaluation trouvée, mais sans notes par question lisibles : republie-la avec son « competences.json ».");
+  if (deux.length) {
+    if (fragE.length) phr.push(fragOk.length === fragE.length ? "Tous les élèves fragiles à l'entrée ont quitté ce groupe : le dispositif a bien joué son rôle pour eux." : fragOk.length ? `${fragOk.length} élève${fragOk.length > 1 ? "s" : ""} fragile${fragOk.length > 1 ? "s" : ""} à l'entrée sur ${fragE.length} ${fragOk.length > 1 ? "ont" : "a"} progressé.` : "Aucun élève fragile à l'entrée n'a quitté ce groupe : c'est le point à creuser.");
+    if (desc) phr.push(`${desc} élève${desc > 1 ? "s" : ""} ${desc > 1 ? "sont descendus" : "est descendu"} d'un groupe : regarde son investissement et ses coups de pouce.`);
+  }
+  const syn = phr.length ? `<div class="alerte">${phr.map(p => esc(p)).join("<br>")}</div>` : "";
+
+  $("#app").innerHTML = `<div class="bl">${blEntete(c, ch, chs, "bilan entrée → sortie")}${syn}${kpis}
+    <div class="kpis" style="grid-template-columns:1fr 1fr">
+      <div class="bx"><h3>Photo d'entrée · test d'entrée</h3><div class="in">${avecE.length ? barreG(avecE, "ge") + `<p class="lg">${avecE.length} / ${L.length} élèves · réussite moyenne ${blPct(blMoy(avecE.map(x => x.pe)))} · fragile < 50 % ≤ moyen < 80 % ≤ à l'aise</p>` : '<p class="vide">Pas encore de résultats.</p>'}</div></div>
+      <div class="bx"><h3>Photo de sortie · évaluation de fin de dossier</h3><div class="in">${avecS.length ? barreG(avecS, "gs") + `<p class="lg">${avecS.length} / ${L.length} élèves · moyenne ${String(Math.round(blMoy(avecS.map(x => x.ps)) * 40) / 2).replace(".", ",")} / 20 · fragile < 8 ≤ moyen < 14 ≤ à l'aise</p>` : '<p class="vide">Pas encore d\'évaluation corrigée pour ce dossier.</p>'}</div></div>
+    </div>
+    ${mx ? `<div class="bx"><h3>Évolution · d'où partent les élèves et où ils arrivent</h3><div class="in">${mx}</div></div>` : ""}
+    ${comp ? `<div class="bx"><h3>Ce qui s'est passé entre les deux</h3><div class="in">${comp}</div></div>` : ""}
+    <div class="bx"><h3>Élève par élève</h3><div class="in" style="overflow-x:auto">${tab}</div></div>
+    <p class="note">Le test d'entrée porte sur les prérequis et l'évaluation sur les notions du dossier : on compare donc la <b>position</b> de chaque élève (son groupe), pas la différence des notes. Investissement : note en cours ou figée du dossier. Coups de pouce : questions où l'élève a confirmé au moins un niveau.</p></div>`;
+  blChoix(c, chs, ch, vueBilan);
+}
+
+/* ---------------------------------- Onglet « Difficultés » ---------------------------------- */
+async function vueDifficultes(c, ch){
+  const chs = blDossiers(c);
+  if (!ch) { $("#app").innerHTML = `<p class="empty">Pas encore de dossier de la nouvelle méthode pour cette classe.</p>`; return; }
+  $("#app").innerHTML = `<div class="bl">${blEntete(c, ch, chs, "difficultés rencontrées")}<p class="lg">Chargement des données du dossier…</p></div>`;
+  blChoix(c, chs, ch, vueDifficultes);
+  let D; try { D = await blDonnees(c, ch); } catch(e) { $("#app").innerHTML = `<p class="empty">Lecture impossible (${esc(e.code || e.message)}).</p>`; return; }
+  const el = D.el, Q = (ch.competences && ch.competences.questions) || {};
+  /* Ordre des pièces : celui du parcours (rythme), sinon celui du catalogue */
+  const ordreNum = (ch.rythme && ch.rythme.items || []).map(x => x.num);
+  const pieces = D.pouceDocs.map(d => ({ d, num: numDoc(d.titre) || d.titre })).sort((a, b) => {
+    const ia = ordreNum.indexOf(a.num), ib = ordreNum.indexOf(b.num); return (ia < 0 ? 99 : ia) - (ib < 0 ? 99 : ib); });
+  const lignes = [];
+  pieces.forEach(({ d, num }) => {
+    /* Élèves qui ont travaillé la pièce : corrigé débloqué ou fiche de coups de pouce utilisée */
+    const fait = el.filter(e => (D.AT[e.uid] || {})[d.lie] || D.P[e.uid + "__" + d.pouce]);
+    const qs = new Set(Object.keys(Q[num] || {}));
+    fait.forEach(e => { const v = D.P[e.uid + "__" + d.pouce]; if (v && v.niveaux) Object.keys(v.niveaux).forEach(q => qs.add(q)); });
+    /* Question découpée en (a), (b)… : on garde les parties, pas la question entière (sauf si des élèves ont des niveaux dessus) */
+    const parent = q => (q.match(/^(.*\S)\s+\([a-h]\)$/) || [])[1];
+    const dec = new Set([...qs].map(parent).filter(Boolean));
+    [...qs].filter(q => !(dec.has(q) && !fait.some(e => { const v = D.P[e.uid + "__" + d.pouce]; return v && v.niveaux && v.niveaux[q]; })))
+      .sort((a, b) => a.localeCompare(b, "fr", { numeric: true })).forEach(q => {
+        const niv = fait.map(e => { const v = D.P[e.uid + "__" + d.pouce]; return Math.min(3, (v && v.niveaux && v.niveaux[q]) || 0); });
+        const n = [0, 1, 2, 3].map(k => niv.filter(x => x === k).length), base = fait.length;
+        const aide = base ? (n[1] + n[2] + n[3]) / base : 0, dur = base ? (n[2] + n[3]) / base : 0, tres = base ? n[3] / base : 0;
+        const noms = k => fait.filter((e, i) => niv[i] >= k).map(e => e.nom);
+        lignes.push({ piece: num, titre: d.titre.replace(/\s*-\s*coups? de pouce\s*$/i, ""), q, comp: (Q[num] || {})[q] || (Q[num] || {})[parent(q)] || "", n, base, aide, dur, tres, noms });
+      });
+  });
+  const diag = x => x.base < 3 ? { t: "trop peu d'élèves", c: "#5A6577" } : x.tres >= 0.25 ? { t: "trop dure ou mal posée ?", c: "#C0392B" } : x.dur >= 1 / 3 ? { t: "difficulté réelle", c: "#C55A11" } : x.aide >= 0.5 ? { t: "déclic à donner (niveau 1)", c: "#2E75B6" } : { t: "", c: "#5A6577" };
+  const durs = lignes.filter(x => x.base >= 3 && (x.dur >= 1 / 3 || x.tres >= 0.25 || x.aide >= 0.5)).sort((a, b) => b.tres - a.tres || b.dur - a.dur || b.aide - a.aide);
+  const barre = x => { const t = x.base || 1, C = ["#EEF1F5", "#9DC3E6", "#F4B183", "#C0392B"];
+    return `<div class="barre" title="aucun ${x.n[0]} · niv. 1 seul ${x.n[1]} · jusqu'au niv. 2 ${x.n[2]} · jusqu'au niv. 3 ${x.n[3]}">${[1, 2, 3].map(k => x.n[k] ? `<i style="width:${x.n[k] / t * 100}%;background:${C[k]}"></i>` : "").join("")}</div>`; };
+  const ligne = (x, rang) => { const g = diag(x);
+    return `<tr>${rang != null ? `<td class="c">${rang}</td>` : ""}<td>${esc(x.piece)}</td><td><b>${esc(x.q)}</b></td><td class="c">${esc(CLIBS[x.comp] || x.comp || "–")}</td>
+      <td class="c">${x.base}</td><td class="c">${blPct(x.aide)}</td><td class="c">${blPct(x.dur)}</td><td class="c">${blPct(x.tres)}</td><td>${barre(x)}</td>
+      <td title="${esc(x.noms(2).join(", "))}" style="color:${g.c};font-weight:700">${esc(g.t)}</td></tr>`; };
+  const th = r => `<tr>${r ? '<th class="c">#</th>' : ""}<th>Pièce</th><th>Question</th><th class="c">Compétence</th><th class="c">Élèves</th><th class="c">Coup de pouce</th><th class="c">Niv. 2 ou 3</th><th class="c">Niv. 3</th><th>Répartition</th><th>Diagnostic</th></tr>`;
+  const tabDurs = durs.length ? `<table>${th(true)}${durs.map((x, i) => ligne(x, i + 1)).join("")}</table>`
+    : `<p class="vide">${lignes.some(x => x.base >= 3) ? "Aucune question ne pose problème à une grande partie de la classe pour l'instant." : "Pas encore assez d'élèves ont travaillé les pièces du dossier."}</p>`;
+  const carte = pieces.map(({ num, d }) => { const xs = lignes.filter(x => x.piece === num);
+    return `<details><summary>${esc(d.titre.replace(/\s*-\s*coups? de pouce\s*$/i, ""))} <span class="lg">· ${xs.length} question${xs.length > 1 ? "s" : ""} · ${xs[0] ? xs[0].base : 0} élève${xs[0] && xs[0].base > 1 ? "s" : ""}</span></summary><div class="in" style="overflow-x:auto">${xs.length ? `<table>${th(false)}${xs.map(x => ligne(x)).join("")}</table>` : '<p class="vide">Pas de question avec coups de pouce.</p>'}</div></details>`; }).join("");
+
+  /* Confirmation par l'évaluation : réussite de la classe par compétence et questions ratées */
+  const copies = Object.values(D.copies).flat(), parQ = {}, parC = {};
+  copies.forEach(({ ev, cp }) => { if (cp.q && cp.max) Object.keys(cp.max).forEach(q => { const k = ev.titre + "|" + q, cmp = (cp.comp || {})[q] || "";
+      (parQ[k] = parQ[k] || { ev: ev.titre, q, comp: cmp, p: 0, m: 0, n: 0 }); parQ[k].p += +(cp.q[q] || 0); parQ[k].m += +cp.max[q]; parQ[k].n++; });
+    /* réussite par compétence : d'après les notes par question quand elles existent, sinon d'après les taux */
+    const tx = {}; if (cp.q && cp.max && cp.comp) { const p = {}, m = {}; Object.keys(cp.max).forEach(q => { const k = cp.comp[q]; if (!k) return; p[k] = (p[k] || 0) + (+cp.q[q] || 0); m[k] = (m[k] || 0) + (+cp.max[q] || 0); });
+      Object.keys(m).forEach(k => { if (m[k]) tx[k] = p[k] / m[k]; }); } else Object.assign(tx, cp.taux || {});
+    Object.entries(tx).forEach(([k, t]) => (parC[k] = parC[k] || []).push(t)); });
+  const evq = Object.values(parQ).map(x => ({ ...x, r: x.m ? x.p / x.m : null })).sort((a, b) => a.r - b.r);
+  const multi = new Set(evq.map(x => x.ev)).size > 1;
+  const durParC = {}; durs.forEach(x => { if (x.comp) durParC[x.comp] = (durParC[x.comp] || 0) + 1; });
+  const confC = Object.keys(parC).length || Object.keys(durParC).length ? `<table><tr><th>Compétence</th><th class="c">Points durs en apprentissage</th><th class="c">Réussite à l'évaluation</th><th>Lecture</th></tr>`
+    + COMPS.filter(k => parC[k] || durParC[k]).map(k => { const r = parC[k] ? blMoy(parC[k]) : null, nd = durParC[k] || 0;
+      const lec = r == null ? "évaluation pas encore corrigée" : nd && r < 0.5 ? "difficulté confirmée à l'évaluation" : nd && r >= 0.5 ? "les coups de pouce ont fait leur travail" : !nd && r < 0.5 ? "ratée à l'évaluation sans avoir posé problème avant : à creuser" : "acquise";
+      return `<tr><td><b>${esc(CLIBS[k] || k)}</b></td><td class="c">${nd}</td><td class="c">${blPct(r)}</td><td>${esc(lec)}</td></tr>`; }).join("") + `</table>` : `<p class="vide">Pas encore de données.</p>`;
+  const tabEv = evq.length ? `<table><tr>${multi ? "<th>Sujet</th>" : ""}<th>Question</th><th class="c">Compétence</th><th class="c">Copies</th><th class="c">Réussite de la classe</th><th>Répartition</th></tr>`
+    + evq.map(x => `<tr>${multi ? `<td>${esc(x.ev)}</td>` : ""}<td><b>${esc(x.q)}</b></td><td class="c">${esc(CLIBS[x.comp] || x.comp || "–")}</td><td class="c">${x.n}</td>
+      <td class="c" style="color:${x.r < 0.4 ? "#C0392B" : x.r < 0.7 ? "#C55A11" : "#3F7A3A"};font-weight:700">${blPct(x.r)}</td>
+      <td><div class="barre"><i style="width:${(x.r || 0) * 100}%;background:${x.r < 0.4 ? "#C0392B" : x.r < 0.7 ? "#C55A11" : "#3F7A3A"}"></i></div></td></tr>`).join("") + `</table>`
+    : `<p class="vide">${D.evs.length ? "Notes par question pas encore publiées pour cette évaluation." : "Pas encore d'évaluation corrigée pour ce dossier."}</p>`;
+
+  /* Test d'entrée : prérequis les plus ratés */
+  const faits = D.tests, fic = {};
+  faits.forEach(t => (t.aRevoir || []).forEach(f => fic[f] = (fic[f] || 0) + 1));
+  const tabPre = faits.length ? (Object.keys(fic).length ? `<table><tr><th>Prérequis (fiche de révision)</th><th class="c">Élèves à qui elle a été ouverte</th><th>Part de la classe</th></tr>`
+    + Object.entries(fic).sort((a, b) => b[1] - a[1]).map(([f, n]) => `<tr><td>${esc((REV.fiches && REV.fiches[f] && REV.fiches[f].titre) || f)}</td><td class="c">${n} / ${faits.length}</td><td><div class="barre"><i style="width:${n / faits.length * 100}%;background:${n / faits.length >= 0.5 ? "#C0392B" : "#C55A11"}"></i></div></td></tr>`).join("") + `</table>`
+    : `<p>Aucun prérequis raté.</p>`) : `<p class="vide">${D.test ? "Aucun élève n'a encore passé le test d'entrée." : "Pas de test d'entrée pour ce dossier."}</p>`;
+
+  /* Animation : questions les plus ratées */
+  const an = {}; let nAnim = 0;
+  el.forEach(e => { const v = D.P[e.uid + "__anim:" + D.chapId]; if (!v || !v.reponses) return; nAnim++;
+    Object.entries(v.reponses).forEach(([q, r]) => { const x = an[q] = an[q] || { q, n: 0, p1: 0, rate: 0 }; x.n++; if (r.ok && r.t <= 1) x.p1++; else if (!r.ok && r.t >= 2) x.rate++; }); });
+  const anq = Object.values(an).filter(x => x.n >= 2).sort((a, b) => a.p1 / a.n - b.p1 / b.n).slice(0, 8);
+  const tabAn = anq.length ? `<table><tr><th>Question de l'animation</th><th class="c">Élèves</th><th class="c">Juste du 1er coup</th><th class="c">Correction affichée</th><th>Répartition</th></tr>`
+    + anq.map(x => `<tr><td><b>${esc(x.q)}</b> <span class="lg">${esc(CLIBS[((Q.Animation || {})[x.q])] || "")}</span></td><td class="c">${x.n}</td><td class="c">${blPct(x.p1 / x.n)}</td><td class="c">${x.rate}</td><td><div class="barre"><i style="width:${x.p1 / x.n * 100}%;background:#3F7A3A"></i><i style="width:${(x.n - x.p1 - x.rate) / x.n * 100}%;background:#F4B183"></i><i style="width:${x.rate / x.n * 100}%;background:#C0392B"></i></div></td></tr>`).join("")
+    + `</table><p class="lg">Vert : juste du premier coup · orange : juste au 2e essai · rouge : correction affichée. Les 8 questions les moins réussies.</p>`
+    : `<p class="vide">${nAnim ? "Pas encore assez de réponses." : "Personne n'a encore fait l'animation."}</p>`;
+
+  $("#app").innerHTML = `<div class="bl">${blEntete(c, ch, chs, "difficultés rencontrées")}
+    <div class="kpis">
+      <div class="kpi"><b>${durs.length}</b><span>question${durs.length > 1 ? "s" : ""} qui posent problème à une grande partie de la classe</span></div>
+      <div class="kpi"><b>${durs.filter(x => x.tres >= 0.25).length}</b><span>question${durs.filter(x => x.tres >= 0.25).length > 1 ? "s" : ""} où au moins 1 élève sur 4 va jusqu'au niveau 3</span></div>
+      <div class="kpi"><b>${lignes.length}</b><span>questions avec coups de pouce dans le dossier</span></div>
+    </div>
+    <div class="bx"><h3>Points durs · classés du plus difficile au moins difficile</h3><div class="in" style="overflow-x:auto">${tabDurs}
+      <p class="lg">« Élèves » = ceux qui ont travaillé la pièce (corrigé débloqué ou fiche ouverte). Point dur : au moins 1 élève sur 3 au niveau 2 ou 3, au moins 1 sur 4 au niveau 3, ou la moitié de la classe au niveau 1. Survole le diagnostic pour voir les élèves concernés.<br>Barre : <span style="color:#2E75B6">■</span> niveau 1 seul · <span style="color:#E8955A">■</span> jusqu'au niveau 2 · <span style="color:#C0392B">■</span> jusqu'au niveau 3.</p></div></div>
+    <div class="bx"><h3>Confirmation par l'évaluation de fin de dossier</h3><div class="in" style="overflow-x:auto">${confC}</div>
+      <details><summary>Réussite de la classe question par question</summary><div class="in" style="overflow-x:auto">${tabEv}</div></details></div>
+    <div class="bx"><h3>Carte complète des coups de pouce · pièce par pièce</h3>${carte || '<div class="in"><p class="vide">Pas de fiche de coups de pouce dans ce dossier.</p></div>'}</div>
+    <div class="kpis" style="grid-template-columns:1fr 1fr">
+      <div class="bx"><h3>Test d'entrée · prérequis les plus ratés</h3><div class="in">${tabPre}</div></div>
+      <div class="bx"><h3>Animation · questions les moins réussies</h3><div class="in" style="overflow-x:auto">${tabAn}</div></div>
+    </div>
+    <p class="note">Limite : un élève bloqué peut t'appeler au lieu d'ouvrir un coup de pouce, et toutes les questions n'ont pas de coups de pouce. L'outil sous-estime donc un peu les difficultés : c'est pour ça qu'il les croise avec l'évaluation.</p></div>`;
+  blChoix(c, chs, ch, vueDifficultes);
+}
+
+/* ---------- Classe fictive ---------- */
+function blDossiers(c){ return CH ? [CH] : []; }
+function alea(graine){ let s = 7; for (const c of graine) s = (s * 31 + c.charCodeAt(0)) >>> 0; return () => { s = (s * 1664525 + 1013904223) >>> 0; return s / 4294967296; }; }
+/* nom, test d'entrée /10, évaluation /20 visée, note d'investissement, chemin essentiel */
+const ELEVES = [
+  ["Bastien Leroux", 9, 15.5, 17, false], ["Inès Caradec", 4, 10.5, 14, false], ["Kylian Morvan", 6, 12, 15.5, false],
+  ["Lucas Hébert", 3, 9, 13, false], ["Maël Guéguen", 7, 13, 15, false], ["Nathan Delaunay", 8, 16, 18, false],
+  ["Noah Ferrand", 4, 7, 9, true], ["Paul Quéré", 6, 14.5, 16, false], ["Sacha Lemoine", 5, 11, 14, false],
+  ["Tom Brégeon", 9, 13, 15, false], ["Yanis Rolland", 7, 12.5, 14.5, false], ["Enzo Vasseur", 2, 9.5, 12.5, false],
+  ["Hugo Tanguy", 6, 10, 11.5, false]
+];
+const EVAL = [["Q1", 1.5, "APP", .85], ["Q2", 2, "REA", .8], ["Q3", 2, "ANA", .6], ["Q4", 2, "REA", .7], ["Q5", 1.5, "VAL", .55],
+  ["Q6", 2, "REA", .75], ["Q7", 2, "ANA", .5], ["Q8", 2, "REA", .65], ["Q9", 2.5, "ANA", .45], ["Q10", 2.5, "VAL", .4]];
+/* Questions rendues volontairement difficiles dans la démonstration (pour illustrer les diagnostics) */
+const DUR = { "Activité 3|A6 (b)": 1.6, "Activité 3|A6 (c)": 1.3, "Activité 2|A5 (b)": 1.1, "Exercice 4|Q4 (b)": 1.4, "Activité 4|B4 (c)": 1.0, "Activité 1|B5": .8, "Exercice 2|Q5 (b)": .9 };
+async function blDonnees(c, ch){
+  const test = (REV.tests || []).find(t => t.site === "et" && t.chapitre === DOSSIER) || { id: "test", fiches: [], nb: 10 };
+  const Q = (ch.competences && ch.competences.questions) || {}, chapId = ch.verrou.id;
+  const pouceDocs = ch.docs.filter(d => d.format === "pouce" && !/approfondissement/i.test(d.titre));
+  const ev = { titre: "Évaluation – " + DOSSIER, classe: c.id, dossier: DOSSIER };
+  const el = [], P = {}, AT = {}, tests = [], copies = {}, lignes = [];
+  ELEVES.forEach(([nom, te, note, inv, ess], i) => {
+    const uid = "demo-et2-" + (i + 1), login = "demo.et2." + (i + 1), e = { uid, login, nom }, r = alea(nom), cap = note / 20;
+    el.push(e);
+    /* test d'entrée et fiches de révision */
+    const nb = Math.min(4, 10 - te), fic = (test.fiches || []).slice(), aRevoir = [];
+    const ordre = ["puissances-de-10-et-conversions", "rendement", "energie-puissance-et-duree", "isoler-une-grandeur-dans-une-formule", "pourcentages", "puissance-electrique"].filter(f => fic.includes(f));
+    for (let k = 0; k < nb && k < ordre.length; k++) aRevoir.push(ordre[(k + (i % 2)) % ordre.length]);
+    const fiches = aRevoir.map((f, k) => ({ id: f, fait: (nom === "Noah Ferrand" && k > 0) ? null : { date: 1 } }));
+    const t = { uid, test: test.id, score: te, sur: 10, aRevoir, fiches, pret: fiches.every(x => x.fait) };
+    tests.push(t);
+    /* évaluation : notes par question */
+    const q = {}, max = {}, comp = {};
+    EVAL.forEach(([k, m, cp, f]) => { max[k] = m; comp[k] = cp; const p = Math.max(0, Math.min(1, cap + (f - 0.63) * 0.55 + (r() - 0.5) * 0.22)); q[k] = Math.round(p * m * 2) / 2; });
+    copies[login] = [{ ev, cp: { q, max, comp } }];
+    /* pièces travaillées et coups de pouce */
+    AT[uid] = {}; let nq = 0, n3 = 0;
+    pouceDocs.forEach(d => {
+      const num = numDoc(d.titre); if (ess && /Exercice [34]/.test(num || "")) return;
+      AT[uid][d.lie] = Date.now() - 864e5 * (20 - i % 5);
+      const niveaux = {}, qs = Object.keys(Q[num] || {});
+      const parents = new Set(qs.map(x => (x.match(/^(.*\S)\s+\([a-h]\)$/) || [])[1]).filter(Boolean));
+      qs.filter(x => !parents.has(x)).forEach(x => { const dur = DUR[num + "|" + x] || 0;
+        const z = (1 - cap) * 1.5 + dur + (r() - 0.72) * 1.3; const n = z > 2.0 ? 3 : z > 1.5 ? 2 : z > 1.1 ? 1 : 0;
+        if (n) { niveaux[x] = n; nq++; if (n >= 3) n3++; } });
+      P[uid + "__" + d.pouce] = { niveaux };
+    });
+    /* animation */
+    const rep = {}; Object.keys(Q.Animation || {}).forEach((x, k) => { const z = cap + (r() - 0.5) * 0.5 - (k % 4 === 3 ? 0.25 : 0);
+      rep[x] = z > 0.42 ? { ok: true, t: 1 } : z > 0.3 ? { ok: true, t: 2 } : { ok: false, t: 2 }; });
+    P[uid + "__anim:" + chapId] = { reponses: rep };
+    /* ligne du bilan (mêmes champs que prof.html) */
+    const pe = te / 10; let pts = 0, sur = 0; Object.keys(max).forEach(k => { sur += max[k]; pts += q[k]; });
+    const ps = pts / sur;
+    lignes.push({ e, test: t, pe, ge: blGroupe(pe, BL_SEUILS.entree), fiches: t.fiches, pret: t.pret, ps, pts, sur, gs: blGroupe(ps, BL_SEUILS.sortie), inv, ess, statut: null, nq, n3 });
+  });
+  return { el, test, tests, evs: [ev], copies, lignes, P, AT, pouceDocs, chapId };
+}
+
+/* ---------- Démarrage ---------- */
+const vue = v => { document.querySelectorAll(".vues button").forEach(b => b.setAttribute("aria-pressed", b.dataset.v === v));
+  try { history.replaceState(null, "", "#" + v); } catch(_) {}
+  return v === "diff" ? vueDifficultes(C, CH) : vueBilan(C, CH); };
+document.querySelectorAll(".vues button").forEach(b => b.onclick = () => vue(b.dataset.v));
+Promise.all([fetch("catalogue-v2.json?v=20261212").then(r => r.json()), fetch("revisions.json?v=20261212").then(r => r.json())]).then(([cat, rev]) => {
+  REV = rev; const k = cat.classes.find(x => x.id === "et"); CH = k && k.chapitres.find(ch => ch.titre === DOSSIER);
+  if (!CH) { $("#app").innerHTML = `<p class="empty">Dossier de démonstration introuvable.</p>`; return; }
+  vue(location.hash === "#diff" ? "diff" : "bilan");
+}).catch(() => { $("#app").innerHTML = `<p class="empty">Préparation impossible. Rechargez la page.</p>`; });
+</script>
+</body>
+</html>
