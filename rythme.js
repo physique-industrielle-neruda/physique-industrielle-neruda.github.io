@@ -135,6 +135,11 @@ function declarationsProf(items, devDoc, r){
       const i = qs.indexOf(y.qs[y.qs.length - 1]); if (i < 0) return;
       out.push({ t, at: (toMs(d.at) || t) + 1, arret: { num: y.num, q: i + 1 < qs.length ? qs[i + 1] : "fini" }, prof: true });
     }); });
+  /* 14/12/2026 : position corrigée par le professeur (r.arretProf = { <séance t>: arret }), prioritaire sur la réponse de l'élève
+     à cette séance (erreur de clic, ex. Yann P., 2CIM). Une réponse plus récente de l'élève reste prioritaire. */
+  const ap = (r && r.arretProf) || {};
+  Object.keys(ap).map(Number).forEach(t => { if (!(t > 0) || !ap[t] || !ap[t].num) return;
+    const d = liste[t]; out.push({ t, at: ((d && toMs(d.at)) || t) + 2, arret: ap[t], prof: true }); });
   return out;
 }
 /* 04/12/2026 : tpJ = TP dans la jauge (CIRA, CIM) → le TP est une pièce « papier » comme une activité (parties, questions) */
