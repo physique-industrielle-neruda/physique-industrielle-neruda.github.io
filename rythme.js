@@ -61,7 +61,7 @@ const finJourMs = t => { const d = new Date(t); d.setHours(23, 59, 59, 999); ret
 export const VERIF_PROF_DEPUIS = Date.parse("2026-12-10T15:30:00+01:00");
 export const tachePapier = (items, y) => { const it = y && y.num ? items.find(z => z.num === y.num) : null; return !!(it && it.corrige); };
 export function devoirAVerifier(items, x){
-  if ((x.taches || []).some(y => !y.num || !y.complet)) return true;
+  if ((x.taches || []).some(y => !y.prep && (!y.num || !y.complet))) return true;   // 14/12/2026 : complément de révision (prep) jamais vérifié
   return (!x.suiv || x.suiv >= VERIF_PROF_DEPUIS) && (x.taches || []).filter(y => !y.prep).some(y => tachePapier(items, y));
 }
 export function statutsMaison(items, devDoc, r, seancesCours, now){
@@ -78,7 +78,7 @@ export function statutsMaison(items, devDoc, r, seancesCours, now){
     const sansRep = !liste[t] && !perso[t], lr = limiteRep(t);
     const tard = !sansRep && !perso[t] && lr && (toMs(liste[t].at) || 0) > lr;
     const d = sansRep ? { type: "travail", taches: [], min: 0, sansReponse: true } : { ...liste[t] }, p = perso[t];
-    if (p) { d.taches = [{ quoi: p.quoi, min: +p.min || 15, prof: true }]; d.min = +p.min || 15; d.type = "travail"; }
+    if (p) { d.taches = [{ quoi: p.quoi, min: +p.min || 20, prof: true }]; d.min = +p.min || 20; d.type = "travail"; }
     const abs = absentA(r, t) || d.type === "rattrapage";
     if (abs && d.type === "travail") d.type = "rattrapage";
     const suiv = ts.find(x => x > t + 60e3), evaluable = d.type === "travail";

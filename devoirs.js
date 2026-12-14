@@ -3,14 +3,17 @@
    - En fin de cours, le professeur coche « J'ai cours » dans son appli (séance enregistrée dans deblocages/rythme_<dossier>_<uid>).
    - Chez chaque élève, le site ouvre aussitôt (ou à la connexion suivante) la fenêtre « Où t'es-tu arrêté ? » :
      la pièce en cours (activité, exercice…) et, pour une activité, la prochaine question à faire (A1, A2… B5).
-   - Le site calcule le devoir (environ 15 min, 20 min au plus) à partir des durées indicatives du dossier
+   - Le site calcule le devoir (14/12/2026 : 20 min au moins, 30 min au plus, tous les dossiers) à partir des durées indicatives du dossier
      (parties A, B… d'une activité, réparties sur leurs questions) et l'affiche avec sa durée dans « Mon travail à faire ».
    - Enregistrement : pointsdecours/<uid>__devoir:<dossier>  { type: "devoir", liste: { <séance t>: { arret, taches, min, type, at } } }.
      La partie déclarée ne fait JAMAIS avancer la jauge (seul le travail vérifié compte).
    - Vérification et note : rythme.js (statutsMaison, critère « Maison »). Pronote garde la trace collective et l'annonce de l'évaluation. */
-import { toMs, heures, devoirId, absentA, tpDansJauge } from "./rythme.js?v=20261214a";
+import { toMs, heures, devoirId, absentA, tpDansJauge } from "./rythme.js?v=20261214b";
 
-export const BUDGET = 15, MAX = 20;
+/* 14/12/2026 : devoir de 20 à 30 min (cible 25). En dessous de 20 min, complément de révision (jamais vérifié). */
+export const MIN = 20, BUDGET = 25, MAX = 30;
+const LIM = { min: MIN, budget: BUDGET, max: MAX };
+const tacheRev = min => ({ quoi: "Révise : relis la partie de « L'essentiel du dossier » déjà vue et refais un exemple de tête, ou fais des cartes de révision (rubrique « Réviser »).", min, complet: true, prep: true, rev: true });
 const arrondi = m => Math.max(5, Math.round(m / 5) * 5);
 export const estActivite = x => !!(x && x.corrige && !x.tp && /^Activit/i.test(x.num));
 const estPapier = x => !!(x && x.corrige && !x.tp);   // activité ou exercice : vérifié par le professeur
@@ -63,7 +66,7 @@ function tache(x, min, extra){
          ou { attente: true } = « j'ai fini ce que j'avais commencé, j'attends la vérification du professeur ». */
 /* 08/12/2026 : pièce annoncée par le professeur pour la séance suivante (séance.suivante, dossiers à ordre libre).
    Si c'est un TP pas encore fait : devoir commun à TOUTE la classe de le lire avant de venir (sinon déséquilibre entre binômes),
-   toujours ajouté au devoir habituel (même au-delà de 20 min), hors jauge, jamais vérifié. */
+   ajouté au devoir habituel, hors jauge, jamais vérifié ; 14/12/2026 : le devoir habituel est réduit d'autant (total 20 à 30 min). */
 const tachePrep = x => ({ num: x.num, titre: x.titre, min: 10, complet: true, prep: true,
   quoi: "prépare-le pour la prochaine séance : lis la situation déclenchante, l'énoncé et les questions de la partie A (le TP se fait en classe)" + (x.prep ? " ; " + x.prep : "") });   // 10/12/2026 : x.prep = complément du catalogue (ex. un outil à voir)
 function annonce(e){
@@ -77,11 +80,11 @@ export function calculer(ch, e, arret){
   /* Devoir habituel calculé SANS le TP annoncé (ni son point de cours) : l'élève qui a fini continue la boucle
      (point de cours, exemples…) ; la lecture du TP s'ajoute pour tout le monde, hors jauge et jamais vérifiée. */
   const sansTP = e.items.filter(y => y !== A && !(y.pdc && String(y.num).replace(/^Point de cours\s*[–-]\s*/, "") === A.num));
-  const r0 = calculer0(ch, { ...e, items: sansTP }, arret);
+  const r0 = calculer0(ch, { ...e, items: sansTP }, arret, { min: MIN - 10, budget: BUDGET - 10, max: MAX - 10 });
   return { ...r0, min: (r0.min || 0) + 10, taches: (r0.taches || []).concat([tachePrep(A)]) };
 }
-function calculer0(ch, e, arret){
-  arret = arret || {};
+function calculer0(ch, e, arret, L){
+  arret = arret || {}; L = L || LIM;
   const tpJ = tpDansJauge(ch), estPapier = x => !!(x && x.corrige && (!x.tp || tpJ));   // 04/12/2026 : TP = pièce papier en CIRA/CIM
   /* 04/12/2026 : arrêt sur un TP (CIRA, CIM) : s'il reste une partie, le devoir est de finir le TP ;
      s'il est fini, on repart de la pièce qui suit le TP (souvent son point de cours, qui attend le corrigé). */
@@ -94,15 +97,21 @@ function calculer0(ch, e, arret){
   /* 11/12/2026 : seul le frein (actif) arrête l'élève en avance. Frein retiré (CIRA, Acides, bases et pH) : l'élève en avance
      continue sa boucle (point de cours, exemples…) au lieu de n'avoir que du facultatif. */
   if (e.frein)
-    return { type: "avance", min: 10, taches: [{ quoi: "Facultatif : tu es en avance. Fais les cartes de révision du dossier (rubrique « Réviser ») ou un « Côté terrain ★ ».", min: 10, complet: false }] };
+    return { type: "avance", min: L.min, taches: [{ quoi: "Facultatif : tu es en avance. Fais les cartes de révision du dossier (rubrique « Réviser ») ou un « Côté terrain ★ ».", min: L.min, complet: false }] };
   const items = e.items.filter(x => (!x.tp || tpJ) && !x.parcours && !(e.ess && x.horsEss));
   const iA = arret.num ? items.findIndex(x => x.num === arret.num) : -1;
-  const taches = []; let tot = 0, attente = false, bloque = null, premierPapier = true, saute = false;
+  const taches = []; let tot = 0, attente = false, bloque = null, premierPapier = true, saute = false, horsBoucle = false;
+  /* 14/12/2026 : le devoir ne s'appuie jamais sur ce que le professeur doit encore vérifier : activité ou TP en attente de
+     vérification → on saute le reste de sa boucle (point de cours, exemples, exercices) jusqu'à l'activité ou au TP suivant. */
+  const debutBoucle = y => !!(y && (y.tp || estActivite(y)));
   for (let k = 0; k < items.length; k++) {
-    const x = items[k]; if (x.fait) continue;
+    const x = items[k];
+    if (horsBoucle) { if (debutBoucle(x)) horsBoucle = false; else { if (!x.fait) bloque = bloque || x; continue; } }
+    if (x.fait) continue;
     if (x.pdc) {   // le point de cours s'ouvre avec le corrigé de son activité ou de son TP
       const src = e.items.find(y => y.num === x.num.replace(/^Point de cours\s*[–-]\s*/, ""));
-      if (src && !src.fait) { bloque = x; if (iA > k) { saute = true; continue; } break; }
+      /* 14/12/2026 : point de cours qui attend le corrigé : on le saute et l'élève continue (exemple, exercice, activité suivante) */
+      if (src && !src.fait) { bloque = x; if (iA > k) saute = true; continue; }
     }
     /* Boucle dont le point de cours attend un corrigé : on saute jusqu'à la pièce déclarée par l'élève */
     if (saute && k < iA) continue;
@@ -111,19 +120,19 @@ function calculer0(ch, e, arret){
     if (estPapier(x)) {
       const avant = iA >= 0 ? k < iA : arret.attente && premierPapier;
       premierPapier = false;
-      if (avant) { attente = true; continue; }   // déjà fait, attend la vérification
+      if (avant) { attente = true; if (debutBoucle(x)) horsBoucle = true; continue; }   // déjà fait, attend la vérification
       if (k === iA) {
         if (x.parties && arret.q) {
-          if (arret.q === "fini") { attente = true; continue; }
+          if (arret.q === "fini") { attente = true; if (debutBoucle(x)) horsBoucle = true; continue; }
           const r = resteActivite(x, arret.q); reste = r.min; extra = { qs: r.qs, complet: true };
-        } else if (arret.etat === "fini") { attente = true; continue; }
+        } else if (arret.etat === "fini") { attente = true; if (debutBoucle(x)) horsBoucle = true; continue; }
         else if (arret.etat === "commence") { reste = reste / 2; extra = { commence: true }; }
       }
       /* Activité pas commencée ou reprise : la suite (point de cours) ne s'ouvrira qu'avec le corrigé */
     } else if (x.anim) reste = x.duree * 60 * (1 - (x.part || 0));
     /* 04/12/2026 : TP pas encore commencé : il se fait en classe (mesures), rien à en faire à la maison */
     if (x.tp && k !== iA) { if (taches.length) break;
-      return { type: "attente", min: 10, taches: [{ ...tachePrep(x), complet: false }] }; }
+      return { type: "attente", min: L.min, taches: [{ ...tachePrep(x), complet: false }, tacheRev(L.min - 10)] }; }
     /* 04/12/2026 : TP commencé en classe (mesures faites) : le devoir est de finir tout le TP, pas seulement 15 min */
     if (x.tp && x.parties && k === iA && !taches.length) {
       const r = extra && extra.qs ? extra.qs : questions(x), m = r.reduce((a, y) => a + y.min, 0);
@@ -131,21 +140,23 @@ function calculer0(ch, e, arret){
         quoi: (r.length && extra && extra.qs ? "reprends à la question " + r[0].q + " et " : "") + "termine le TP (mesures déjà faites ; Excel possible chez toi)" });
       tot += m; break;
     }
-    if (tot >= BUDGET - 3) break;
-    const dispo = MAX - tot;
+    if (tot >= L.min) break;
+    const dispo = L.max - tot;
     if (reste <= dispo + 1e-6) { const t = tache(x, reste, extra); taches.push(t); tot += reste; if (estPapier(x)) break; continue; }
-    if (x.parties) {   // activité trop longue : on coupe sur les questions, environ 15 min
+    if (x.parties) {   // activité trop longue : on coupe sur les questions, sans dépasser le maximum (30 min)
       const qs = extra && extra.qs ? extra.qs : questions(x), pris = []; let m = 0;
-      for (const y of qs) { if (pris.length && m + y.min > Math.max(BUDGET - tot, 8) + 2) break; pris.push(y); m += y.min; }
+      for (const y of qs) { if (pris.length && tot + m + y.min > L.max + 1e-6) break; pris.push(y); m += y.min; }
       taches.push(tache(x, m, { qs: pris, complet: pris.length === qs.length })); tot += m; break;
     }
-    if (x.anim) { const m = Math.max(BUDGET - tot, 8); taches.push(tache(x, m, { complet: false })); tot += m; break; }
+    if (x.anim) { const m = Math.max(L.budget - tot, 5); taches.push(tache(x, m, { complet: false })); tot += m; break; }
     if (!taches.length) { taches.push(tache(x, reste, extra)); tot += reste; }
     break;
   }
-  if (taches.length) return { type: "travail", min: arrondi(tot), taches };
-  if (attente || bloque) return { type: "attente", min: 10, taches: [{ quoi: "Rien de nouveau à commencer : ton travail attend la vérification du professeur. Relis la partie de « L'essentiel du dossier » déjà vue et refais un exemple de tête.", min: 10, complet: false }] };
-  return { type: "avance", min: 10, taches: [{ quoi: "Tout est fait : révise avec les cartes de révision du dossier (rubrique « Réviser »).", min: 10, complet: false }] };
+  if (taches.length) { const s = arrondi(tot);   // 14/12/2026 : jamais moins de 20 min (complément de révision)
+    if (s < L.min) { taches.push(tacheRev(L.min - s)); return { type: "travail", min: L.min, taches }; }
+    return { type: "travail", min: s, taches }; }
+  if (attente || bloque) return { type: "attente", min: L.min, taches: [{ quoi: "Rien de nouveau à commencer : ton travail attend la vérification du professeur. Relis la partie de « L'essentiel du dossier » déjà vue et refais un exemple de tête, puis fais des cartes de révision (rubrique « Réviser »).", min: L.min, complet: false }] };
+  return { type: "avance", min: L.min, taches: [{ quoi: "Tout est fait : révise avec les cartes de révision du dossier (rubrique « Réviser »).", min: L.min, complet: false }] };
 }
 /* Tâche de fin de TP (04/12/2026) : complet false → toujours « À vérifier » par le professeur */
 export const tacheTP = (x, q, min) => ({ num: x.num, titre: x.titre, tp: true, complet: false, min,
@@ -217,7 +228,7 @@ export function creerDevoirs(ctx){
       if (sTP && !abs && (!rTP || rTP.type === "travail")) dv = { type: "libre", min: 0, taches: [{ quoi: "Ce soir, ton seul travail est de finir le TP (voir « Mon travail à faire »). Rien de plus sur le dossier.", min: 0, complet: false }] };
       ov.innerHTML = `<div class="dv-box" role="dialog" aria-modal="true" aria-label="Où t'es-tu arrêté ?">
         ${abs ? `<h2>📝 Tu n'étais pas en cours le ${esc(jour)}</h2>
-        <p class="dv-sous">${esc(ch.titre)}. Cette séance ne compte pas contre toi dans ta note d'investissement. Ta jauge, elle, continue d'avancer (la date de l'évaluation ne change pas) : voici un rattrapage d'environ 15 min pour revenir à jour. Indique où tu en es.</p>`
+        <p class="dv-sous">${esc(ch.titre)}. Cette séance ne compte pas contre toi dans ta note d'investissement. Ta jauge, elle, continue d'avancer (la date de l'évaluation ne change pas) : voici un rattrapage de 20 à 30 min pour revenir à jour. Indique où tu en es.</p>`
         : `<h2>📝 Fin de séance : où t'es-tu arrêté ?</h2>
         <p class="dv-sous">${esc(ch.titre)} · séance du ${esc(jour)}. Ta réponse fait avancer ta jauge (en clair, jusqu'à la vérification par ton professeur) et sert à calculer ton travail pour la prochaine séance. Indique bien la prochaine question à faire.</p>`}
         <label for="dv-p">Je travaille sur</label>
