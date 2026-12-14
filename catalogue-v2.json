@@ -1395,6 +1395,7 @@
     {
      "num": "",
      "titre": "Le moteur asynchrone",
+     "demandes": true,
      "docs": [
       {
        "titre": "Prérequis",
