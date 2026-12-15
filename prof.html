@@ -490,9 +490,40 @@ async function unwrap(d){
   return tob64(raw);
 }
 
+/* 15/12/2026 : dossier ouvert tout seul après le test d'entrée (rythme.ouvertureTest). Chez l'élève, l'ouverture est immédiate ;
+   ici, dès qu'une classe est affichée, on enregistre l'ouverture (date du test) et on démarre le suivi du rythme.
+   Pour refermer le dossier d'un élève : refermer aussi son test d'entrée. */
+let AUTO_STOP = [];
+const testOuvreur = ch => ch && ch.verrou && ch.rythme && ch.rythme.ouvertureTest ? (REV.tests || []).find(t => t.verrou && t.verrou.wkt && t.verrou.chap === ch.verrou.id) || null : null;
+function autoTest(c){
+  AUTO_STOP.forEach(f => f()); AUTO_STOP = [];
+  if (!c || BUREAU || !MAITRE) return;
+  const k = CAT.classes.find(x => x.id === c.site), L = (k ? k.chapitres : []).filter(ch => testOuvreur(ch) && (!ch.rythme.groupes || ch.rythme.groupes.includes(c.id)));
+  if (!L.length) return;
+  const el = elevesDe(c); let D = null, T = null, occupe = false;
+  const go = async () => {
+    if (!D || !T || occupe) return; occupe = true;
+    try { const batch = writeBatch(db); let n = 0;
+      for (const ch of L) { const t = testOuvreur(ch), id = ch.verrou.id, faits = el.filter(e => T[e.uid + "|" + t.id] && D[e.uid + "|" + t.verrou.id]);
+        if (!faits.length) continue;
+        const ouv = faits.filter(e => !D[e.uid + "|" + id]);
+        if (ouv.length) { const cle = await unwrap({ corrige: ch.verrou });
+          ouv.forEach(e => { const d = T[e.uid + "|" + t.id].date; n++; batch.set(doc(db, "deblocages", id + "_" + e.uid), { uid: e.uid, doc: id, classe: c.id, cle, at: d && d.toMillis ? new Date(d.toMillis()) : serverTimestamp() }); }); }
+        const rid = "rythme:" + id, der = el.map(e => D[e.uid + "|" + rid]).filter(Boolean).sort((a, b) => (b.seances || []).length - (a.seances || []).length)[0] || {};
+        el.filter(e => !D[e.uid + "|" + rid]).forEach(e => { n++; batch.set(doc(db, "deblocages", rythmeDocId(id, e.uid)), { uid: e.uid, doc: rid, classe: c.id, seances: der.seances || [], evalDate: der.evalDate || "", maj: serverTimestamp() }, { merge: true }); });
+      }
+      if (n) await batch.commit();
+    } catch(x) { console.error(x); }
+    occupe = false;
+  };
+  AUTO_STOP = [onSnapshot(collection(db, "deblocages"), s => { D = {}; s.forEach(x => { const v = x.data(); D[v.uid + "|" + v.doc] = v; }); go(); }, () => {}),
+    onSnapshot(collection(db, "tests"), s => { T = {}; s.forEach(x => { const v = x.data(); T[v.uid + "|" + v.test] = v; }); go(); }, () => {})];
+}
+const noteAuto = ch => testOuvreur(ch) ? " <b>Dans ce dossier, rien à faire :</b> ouvre seulement le test d'entrée. Dès qu'un élève l'a envoyé, son dossier s'ouvre et le suivi du rythme démarre tout seul." : "";
+
 /* ---------- Accueil : les classes ---------- */
 function home(){
-  PORTEE = null;
+  PORTEE = null; autoTest(null);
   try { rappelsProf(null); } catch(_) {}
   stack = [[home, []]]; setBar("Corrigés", "Mes classes", false);
   if (!CLASSES.length) {
@@ -514,7 +545,7 @@ function home(){
 /* ---------- Une classe ---------- */
 function classe(id, tab){
   const c = CLASSES.find(x => x.id === id); if (!c) return home();
-  PORTEE = c;
+  PORTEE = c; autoTest(c);
   try { rappelsProf(c); } catch(_) {}
   setBar(c.nom, tab === "jour" ? "Tableau de bord de la séance" : tab === "rythme" ? "Jauges de la classe" : tab === "corriges" ? "Corrigés à débloquer" : tab === "evaluations" ? "Évaluations corrigées" : tab === "tests" ? "Tests d'entrée" : tab === "pdc" ? "Points de cours" : tab === "competences" ? "Profils de compétences" : "Élèves et comptes", true);
   const tabs = `<div class="tabs" role="tablist">${chapsJour(c).length ? `<button role="tab" aria-selected="${tab==="jour"}" data-t="jour">Aujourd'hui</button><button role="tab" aria-selected="${tab==="rythme"}" data-t="rythme">Rythme</button>` : ""}<button role="tab" aria-selected="${tab==="corriges"}" data-t="corriges">Corrigés</button><button role="tab" aria-selected="${tab==="evaluations"}" data-t="evaluations">Évaluations</button>${testsClasse(c).length ? `<button role="tab" aria-selected="${tab==="tests"}" data-t="tests">Tests</button>` : ""}${chapsCompetences(c).length ? `<button role="tab" aria-selected="${tab==="competences"}" data-t="competences">Compétences</button>` : ""}<button role="tab" aria-selected="${tab==="eleves"}" data-t="eleves">Élèves</button></div>`;
@@ -1085,7 +1116,7 @@ function rythmePanel(c, g, el, getP, rerender){
     /* 25/11/2026 : garde-fou — tant que le dossier est verrouillé pour toute la classe, pas de démarrage ni de séance cochée */
     const dosOuvert = !ch.verrou || el.some(e => (AT[e.uid] || {})[ch.verrou.id]);
     const bloque = dosOuvert ? "" : ' disabled title="Ouvre d\'abord le dossier"';
-    const msgBloque = dosOuvert ? "" : `<p class="note" style="color:#C55A11"><b>🔒 Ouvre d'abord le dossier</b> (onglet Corrigés, colonne « Accès au chapitre ») : tant qu'il est verrouillé, les séances ne sont pas comptées.</p>`;
+    const msgBloque = dosOuvert ? "" : `<p class="note" style="color:#C55A11"><b>🔒 Ouvre d'abord le dossier</b> (onglet Corrigés, colonne « Accès au chapitre ») : tant qu'il est verrouillé, les séances ne sont pas comptées.${noteAuto(ch)}</p>`;
     const contenu = R.items.reduce((s, x) => s + (enJauge(x) ? x.duree : 0), 0), marge = R.marge ?? 1;
     let h = `<p class="sec">Rythme du dossier et note d'investissement</p><div class="card ry">`;
     if (!actif) return h + `<p class="note">Travail en autonomie prévu : ${heures(contenu)} + ${heures(marge)} de marge = <b>${heures(contenu + marge)}</b>${aTP ? (tpJ ? " (TP compris)" : " (les TP sont hors jauge)") : ""}. Le suivi n'est pas encore démarré : les élèves ne voient pas encore la jauge.</p>
@@ -1521,7 +1552,7 @@ function paneJour(c){
     const kF = A.commun(), freinBtn = `<div class="jr"><span class="n"><b>Frein des élèves en avance : ${kF.sansFrein ? "retiré" : "activé"}</b><small>${kF.sansFrein ? "les élèves en avance continuent sans attendre la séance suivante" : "plus d'1 h d'avance : la suite attend la séance suivante"}</small></span>`
       + btn(kF.sansFrein ? "Remettre le frein" : "Retirer le frein", () => { if (!confirm(kF.sansFrein ? "Remettre le frein pour toute la classe dans ce dossier ?" : "Retirer le frein pour toute la classe dans ce dossier ? Les élèves en avance pourront continuer sans attendre la séance suivante.")) return; A.ecrireTous({ sansFrein: !kF.sansFrein }, kF.sansFrein ? "Frein remis." : "Frein retiré pour cette classe."); }) + `</div>`;
     if (lance && !R.tournants) h += freinBtn;
-    if (!dosOuvert) h += `<p class="note" style="color:#C55A11"><b>🔒 Ouvre d'abord le dossier</b> (colonne « Dossier » du tableau) : tant qu'il est verrouillé, les séances ne sont pas comptées.</p>`;
+    if (!dosOuvert) h += `<p class="note" style="color:#C55A11"><b>🔒 Ouvre d'abord le dossier</b> (colonne « Dossier » du tableau) : tant qu'il est verrouillé, les séances ne sont pas comptées.${noteAuto(ch)}</p>`;
     h += `</div>`;
     const hSea = h; h = h0;
 

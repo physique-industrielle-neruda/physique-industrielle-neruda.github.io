@@ -1470,7 +1470,7 @@ function fenetreOuverture(c, ch){
     <p class="oral-pied">Cette fenêtre s'affiche à chaque ouverture du site tant qu'il reste quelque chose à faire. Le rappel reste aussi sur la page d'accueil.</p>
     <button type="button" class="ouv-ok">J'ai compris</button></div>`;
   const fermer = () => { OUV_VUS.add(k); try { sessionStorage.setItem(k, "1"); } catch(_) {} ov.remove(); document.body.style.overflow = "";
-    if (!demoCoteProf()) setTimeout(() => { if (!document.querySelector(".donnees-ov") && !demoCoteProf()) DEV.verifier(); }, 0); };
+    if (!demoCoteProf()) setTimeout(() => { if (!document.querySelector(".donnees-ov") && !demoCoteProf() && !VUE_REV) DEV.verifier(); }, 0); };
   ov.querySelector(".ouv-ok").onclick = fermer;
   if (M) ov.querySelectorAll(".rap-lien").forEach(b => b.onclick = () => { fermer(); guideOuvrir(c, ch, M.manque[+b.dataset.k]); });
   document.body.appendChild(ov); document.body.style.overflow = "hidden";
@@ -1628,7 +1628,7 @@ function renderDossierNv(view, c, ch, docs){
   if (!ok) {
     const t = testDuChapitre(c, ch);
     const p = document.createElement("p"); p.className = "nv-vide";
-    p.textContent = t ? "Fais d'abord le test d'entrée : le professeur ouvrira ensuite le dossier." : "Le professeur ouvrira ce dossier bientôt.";
+    p.textContent = t ? (testOuvreur(ch) ? "Fais d'abord le test d'entrée : le dossier s'ouvrira tout seul dès que tu l'auras envoyé." : "Fais d'abord le test d'entrée : le professeur ouvrira ensuite le dossier.") : "Le professeur ouvrira ce dossier bientôt.";
     box.appendChild(p);
     if (t) { const ol = document.createElement("ol"); ol.className = "nv-parcours"; ol.appendChild(nvEtape(c, { cle: key + "/Pour commencer", type: "Pour commencer", lab: "Pour commencer", titre: "Test d'entrée", docs: [], test: t, etat: eleve ? (MT[t.id] ? "fait" : "afaire") : null }, 1, true, true)); box.appendChild(ol); }
     return;
@@ -1705,7 +1705,7 @@ try { const t = localStorage.getItem("theme"); if (t) document.documentElement.s
 function render(){
   if (DEMO_GEN) return;   // démonstration : classes fictives en cours de préparation
   renderNav(); renderWho(); controleDonnees(); controleFiche();
-  if (!demoCoteProf()) setTimeout(() => { if (!document.querySelector(".donnees-ov") && !demoCoteProf()) DEV.verifier(); }, 0);   // 27/11/2026 : « Où t'es-tu arrêté ? »
+  if (!demoCoteProf()) setTimeout(() => { if (!document.querySelector(".donnees-ov") && !demoCoteProf() && !VUE_REV) DEV.verifier(); }, 0);   // 27/11/2026 : « Où t'es-tu arrêté ? »
   document.body.classList.add("nv");
   { const pd = $("#demoProf"); if (pd) pd.hidden = !(S.demo && current === "demo-appli"); }
   if (demoCoteProf()) { VUE_REV = null; $("#searchBox").hidden = true; const v = $("#view"); v.innerHTML = ""; const b = demoBandeau(); if (b) v.appendChild(b); renderDemoProf(v); return; }
@@ -2212,10 +2212,30 @@ function fichesAFaire(){
   for (const t of testsVisibles()) { const r = MT[t.id]; if (r) n += (r.aRevoir || []).filter(f => !MF[cleF(t.id, f)]).length; }
   return n;
 }
+/* 15/12/2026 : dossier ouvert tout seul après le test d'entrée (rythme.ouvertureTest). La clé du dossier est enveloppée par la clé
+   du test (verrou.wkt) ; test ouvert par le prof + test envoyé → dossier ouvert et suivi du rythme démarré pour cet élève, sans clic.
+   L'appli prof enregistre ensuite la même chose dans Firestore (autoTest). */
+const CLES_TEST = {};
+const testOuvreur = ch => ch && ch.verrou && ch.rythme && ch.rythme.ouvertureTest ? (REV.tests || []).find(t => t.verrou && t.verrou.wkt && t.verrou.chap === ch.verrou.id) || null : null;
+function ouvertureTest(){
+  if (!eleveRev() || S.demo || S.tous || !CAT) return;
+  (CAT.classes || []).filter(c => c.id === S.site).forEach(c => c.chapitres.forEach(ch => {
+    const t = testOuvreur(ch); if (!t || !rythmeDe(ch)) return;
+    const id = ch.verrou.id, m = MT[t.id], kt = S.corr[t.verrou.id]; if (!m || !(kt || S.corr[id])) return;
+    if (!S.corr[id]) {
+      if (!CLES_TEST[id]) { const w = b64(t.verrou.wkt);
+        importKey(b64(kt)).then(k => crypto.subtle.decrypt({ name: "AES-GCM", iv: w.slice(0, 12), additionalData: enc.encode(id) }, k, w.slice(12)))
+          .then(x => { CLES_TEST[id] = btoa(String.fromCharCode(...new Uint8Array(x))); ouvertureTest(); render(); }).catch(() => {});
+        return; }
+      S.corr[id] = CLES_TEST[id]; S.corrAt[id] = m.date && m.date.toMillis ? m.date.toMillis() : Date.now();
+    }
+    if (!S.rythme[id]) S.rythme[id] = { uid: S.user.uid, doc: "rythme:" + id, seances: [], evalDate: "" };
+  }));
+}
 function suivreRevisions(uid){
   if (!testsVisibles().length) return;
   unsubRev.push(onSnapshot(query(collection(db, "tests"), where("uid", "==", uid)), snap => {
-    MT = {}; snap.forEach(x => { const v = x.data(); MT[v.test] = v; }); S.mtCharge = true; render();
+    MT = {}; snap.forEach(x => { const v = x.data(); MT[v.test] = v; }); S.mtCharge = true; ouvertureTest(); render();
   }, () => {}));
   unsubRev.push(onSnapshot(query(collection(db, "revisions"), where("uid", "==", uid)), snap => {
     MF = {}; snap.forEach(x => { const v = x.data(); MF[cleF(v.test, v.fiche)] = v; }); S.mfCharge = true; render();
@@ -2390,6 +2410,7 @@ async function ouvrirTest(t, apercu){
     box.innerHTML = `<div class="classhead"><h2>Test envoyé</h2></div>`
       + (aRevoir.length ? `<p>Merci ! ${aRevoir.length} fiche${aRevoir.length > 1 ? "s" : ""} de révision ${aRevoir.length > 1 ? "se sont ouvertes" : "s'est ouverte"} pour toi :</p><ul>${aRevoir.map(f => "<li>" + esc((REV.fiches[f] || {}).titre || f) + "</li>").join("")}</ul><p>Travaille-les avant le début du chapitre.</p>`
         : `<p>Merci ! Aucune fiche à revoir : tu es prêt pour le chapitre.</p>`)
+      + ((CAT.classes || []).some(c => c.chapitres.some(ch => { const x = testOuvreur(ch); return x && x.id === t.id && rythmeDe(ch); })) ? `<p><b>Le dossier « ${esc(t.chapitre)} » est maintenant ouvert.</b> Tu le trouveras sur ta page d'accueil.</p>` : "")
       + debriefHTML(T, rep, ok)
       + `<p>Tu retrouveras cette correction dans « Mes révisions ».</p><button class="btn" type="button" id="suite">${aRevoir.length ? "Voir mes fiches" : "Terminer"}</button>`;
     katex(box);
@@ -3307,6 +3328,7 @@ async function startSession(user){
       first = false; S.corr = now; S.corrAt = at; S.rythme = ry; S.chrono = chr;
       /* 08/12/2026 : ordre du dossier choisi par le professeur (rythme.ordreLibre, champ « ordre » du document rythme) */
       (CAT.classes || []).forEach(k => (k.chapitres || []).forEach(ch => { if (ch.rythme && ch.rythme.ordreLibre && ch.verrou) appliquerOrdre(ch, (ry[ch.verrou.id] || {}).ordre || []); }));
+      ouvertureTest();
       render();
     }, () => {});
     suivreRevisions(user.uid);
