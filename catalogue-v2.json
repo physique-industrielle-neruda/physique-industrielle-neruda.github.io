@@ -3620,11 +3620,20 @@
       },
       "items": [
        {
+        "num": "TP 1 – préparation",
+        "titre": "TP 1 – L'onduleur (préparation)",
+        "duree": 1.0,
+        "corrige": "et-onduleur-gradateur-et-alternateur-corrige-tp-1-l-onduleur-preparation",
+        "tp": true,
+        "tournant": true
+       },
+       {
         "num": "TP 1",
         "titre": "TP 1 – L'onduleur",
-        "duree": 4.0,
+        "duree": 3.0,
         "corrige": "et-onduleur-gradateur-et-alternateur-corrige-tp-1-l-onduleur-manipulation-et-compte-ren",
-        "tp": true
+        "tp": true,
+        "tournant": true
        },
        {
         "num": "Point de cours – TP 1",
@@ -3651,11 +3660,20 @@
         "corrige": "et-onduleur-gradateur-et-alternateur-corrige-exercice-1"
        },
        {
+        "num": "TP 2 – préparation",
+        "titre": "TP 2 – Le gradateur (préparation)",
+        "duree": 1.0,
+        "corrige": "et-onduleur-gradateur-et-alternateur-corrige-tp-2-le-gradateur-preparation",
+        "tp": true,
+        "tournant": true
+       },
+       {
         "num": "TP 2",
         "titre": "TP 2 – Le gradateur",
-        "duree": 4.0,
+        "duree": 3.0,
         "corrige": "et-onduleur-gradateur-et-alternateur-corrige-tp-2-le-gradateur-manipulation-et-compte-r",
-        "tp": true
+        "tp": true,
+        "tournant": true
        },
        {
         "num": "Point de cours – TP 2",
@@ -3682,11 +3700,20 @@
         "corrige": "et-onduleur-gradateur-et-alternateur-corrige-exercice-2"
        },
        {
+        "num": "TP 3 – préparation",
+        "titre": "TP 3 – L'alternateur du groupe de secours (préparation)",
+        "duree": 1.0,
+        "corrige": "et-onduleur-gradateur-et-alternateur-corrige-tp-3-l-alternateur-du-groupe-de-secours-pr",
+        "tp": true,
+        "tournant": true
+       },
+       {
         "num": "TP 3",
         "titre": "TP 3 – L'alternateur du groupe de secours",
-        "duree": 4.0,
+        "duree": 3.0,
         "corrige": "et-onduleur-gradateur-et-alternateur-corrige-tp-3-l-alternateur-du-groupe-de-secours-ma",
-        "tp": true
+        "tp": true,
+        "tournant": true
        },
        {
         "num": "Point de cours – TP 3",
@@ -3713,11 +3740,20 @@
         "corrige": "et-onduleur-gradateur-et-alternateur-corrige-exercice-3"
        },
        {
+        "num": "TP 4 – préparation",
+        "titre": "TP 4 – La chaîne d'un variateur (préparation)",
+        "duree": 1.0,
+        "corrige": "et-onduleur-gradateur-et-alternateur-corrige-tp-4-la-chaine-d-un-variateur-preparation",
+        "tp": true,
+        "tournant": true
+       },
+       {
         "num": "TP 4",
         "titre": "TP 4 – La chaîne d'un variateur",
-        "duree": 4.0,
+        "duree": 3.0,
         "corrige": "et-onduleur-gradateur-et-alternateur-corrige-tp-4-la-chaine-d-un-variateur-manipulation",
-        "tp": true
+        "tp": true,
+        "tournant": true
        },
        {
         "num": "Point de cours – TP 4",
@@ -3770,7 +3806,14 @@
        "donovan.f",
        "mathis.c"
       ],
-      "tpSepares": true
+      "tpEnJauge": true,
+      "devoirs": true,
+      "tournants": [
+       "TP 1",
+       "TP 2",
+       "TP 3",
+       "TP 4"
+      ]
      }
     },
     {

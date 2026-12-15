@@ -8,7 +8,7 @@
    - Enregistrement : pointsdecours/<uid>__devoir:<dossier>  { type: "devoir", liste: { <séance t>: { arret, taches, min, type, at } } }.
      La partie déclarée ne fait JAMAIS avancer la jauge (seul le travail vérifié compte).
    - Vérification et note : rythme.js (statutsMaison, critère « Maison »). Pronote garde la trace collective et l'annonce de l'évaluation. */
-import { toMs, heures, devoirId, absentA, tpDansJauge } from "./rythme.js?v=20261214b";
+import { toMs, heures, devoirId, absentA, tpDansJauge } from "./rythme.js?v=20261215b";
 
 /* 14/12/2026 : devoir de 20 à 30 min (cible 25). En dessous de 20 min, complément de révision (jamais vérifié). */
 export const MIN = 20, BUDGET = 25, MAX = 30;
@@ -188,12 +188,14 @@ export function creerDevoirs(ctx){
   const actifs = () => {
     const S = ctx.S(); if (!ctx.eleveRev() || (!S.mpCharge && !S.demo) || !ctx.CAT()) return [];
     return ctx.CAT().classes.filter(c => !S.site || c.id === S.site).flatMap(c => c.chapitres.map(ch => ({ c, ch })))
-      .filter(({ ch }) => ch.rythme && ch.rythme.devoirs && ctx.rythmeDe(ch) && ctx.chapOK(ch) && S.rythme[ctx.chapIdDe(ch)]);
+      .filter(({ ch }) => ch.rythme && ch.rythme.devoirs && !ch.rythme.tournants && ctx.rythmeDe(ch) && ctx.chapOK(ch) && S.rythme[ctx.chapIdDe(ch)]);
   };
   const docDe = ch => ctx.MP()[devoirId(ctx.chapIdDe(ch))] || null;
   const reponse = (ch, t) => { const d = docDe(ch); return d && d.liste && d.liste[t]; };
   /* Appelé après chaque affichage : fenêtre si une séance vient d'être cochée sans réponse */
+  const TOUR = ctx.tour || null;   // 15/12/2026 : dossiers à TP tournants (tournants.js)
   function verifier(){
+    if (!ouvert && !ctx.S().demo && TOUR && TOUR.verifier()) return;
     if (ouvert || ctx.S().demo) return;   // compte de démonstration : pas d'ouverture automatique, lien dans l'encadré
     /* 04/12/2026 : fin de TP d'abord (« Où en es-tu dans le TP ? »), puis la fin de cours du dossier */
     for (const { c, ch } of actifs()) {
@@ -328,6 +330,7 @@ export function creerDevoirs(ctx){
   }
   /* Encadré « Mon travail à faire » (dans la jauge du dossier) */
   function bloc(c, ch, e){
+    if (TOUR && TOUR.gerer(ch)) return TOUR.bloc(c, ch, e);
     if (!ch.rythme || !ch.rythme.devoirs || !ctx.eleveRev()) return "";
     const r = ctx.S().rythme[ctx.chapIdDe(ch)]; if (!r) return "";
     const s = derniereSeance(r), d = docDe(ch), lst = (e.maison || []);
@@ -359,6 +362,7 @@ export function creerDevoirs(ctx){
     return h + `</div>`;
   }
   function brancher(box, c, ch){
+    if (TOUR && TOUR.gerer(ch)) return TOUR.brancher(box, c, ch);
     const S = ctx.S(), r = S.rythme[ctx.chapIdDe(ch)], s = derniereSeance(r);
     const a = box.querySelector("[data-dv-dire]"); if (a && s) a.onclick = () => { reporte.delete(ch.titre + s.t); fenetre(c, ch, s); };
     const m = box.querySelector("[data-dv-modif]"); if (m && s) m.onclick = () => fenetre(c, ch, s, true);

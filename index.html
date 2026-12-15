@@ -473,8 +473,9 @@ import { getAuth, onAuthStateChanged, signInWithEmailAndPassword, signOut, setPe
 import { getFirestore, doc, getDoc, getDocs, setDoc as fbSetDoc, collection, query, where, onSnapshot, serverTimestamp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 import { profil as calcProfil, profilHtml, synthese, PROFIL_CSS, bilanAnnee, anneeHtml, ANNEE_CSS } from "./competences.js";
 import { creerBinomes } from "./binomes.js";
-import { etat as etatRythme, tpDansJauge, STATUTS, heures, exemplesId, itemDuDoc, rythmeDoc, oralCible, comDe, prevision, estApprenti, MAISON, persoDe, appliquerOrdre } from "./rythme.js?v=20261214b";
-import { creerDevoirs } from "./devoirs.js?v=20261214d";
+import { etat as etatRythme, tpDansJauge, STATUTS, heures, exemplesId, itemDuDoc, rythmeDoc, oralCible, comDe, prevision, estApprenti, MAISON, persoDe, appliquerOrdre } from "./rythme.js?v=20261215b";
+import { creerDevoirs } from "./devoirs.js?v=20261215b";
+import { creerTournants, estPrep, baseTP, etapeGuide } from "./tournants.js?v=20261215b";
 import { calculer as chronoCalc, seanceCourante, chronoPdc, CHRONO_ST, minTxt, ecartTxt } from "./chrono.js?v=20261202a";
 import { creerStore } from "./demo-store.js?v=1";
 
@@ -511,8 +512,9 @@ function toast(msg){ const t = $("#toast"); t.textContent = msg; t.style.display
 const BIN = creerBinomes({ db, doc, setDoc, getDocs, collection, query, where, onSnapshot, serverTimestamp, S: () => S, MP: () => MP, esc, toast, render: () => render() });
 document.head.insertAdjacentHTML("beforeend", "<style>" + BIN.css + "</style>");
 /* Travail à la maison, cahier de textes individuel (27/11/2026) : voir devoirs.js */
-const DEV = creerDevoirs({ db, doc, setDoc, serverTimestamp, esc, toast, S: () => S, MP: () => MP, CAT: () => CAT, render: () => render(), MAISON,
-  etatEleve: ch => etatEleve(ch), chapIdDe: ch => chapIdDe(ch), rythmeDe: ch => rythmeDe(ch), chapOK: ch => chapOK(ch), eleveRev: () => eleveRev() });
+const DEV_CTX = { db, doc, setDoc, serverTimestamp, esc, toast, S: () => S, MP: () => MP, CAT: () => CAT, render: () => render(), MAISON,
+  etatEleve: ch => etatEleve(ch), chapIdDe: ch => chapIdDe(ch), rythmeDe: ch => rythmeDe(ch), chapOK: ch => chapOK(ch), eleveRev: () => eleveRev() };
+const DEV = creerDevoirs({ ...DEV_CTX, tour: creerTournants(DEV_CTX) });   // 15/12/2026 : TP tournants
 document.head.insertAdjacentHTML("beforeend", "<style>" + DEV.css + "</style>");
 
 /* Tracé d'en-tête : carré reconstruit à partir de ses harmoniques impairs */
@@ -1180,7 +1182,7 @@ function nvEtapes(c, ch, docs){
   docs = plusLoinFiltre(c, ch, docs);
   const key = c.id + "/" + ch.titre, eleve = eleveRev();
   const tEntree = testDuChapitre(c, ch);
-  const its = eleve && rythmeDe(ch) ? etatRythme(ch, { corrAt: S.corrAt, mp: MP, r: {}, nom: S.nom }).items : null;
+  const its = eleve && rythmeDe(ch) ? etatRythme(ch, { corrAt: S.corrAt, mp: MP, r: ch.rythme.tournants ? (S.rythme[chapIdDe(ch)] || {}) : {}, nom: S.nom }).items : null;
   const itsDe = f => its ? its.filter(f) : [];
   const etatDe = (xs, docsE) => {
     if (!eleve) return null;
@@ -1215,11 +1217,12 @@ function nvEtapes(c, ch, docs){
     const k = key + "/" + g.r;
     if (["Activités", "TP", "Activités et TP"].includes(g.r)) {
       const { seuls, paquets } = paquetsDe(g.docs);
+      if (its && ch.rythme.tournants) paquets.sort((a, b) => its.findIndex(x => baseTP(x.num) === a.num) - its.findIndex(x => baseTP(x.num) === b.num));   // ordre de sa rotation
       paquets.forEach(p => {
-        const type = /^TP/.test(p.num) ? "TP" : "Activité", it = its ? its.find(x => x.num === p.num) : null;
+        const type = /^TP/.test(p.num) ? "TP" : "Activité", it = its ? its.find(x => x.num === p.num) : null, itP = its ? its.find(x => estPrep(x.num) && baseTP(x.num) === p.num) : null;
         const ri = ch.rythme ? ch.rythme.items.find(x => x.num === p.num) : null;
         E.push({ cle: k + "/" + p.num, type, lab: p.num + (ri && ri.duree ? " · " + nvDuree(ri.duree) : "") + (type === "TP" && ri && ri.tp ? " · en classe" : ""),
-          titre: nvSansNum(p.titre) || p.num, docs: p.docs, etat: etatDe(it ? [it] : null, p.docs) });
+          titre: nvSansNum(p.titre) || p.num, docs: p.docs, etat: etatDe(it ? (itP ? [itP, it] : [it]) : null, p.docs) });
       });
       if (seuls.length) E.push({ cle: k + "/autres", type: "Autres", lab: g.r, titre: "Autres documents", docs: seuls, etat: null });
       return;
@@ -1295,28 +1298,32 @@ function guideNom(x){
   if (x.exemple) return "Exemple " + x.exemple;
   if (x.anim) return "Animation";
   if (x.parcours) return "Mon parcours avant l'évaluation";
+  if (x.tournant) return (estPrep(x.num) ? "Préparation du " : "Compte rendu du ") + baseTP(x.num);
   return x.num;
 }
 function guidePage(ch, cle){ const t = PAGES[ch.titre] || PAGES[chapIdDe(ch)]; const n = t && t[cle]; return n ? +n : null; }
 function guideVa(ch, cle, quoi){ const n = guidePage(ch, cle);
   return n ? `Va dans ton <b>dossier papier, page ${n}</b>, pour ${quoi}.` : `Dans ton <b>dossier papier</b>, ${quoi}.`; }
 function guidePartie(x){ const m = String(x.titre || "").match(/partie\s*(\d+)/i); return m ? m[1] : null; }
+const itTournant = x => !!(x.tp && x.tournant);   // préparation et compte rendu séparés (TP tournants)
+/* Étape du guide : première pièce pas faite ; TP tournants : première tâche de la semaine (compte rendu, préparation, puis cours) */
+const guideIdx = (ch, e, L) => e.tournant ? etapeGuide(e, L, t => !!(((S.rythme[chapIdDe(ch)] || {}).absences || {})[t])) : L.findIndex(x => !x.fait);
 function guideDocsDe(docs, x){
   if (x.pdc) return docs.filter(d => d.type === "Point de cours" && (d.pdc === x.pdc || d.titre === x.num));
   if (x.anim) return docs.filter(d => d.rubrique === "Animation");
   if (x.parcours) return docs.filter(d => d.format === "parcours");
-  return docs.filter(d => d.type !== "Point de cours" && numeroDoc(d) === x.num);
+  return docs.filter(d => d.type !== "Point de cours" && numeroDoc(d) === baseTP(x.num) && !(d.corrige && itTournant(x) && /pr[ée]paration/i.test(d.titre) !== estPrep(x.num)));
 }
 function guideBox(c, ch, docs){
   if (!eleveRev() || !rythmeDe(ch)) return null;
   const G = guideItems(ch); if (!G) return null;
   const { L } = G;
-  const i = L.findIndex(x => !x.fait);
+  const i = guideIdx(ch, G.e, L);
   const box = document.createElement("section"); box.className = "guide"; box.setAttribute("aria-label", "Ce que tu fais maintenant");
   if (i < 0) { box.innerHTML = `<b class="guide-t">Dossier terminé</b><p>Toutes les étapes sont faites. Révise avec les cartes (rubrique « Réviser ») avant l'évaluation.</p>`; return box; }
   const x = L[i];
   /* boucle en cours : de la dernière activité/TP avant l'étape jusqu'à la suivante (exclue) */
-  const estDebut = y => /^(Activité|TP)\s/.test(y.num) && !y.pdc;
+  const estDebut = y => /^(Activité|TP)\s/.test(y.num) && !y.pdc && !(y.tournant && !estPrep(y.num));
   let a = i; while (a > 0 && !estDebut(L[a])) a--;
   let b = i + 1; while (b < L.length && !estDebut(L[b])) b++;
   const boucle = L.slice(a, b);
@@ -1338,10 +1345,10 @@ function guideBox(c, ch, docs){
   } else if (x.parcours) {
     consigne = `<p>Dernière étape avant l'évaluation : fais ${nom} en ligne.</p>`;
   } else if (x.corrige) {
-    const art = /^Exercice/.test(x.num) ? "l'" : /^TP/.test(x.num) ? "le " : "l'";
+    const art = x.tournant ? (estPrep(x.num) ? "la " : "le ") : /^Exercice/.test(x.num) ? "l'" : /^TP/.test(x.num) ? "le " : "l'";
     const arret = G.e.arret && G.e.arret.num === x.num;
-    consigne = `<p>${guideVa(ch, x.num, "faire " + art + nom + (x.titre && x.titre !== x.num ? " – " + esc(String(x.titre).replace(/^.*?[–-]\s*/, "")) : ""))}</p>`;
-    fin = `<p class="guide-fin">Tu bloques ? Ouvre la fiche <b>coups de pouce</b> ci-dessus. Tu as fini ? <b>Appelle le professeur</b> : il vérifie ton dossier et débloque ton corrigé${/^Exercice/.test(x.num) ? "" : ", puis le point de cours s'ouvre"}.${arret ? " (Tu as indiqué en être là : s'il a déjà vérifié, attends qu'il débloque.)" : ""}</p>`;
+    consigne = `<p>${guideVa(ch, x.num, "faire " + art + nom + (x.titre && x.titre !== x.num ? " – " + esc(String(x.titre).replace(/^.*?[–-]\s*/, "").replace(/ \(préparation\)$/, "")) : ""))}</p>`;
+    fin = `<p class="guide-fin">Tu bloques ? Ouvre la fiche <b>coups de pouce</b> ci-dessus. Tu as fini ? <b>Appelle le professeur</b> : il vérifie ton dossier et débloque ton corrigé${/^Exercice/.test(x.num) || estPrep(x.num) ? "" : ", puis le point de cours s'ouvre"}.${arret ? " (Tu as indiqué en être là : s'il a déjà vérifié, attends qu'il débloque.)" : ""}</p>`;
   }
   box.innerHTML = `<b class="guide-t">Ce que tu fais maintenant</b>${consigne}<div class="guide-docs"></div>${fin}
     <div class="guide-boucle"><span>Ta boucle :</span><ul>${pastilles}</ul></div>`;
@@ -1552,7 +1559,7 @@ function nvHero(c, x){
   const coul = NV_TEINTES[Math.max(0, c.chapitres.indexOf(x.ch)) % NV_TEINTES.length];
   const gauche = eleve && av.total ? nvAnneau(av.pc, 84, 9, Math.round(100 * av.pc) + " %") : nvTuile(nvIcoDossier(ch.titre), coul, 64, 16);
   const a = av.actuelle, nomEt = !a ? "" : a.type === "Activité" || a.type === "TP" ? a.lab.split(" · ")[0] + " – " + a.titre : a.type === "Cours" ? "le cours (" + a.titre + ")" : a.type === "Animation" ? "l'animation" : a.titre;
-  const G = eleve && rythmeDe(ch) ? guideItems(ch) : null, gx = G ? G.L.find(y => !y.fait) : null;   // 04/12/2026
+  const G = eleve && rythmeDe(ch) ? guideItems(ch) : null, gx = G ? G.L[guideIdx(ch, G.e, G.L)] || null : null;   // 04/12/2026
   const prochaine = !eleve ? "Vue professeur : tous les documents sont ouverts" : gx ? "Maintenant : " + guideNom(gx) + ((n => n ? " (dossier papier p. " + n + ")" : "")(gx.pdc ? null : guidePage(ch, gx.exemple ? "Exemple " + gx.exemple : gx.anim ? "Fiche animation" : gx.num))) : a ? "Prochaine étape : " + nomEt : av.total ? "Toutes les étapes sont faites" : "";
   let ry = "";
   const e = eleve && rythmeDe(ch) ? etatEleve(ch) : null;
@@ -2106,7 +2113,7 @@ function jaugeBox(c, ch){
     ${apercu ? "" : rappelDossier(ch, e.items, false)}
     ${apercu ? "" : DEV.bloc(c, ch, e)}
     ${oralBox(ch, apercu)}
-    <details class="ry-liste"><summary>Ce qu'il me reste à faire</summary><ol>${e.items.map(x => `<li class="${x.fait ? "ok" : x.part ? "part" : ""}">${x.fait ? "✓ " : ""}${esc(x.titre)} <span>(${e.ess && x.horsEss ? "facultatif, " : ""}${x.maison ? "à la maison, obligatoire ; tes réponses ne sont pas notées : c'est ton entraînement pour l'évaluation" : x.tp ? (!tpDansJauge(ch) ? "en classe, hors jauge" : "en classe avec tout le monde, " + heures(x.duree)) : heures(x.duree)}${x.part && !x.fait ? ", " + Math.round(100 * x.part) + " % fait" : ""})</span></li>`).join("")}</ol>
+    <details class="ry-liste"><summary>Ce qu'il me reste à faire</summary><ol>${e.items.map(x => `<li class="${x.fait ? "ok" : x.part ? "part" : ""}">${x.fait ? "✓ " : ""}${esc(x.titre)} <span>(${e.ess && x.horsEss ? "facultatif, " : ""}${x.maison ? "à la maison, obligatoire ; tes réponses ne sont pas notées : c'est ton entraînement pour l'évaluation" : x.tp && !x.tournant ? (!tpDansJauge(ch) ? "en classe, hors jauge" : "en classe avec tout le monde, " + heures(x.duree)) : heures(x.duree)}${x.part && !x.fait ? ", " + Math.round(100 * x.part) + " % fait" : ""})</span></li>`).join("")}</ol>
       ${ch.rythme.facultatifs ? `<p class="ry-note"><b>Facultatif</b> (hors jauge, à faire si tu as le temps, en classe ou à la maison) : ${esc(ch.rythme.facultatifs.map(x => x.titre).join(" · "))}.</p>` : ""}<p class="ry-note">${e.items.some(x => x.tp) ? (!tpDansJauge(ch) ? "Les TP ne comptent pas dans la jauge. Une activité, un TP ou un exercice" : "Les TP comptent dans la jauge comme les activités : en fin de TP, indique où tu en es, ça compte tout de suite. Une activité, un TP ou un exercice") : "Une activité ou un exercice"} compte comme fait quand le professeur a débloqué son corrigé. Un exemple du cours compte comme fait quand tu as ouvert sa correction (sous-dossier « Cours », « Correction des exemples »).${e.items.some(x => x.pdc) ? " Un point de cours compte comme fait quand tu l'as terminé en ligne." : ""} Les coups de pouce ne comptent jamais contre toi.${ch.rythme.devoirs ? " Le travail à la maison fait avancer ta jauge comme en classe : il compte dès que le professeur l'a vérifié (corrigé débloqué) ou dès que tu l'as terminé en ligne." : ""}</p></details>`;
   if (!apercu) DEV.brancher(box, c, ch);
   return box;
@@ -3404,7 +3411,8 @@ async function demoDossier(c, ch, E, niveau, fin, rnd, debutMin){
   const echelle = fait > 0 && ecoule > 0 ? ecoule / fait : 1, tPiece = new Map(); let cum = 0, iTp = 0;
   for (const x of items) {
     const p = eleve.part.get(x); if (!p) continue;
-    if (x.tp) { const t0 = tSeance(cum + 1e-3); const t = Math.min(t0 + (iTp + 0.5) * 36e5, fin - 6e4); seances.push({ t: t0 + 36e5, h: 2, tp: true }); iTp++; tPiece.set(x, Math.min(t + 2 * 864e5, fin - 6e4)); continue; }
+    if (x.tournant && estPrep(x.num)) { tPiece.set(x, Math.min(tSeance(cum + 1e-3) + 18e5, fin - 6e4)); continue; }
+    if (x.tp) { const t0 = tSeance(cum + 1e-3); const t = Math.min(t0 + (iTp + 0.5) * 36e5, fin - 6e4); seances.push({ t: t0 + 36e5, h: x.tournant ? 4 : 2, tp: true }); iTp++; tPiece.set(x, Math.min(t + 2 * 864e5, fin - 6e4)); continue; }
     cum += p * x.duree;
     tPiece.set(x, Math.min(tSeance(cum * echelle) + 50 * 6e4 + Math.floor(rnd() * 20) * 6e4, fin - 6e4));
   }
