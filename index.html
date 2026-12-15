@@ -475,7 +475,7 @@ import { profil as calcProfil, profilHtml, synthese, PROFIL_CSS, bilanAnnee, ann
 import { creerBinomes } from "./binomes.js";
 import { etat as etatRythme, tpDansJauge, STATUTS, heures, exemplesId, itemDuDoc, rythmeDoc, oralCible, comDe, prevision, estApprenti, MAISON, persoDe, appliquerOrdre } from "./rythme.js?v=20261215b";
 import { creerDevoirs } from "./devoirs.js?v=20261215b";
-import { creerTournants, estPrep, baseTP, etapeGuide } from "./tournants.js?v=20261215b";
+import { creerTournants, estPrep, baseTP, etapeGuide, PREP } from "./tournants.js?v=20261215c";
 import { calculer as chronoCalc, seanceCourante, chronoPdc, CHRONO_ST, minTxt, ecartTxt } from "./chrono.js?v=20261202a";
 import { creerStore } from "./demo-store.js?v=1";
 
@@ -514,7 +514,8 @@ document.head.insertAdjacentHTML("beforeend", "<style>" + BIN.css + "</style>");
 /* Travail à la maison, cahier de textes individuel (27/11/2026) : voir devoirs.js */
 const DEV_CTX = { db, doc, setDoc, serverTimestamp, esc, toast, S: () => S, MP: () => MP, CAT: () => CAT, render: () => render(), MAISON,
   etatEleve: ch => etatEleve(ch), chapIdDe: ch => chapIdDe(ch), rythmeDe: ch => rythmeDe(ch), chapOK: ch => chapOK(ch), eleveRev: () => eleveRev() };
-const DEV = creerDevoirs({ ...DEV_CTX, tour: creerTournants(DEV_CTX) });   // 15/12/2026 : TP tournants
+const TOUR = creerTournants(DEV_CTX);
+const DEV = creerDevoirs({ ...DEV_CTX, tour: TOUR });   // 15/12/2026 : TP tournants
 document.head.insertAdjacentHTML("beforeend", "<style>" + DEV.css + "</style>");
 
 /* Tracé d'en-tête : carré reconstruit à partir de ses harmoniques impairs */
@@ -917,26 +918,45 @@ function renderWho(){
 /* 07/12/2026 : demande de déblocage d'un corrigé d'exercice (chapitres marqués "demandes": true dans le catalogue,
    d'abord 2CIM « Systèmes non linéaires »). L'élève envoie sa demande : pointsdecours/<uid>__demande:<corrigé>
    { type: "demande", corrige, titre, chap, nom, classe, at }. L'appli professeur l'affiche en notification ;
-   « Pas encore » y ajoute refus: true (l'élève peut redemander). Le déblocage lui-même reste fait par le professeur. */
+   « Pas encore » y ajoute refus: true (l'élève peut redemander). Le déblocage lui-même reste fait par le professeur.
+   15/12/2026 : étendu aux activités et aux TP (préparation et compte rendu séparés) ; la demande porte aussi chapId, num,
+   manque (étapes en ligne pas faites avant cette pièce) et oral (mini-oral prévu sur cette activité). */
 const demandeId = d => "demande:" + d.corrige.id;
 const chapDuCorrige = id => { for (const k of (CAT.classes || [])) for (const ch of k.chapitres) if (ch.docs.some(x => x.corrige && x.corrige.id === id)) return ch; return null; };
-const demandable = d => { if (!eleveRev() || S.demo || !d.corrige || d.corrige.wkc) return false;
-  const ch = chapDuCorrige(d.corrige.id); return !!(ch && ch.demandes && (d.rubrique === "Exercices" || /exercice/i.test(d.titre || ""))); };
+const itemDuCorrige = (ch, id) => ch && ch.rythme ? ch.rythme.items.find(x => x.corrige === id) || null : null;
+const demandable = d => { if (!eleveRev() || S.demo || !d.corrige || d.corrige.wkc || d.type !== "Corrigé") return false;
+  const ch = chapDuCorrige(d.corrige.id); if (!ch || !ch.demandes || !chapOK(ch)) return false;
+  const x = itemDuCorrige(ch, d.corrige.id);
+  if (x && x.tournant && rythmeDe(ch)) {   // TP tournants : seulement le TP déjà fait, ou la préparation du suivant
+    let T = null; try { T = (etatEleve(ch) || {}).tournant; } catch(_) {}
+    if (!T || !T.choisi) return false;
+    const n = baseTP(x.num); return T.faits.includes(n) || (estPrep(x.num) && n === T.suivant); }
+  return true; };
+const quoiDem = d => { const n = numeroDoc(d) || "", t = d.titre || "";
+  return /^TP/.test(n) ? (/pr[ée]paration/i.test(t) ? "la préparation du " : /compte rendu/i.test(t) ? "le compte rendu du " : "le ") + n : /^Activit/.test(n) ? "l'activité " + n.split(" ")[1] : /^Exercice/.test(n) ? "l'exercice " + n.split(" ")[1] : "ce travail"; };
 const heureDem = t => { const x = new Date(t), auj = new Date().toDateString() === x.toDateString();
   return (auj ? "aujourd'hui" : "le " + x.toLocaleDateString("fr-FR", { weekday: "long", day: "numeric", month: "long" })) + " à " + x.toLocaleTimeString("fr-FR", { hour: "2-digit", minute: "2-digit" }); };
 async function demanderCorrige(c, d){
-  const ch = chapDuCorrige(d.corrige.id), id = demandeId(d);
-  const v = { uid: S.user.uid, pdc: id, type: "demande", corrige: d.corrige.id, titre: d.titre, chap: ch ? ch.titre : "", site: c.id,
+  const ch = chapDuCorrige(d.corrige.id), id = demandeId(d), x = itemDuCorrige(ch, d.corrige.id);
+  if (!confirm("As-tu répondu à toutes les questions de " + quoiDem(d).replace(/^le /, "« ").replace(/^la /, "« ").replace(/^l'/, "« ") + " » dans ton dossier papier ?\n\nTon professeur regardera ton travail avant de débloquer le corrigé.")) { render(); return; }
+  let manque = [], oral = "";
+  try { const e = rythmeDe(ch) ? etatEleve(ch) : null, L = e ? e.items : [], i = L.findIndex(y => y.corrige === d.corrige.id);
+    const ouvert = y => { if (!y.pdc) return true; const s = L.find(z => z.num === String(y.num).replace(/^Point de cours\s*[–-]\s*/, "")); return !s || !!s.fait; };
+    if (i > 0 && !(e.tournant && x && x.tp)) manque = L.slice(0, i).filter(y => (y.pdc || y.exemple) && !y.fait && !(e.ess && y.horsEss) && ouvert(y)).map(y => y.num);
+    const ci = e ? oralCible(ch, (S.rythme || {})[chapIdDe(ch)], S.corrAt) : null; if (ci && !ci.fait && ci.corrige === d.corrige.id) oral = ci.num || "oui"; } catch(_) {}
+  const v = { uid: S.user.uid, pdc: id, type: "demande", corrige: d.corrige.id, titre: d.titre, chap: ch ? ch.titre : "", chapId: ch ? chapIdDe(ch) : "", num: x ? x.num : "", manque, oral, site: c.id,
     nom: S.nom, classe: S.groupe || "", at: Date.now(), refus: false, date: serverTimestamp() };
   MP[id] = v; render();
   try { await setDoc(doc(db, "pointsdecours", S.user.uid + "__" + id), v); toast("Demande envoyée : ton professeur la voit sur son appli."); }
-  catch(_) { delete MP[id]; render(); toast("Envoi impossible, vérifie ta connexion."); }
+  catch(_) { delete MP[id]; render(); toast("Envoi impossible, vérifie ta connexion."); return; }
+  if (x && x.tournant && rythmeDe(ch)) { try { await TOUR.finir(c, ch, x.num); render(); } catch(_) {} }   // la jauge et « Mes TP » suivent
 }
 function demandeRow(c, d, li){
-  const m = MP[demandeId(d)];
-  const meta = !m ? "Tu as terminé l'exercice ? Demande le corrigé : ton professeur reçoit ta demande sur son appli et le débloque."
-    : m.refus ? "Ton professeur a vu ta demande mais n'a pas encore débloqué le corrigé : montre-lui ton exercice en classe, puis redemande."
-    : "Demande envoyée " + heureDem(m.at) + " ✓ Le corrigé s'ouvrira ici dès que ton professeur l'aura débloqué.";
+  const m = MP[demandeId(d)], x = itemDuCorrige(chapDuCorrige(d.corrige.id), d.corrige.id), q = quoiDem(d);
+  const attente = x && x.tournant ? "continue le travail indiqué dans « Mes TP »" : /^l'exercice/.test(q) ? "révise avec les cartes du dossier" : "fais le « Côté terrain ★ » ou avance dans ton dossier papier";
+  const meta = !m ? "Tu as fini " + q + " ? Demande le corrigé : ton professeur est prévenu, il vérifie ton travail et le débloque."
+    : m.refus ? "Ton professeur a vu ta demande mais n'a pas encore débloqué le corrigé : complète ton travail, montre-le-lui en classe, puis redemande."
+    : "Demande envoyée " + heureDem(m.at) + " ✓ Ton professeur vérifie ton travail en classe, puis le corrigé s'ouvre ici. En attendant, " + attente + ".";
   li.innerHTML = `<span class="type corr locked">${LOCK}Corrigé</span>
     <span class="title">${esc(d.titre)}<span class="meta">${esc(meta)}</span></span>
     <span class="actions">${m && !m.refus ? `<span class="open locked">Demande envoyée</span>` : `<button class="open" type="button">${m ? "Redemander" : "Demander le corrigé"}</button>`}</span>`;
@@ -1348,7 +1368,14 @@ function guideBox(c, ch, docs){
     const art = x.tournant ? (estPrep(x.num) ? "la " : "le ") : /^Exercice/.test(x.num) ? "l'" : /^TP/.test(x.num) ? "le " : "l'";
     const arret = G.e.arret && G.e.arret.num === x.num;
     consigne = `<p>${guideVa(ch, x.num, "faire " + art + nom + (x.titre && x.titre !== x.num ? " – " + esc(String(x.titre).replace(/^.*?[–-]\s*/, "").replace(/ \(préparation\)$/, "")) : ""))}</p>`;
-    fin = `<p class="guide-fin">Tu bloques ? Ouvre la fiche <b>coups de pouce</b> ci-dessus. Tu as fini ? <b>Appelle le professeur</b> : il vérifie ton dossier et débloque ton corrigé${/^Exercice/.test(x.num) || estPrep(x.num) ? "" : ", puis le point de cours s'ouvre"}.${arret ? " (Tu as indiqué en être là : s'il a déjà vérifié, attends qu'il débloque.)" : ""}</p>`;
+    fin = `<p class="guide-fin">Tu bloques ? Ouvre la fiche <b>coups de pouce</b> ci-dessus. Tu as fini ? ${ch.demandes ? "Touche <b>Demander le corrigé</b> ci-dessus : le professeur est prévenu" : "<b>Appelle le professeur</b>"} : il vérifie ton dossier et débloque ton corrigé${/^Exercice/.test(x.num) || estPrep(x.num) ? "" : ", puis le point de cours s'ouvre"}.${arret ? " (Tu as indiqué en être là : s'il a déjà vérifié, attends qu'il débloque.)" : ""}</p>`;
+  }
+  /* 15/12/2026 : préparation finie, TP pas encore fait en classe : pas de compte rendu à faire */
+  const avantTP = !!(x.tournant && !estPrep(x.num) && G.e.tournant && !G.e.tournant.faits.includes(baseTP(x.num)));
+  if (avantTP) {
+    const n = baseTP(x.num), pv = L.find(y => y.num === n + PREP);
+    consigne = `<p><b>Ta préparation du ${esc(n)} est ${pv && pv.fait ? "vérifiée" : "finie"}.</b> Prochaine étape : la manipulation du <b class="guide-nom">${esc(n)}</b>, en classe, à la prochaine séance de TP.</p>`;
+    fin = `<p class="guide-fin">${pv && pv.fait ? "Compare ta préparation avec son corrigé." : "Ton professeur vérifie ta préparation avant la manipulation."} En attendant, suis l'encadré « Mes TP » ou révise avec les cartes.</p>`;
   }
   box.innerHTML = `<b class="guide-t">Ce que tu fais maintenant</b>${consigne}<div class="guide-docs"></div>${fin}
     <div class="guide-boucle"><span>Ta boucle :</span><ul>${pastilles}</ul></div>`;
@@ -1360,7 +1387,7 @@ function guideBox(c, ch, docs){
     li.querySelector("button").onclick = () => ouvrirExemples(c, exDoc, x.exemple, true);
     ul.appendChild(li);
     if (cours) ul.appendChild(docRow(c, cours));
-  } else guideDocsDe(docs, x).forEach(d => ul.appendChild(docRow(c, d)));
+  } else guideDocsDe(docs, avantTP ? L.find(y => y.num === baseTP(x.num) + PREP) || x : x).forEach(d => ul.appendChild(docRow(c, d)));
   if (ul.children.length) zone.appendChild(ul); else zone.remove();
   return box;
 }

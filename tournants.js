@@ -200,5 +200,7 @@ export function creerTournants(ctx){
     const a = box.querySelector("[data-tr-choix]"); if (a) a.onclick = () => ctx.S().demo ? toast("Démonstration : rien n'est enregistré.") : fenetreChoix(c, ch);
     const b = box.querySelector("[data-tr-etat]"); if (b) b.onclick = () => { if (ctx.S().demo) return toast("Démonstration : rien n'est enregistré."); const e = etat(ch), T = e && e.tournant; fenetreEtat(c, ch, T && T.n ? T.seances[T.n - 1] : null); };
   }
-  return { gerer, verifier, bloc, brancher };
+  /* 15/12/2026 : demande du corrigé envoyée → la préparation ou le compte rendu est déclaré fini */
+  const finir = (c, ch, num) => enregistrer(c, ch, { etats: { ...(docT(ch).etats || {}), [num]: { fini: true, at: Date.now() } } });
+  return { gerer, verifier, bloc, brancher, finir };
 }

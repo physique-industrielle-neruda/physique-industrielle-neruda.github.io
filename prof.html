@@ -184,6 +184,7 @@ label.f{display:block;font-size:.9rem;color:var(--muted);margin-top:10px}
 .dm .it{display:flex;gap:8px;align-items:center;flex-wrap:wrap;padding:9px 14px;border-top:1px solid #F0C9AE;background:#FFF7F2}
 .dm .it span{flex:1;min-width:160px;color:#18212F}.dm .it small{display:block;color:#5A6577}
 .dm .it button[disabled]{opacity:.5}
+.dm .bts{display:flex;flex-direction:column;gap:6px}.dm .it{flex-wrap:nowrap}.dm .lst{max-height:46vh;overflow:auto}.dm .it .av{color:#C0392B;font-weight:700}.dm .cl{padding:6px 14px;font-weight:700;font-size:.85rem;color:#1F3864;background:#FBE5D6}
 </style>
 </head>
 <body>
@@ -523,7 +524,7 @@ const noteAuto = ch => testOuvreur(ch) ? " <b>Dans ce dossier, rien à faire :</
 
 /* ---------- Accueil : les classes ---------- */
 function home(){
-  PORTEE = null; autoTest(null);
+  PORTEE = null; autoTest(null); DEM_TOUT = false; afficherDemandes();
   try { rappelsProf(null); } catch(_) {}
   stack = [[home, []]]; setBar("Corrigés", "Mes classes", false);
   if (!CLASSES.length) {
@@ -545,7 +546,8 @@ function home(){
 /* ---------- Une classe ---------- */
 function classe(id, tab){
   const c = CLASSES.find(x => x.id === id); if (!c) return home();
-  PORTEE = c; autoTest(c);
+  if (PORTEE !== c) DEM_TOUT = false;
+  PORTEE = c; autoTest(c); afficherDemandes();
   try { rappelsProf(c); } catch(_) {}
   setBar(c.nom, tab === "jour" ? "Tableau de bord de la séance" : tab === "rythme" ? "Jauges de la classe" : tab === "corriges" ? "Corrigés à débloquer" : tab === "evaluations" ? "Évaluations corrigées" : tab === "tests" ? "Tests d'entrée" : tab === "pdc" ? "Points de cours" : tab === "competences" ? "Profils de compétences" : "Élèves et comptes", true);
   const tabs = `<div class="tabs" role="tablist">${chapsJour(c).length ? `<button role="tab" aria-selected="${tab==="jour"}" data-t="jour">Aujourd'hui</button><button role="tab" aria-selected="${tab==="rythme"}" data-t="rythme">Rythme</button>` : ""}<button role="tab" aria-selected="${tab==="corriges"}" data-t="corriges">Corrigés</button><button role="tab" aria-selected="${tab==="evaluations"}" data-t="evaluations">Évaluations</button>${testsClasse(c).length ? `<button role="tab" aria-selected="${tab==="tests"}" data-t="tests">Tests</button>` : ""}${chapsCompetences(c).length ? `<button role="tab" aria-selected="${tab==="competences"}" data-t="competences">Compétences</button>` : ""}<button role="tab" aria-selected="${tab==="eleves"}" data-t="eleves">Élèves</button></div>`;
@@ -1583,7 +1585,8 @@ function paneJour(c){
       const PG = (SCANP && SCANP[ch.verrou.id]) || null;
       const pagesDe = nums => { const p = new Set(); nums.forEach(n => { const r = PG && PG.pages && PG.pages[n]; if (r) for (let q = r[0]; q <= r[1]; q++) p.add(q); }); return [...p].sort((a, b) => a - b); };
       const iNum = n => items.findIndex(it => it.num === n);
-      const attend = (s, it) => { if (s && s.tournant) return !!(s.tournant.etats[it.num] || {}).fini; const a = s && s.arret; if (!a) return false; if (a.attente) return true;
+      const attend = (s, it, uid) => { if (uid && demandeDe(uid, it.corrige)) return true;   // 15/12/2026 : a demandé le corrigé
+        if (s && s.tournant) return !!(s.tournant.etats[it.num] || {}).fini; const a = s && s.arret; if (!a) return false; if (a.attente) return true;
         if (iNum(a.num) > iNum(it.num)) return true; return a.num === it.num && (a.tp ? !!a.fini : (a.etat === "fini" || a.q === "fini")); };
       const ecrireM = (e, x, st, lib) => { const mm = { ...((RY.api.docs()[e.uid] || {}).maison || {}) }; mm[x.t] = st;
         return ecrireR(e.uid, { maison: mm }, e.nom + " : " + lib.toLowerCase() + "."); };
@@ -1596,7 +1599,7 @@ function paneJour(c){
       const tour = [], pris = new Set();
       lignesC.forEach(({ e, it }) => { const s = etatE(e.uid), d = docDe(it.corrige); if (!d) return;
         const dv = tourM.find(l => l.e.uid === e.uid && papierNums(l.x).includes(it.num)); if (dv) pris.add(dv);
-        const u = attend(s, it) ? 0 : dv ? 1 : 2;
+        const u = attend(s, it, e.uid) ? 0 : dv ? 1 : 2;
         /* 03/12/2026 : devoir qui ne couvre qu'une partie de l'activité (ex. « fais les questions A1 à A5 ») et élève qui n'a pas
            signalé l'activité finie : « Fait » valide le devoir seulement, le corrigé de l'activité reste fermé. */
         const tdv = dv && (dv.x.taches || []).find(y => y.num === it.num);
@@ -2415,9 +2418,12 @@ function settings(){
    Les élèves des dossiers marqués "demandes": true (catalogue) envoient pointsdecours/<uid>__demande:<corrigé>.
    Bandeau orange en haut de tous les écrans de l'appli, tant que le corrigé n'est pas débloqué :
    « Débloquer » ouvre le corrigé à l'élève (comme dans l'onglet Corrigés), « Pas encore » lui dit de montrer son travail
-   en classe (il peut redemander). Pastille sur l'icône de l'appli et vibration à l'arrivée d'une demande. */
-let DEM = [], DEM_OUV = new Set(), DEM_STOP = [], DEM_VUS = null, DEM_PLIE = false;
-const DEM_BUSY = new Set();
+   en classe (il peut redemander). Pastille sur l'icône de l'appli et vibration à l'arrivée d'une demande.
+   15/12/2026 : activités, TP et exercices, dans tous les dossiers en cours. Dans une classe, seulement ses demandes ; mini-oral et
+   étapes en ligne pas faites signalés et demandés avant de débloquer ; une demande traitée est effacée (lectures Firebase). */
+let DEM = [], DEM_OUV = new Set(), DEM_STOP = [], DEM_VUS = null, DEM_PLIE = false, DEM_TOUT = false;   // DEM_TOUT : dans une classe, montrer aussi les autres classes
+const DEM_BUSY = new Set(), DEM_NET = new Set();
+const demandeDe = (uid, corrige) => DEM.some(m => m.uid === uid && m.corrige === corrige && !m.refus);
 const docCorrige = id => { for (const k of (CAT.classes || [])) for (const ch of k.chapitres) { const d = ch.docs.find(x => x.corrige && x.corrige.id === id); if (d) return d; } return null; };
 function suivreDemandes(){
   DEM_STOP.forEach(f => f()); DEM_STOP = [];
@@ -2445,30 +2451,51 @@ function afficherDemandes(){
   const L = DEM.filter(m => m.corrige && !m.refus && !DEM_OUV.has(m.corrige + "_" + m.uid)).sort((a, b) => (a.at || 0) - (b.at || 0));
   /* nouvelle demande arrivée pendant que l'appli est ouverte : vibration + message */
   const ids = new Set(L.map(m => m.ref));
+  /* demandes dont le corrigé est ouvert (par n'importe quel bouton) : effacées, pour ne pas les relire à chaque ouverture */
+  DEM.filter(m => m.corrige && DEM_OUV.has(m.corrige + "_" + m.uid) && !DEM_NET.has(m.ref)).forEach(m => { DEM_NET.add(m.ref); deleteDoc(doc(db, "pointsdecours", m.ref)).catch(() => {}); });
+  DEM_NET.forEach(r => { if (!DEM.some(m => m.ref === r)) DEM_NET.delete(r); });
   if (DEM_VUS) { const nv = L.filter(m => !DEM_VUS.has(m.ref)); if (nv.length) { DEM_PLIE = false; try { navigator.vibrate && navigator.vibrate([120, 80, 120]); } catch(_) {}
     toast("📩 " + (nv.length > 1 ? nv.length + " nouvelles demandes de corrigé" : (nv[0].nom || "Un élève") + " demande le " + (nv[0].titre || "corrigé"))); } }
   DEM_VUS = ids;
   try { L.length ? navigator.setAppBadge && navigator.setAppBadge(L.length) : navigator.clearAppBadge && navigator.clearAppBadge(); } catch(_) {}
   document.title = (L.length ? "(" + L.length + ") " : "") + document.title.replace(/^\(\d+\)\s*/, "");
   if (!L.length) { box.innerHTML = ""; return; }
-  box.innerHTML = `<details class="dm"${DEM_PLIE ? "" : " open"}><summary>📩 Demandes de corrigé <span class="nb">${L.length}</span></summary>`
-    + L.map(m => `<div class="it"><span><b>${esc(m.nom)}</b> · ${esc(nomClasse(m.classe))}<br>${esc(m.titre || m.corrige)}<small>${esc(m.chap || "")}${m.chap ? " · " : ""}demandé ${esc(ilYa(m.at || Date.now()))}</small></span>`
-      + `<button class="mini" data-deb="${esc(m.ref)}"${DEM_BUSY.has(m.ref) ? " disabled" : ""}>Débloquer</button><button class="mini" data-pas="${esc(m.ref)}">Pas encore</button></div>`).join("")
-    + (L.length > 1 ? `<div class="it" style="justify-content:flex-end"><button class="mini" id="dmTout">Tout débloquer</button></div>` : "") + `</details>`;
+  const miens = PORTEE ? new Set(elevesDe(PORTEE).map(e => e.uid)) : null;
+  const ici = miens && !DEM_TOUT ? L.filter(m => miens.has(m.uid)) : L, reste = L.length - ici.length;
+  const vus = ici.slice().sort((a, b) => nomClasse(a.classe).localeCompare(nomClasse(b.classe)) || (a.at || 0) - (b.at || 0)), plusieurs = new Set(vus.map(m => m.classe)).size > 1;
+  const simples = vus.filter(m => !m.oral && !(m.manque || []).length);
+  box.innerHTML = `<details class="dm"${DEM_PLIE ? "" : " open"}><summary>📩 Demandes de corrigé <span class="nb">${ici.length}</span></summary><div class="lst">`
+    + vus.map((m, i) => (plusieurs && (!i || vus[i - 1].classe !== m.classe) ? `<div class="cl">${esc(nomClasse(m.classe))}</div>` : "")
+      + `<div class="it"><span><b>${esc(m.nom)}</b>${plusieurs || miens ? "" : " · " + esc(nomClasse(m.classe))}<br>${esc(String(m.titre || m.corrige).replace(/^Corrigé\s+/, ""))}<small>${esc(m.chap || "")}${m.chap ? " · " : ""}demandé ${esc(ilYa(m.at || Date.now()))}</small>`
+      + (m.oral ? `<small class="av">🎤 mini-oral à faire avant</small>` : "") + ((m.manque || []).length ? `<small class="av">⚠ pas fait en ligne au moment de la demande : ${esc(m.manque.join(", "))}</small>` : "") + `</span>`
+      + `<div class="bts"><button class="mini" data-deb="${esc(m.ref)}"${DEM_BUSY.has(m.ref) ? " disabled" : ""}>Débloquer</button><button class="mini" data-pas="${esc(m.ref)}">Pas encore</button></div></div>`).join("") + `</div>`
+    + (reste || (miens && DEM_TOUT) ? `<div class="it"><span>${reste ? "+ " + reste + " dans tes autres classes" : "Toutes les classes"}</span><button class="mini" id="dmAutres">${DEM_TOUT ? "Cette classe seulement" : "Voir"}</button></div>` : "")
+    + (simples.length > 1 ? `<div class="it" style="justify-content:flex-end"><button class="mini" id="dmTout">Tout débloquer (${simples.length})</button></div>` : "") + `</details>`;
+  const au = box.querySelector("#dmAutres"); if (au) au.onclick = () => { DEM_TOUT = !DEM_TOUT; afficherDemandes(); };
   box.querySelector("details").ontoggle = e => { DEM_PLIE = !e.target.open; };
   const trouve = r => DEM.find(m => m.ref === r);
   box.querySelectorAll("[data-deb]").forEach(b => b.onclick = () => debloquerDemande(trouve(b.dataset.deb)));
   box.querySelectorAll("[data-pas]").forEach(b => b.onclick = async () => { const m = trouve(b.dataset.pas); if (!m) return;
-    try { await setDoc(doc(db, "pointsdecours", m.ref), { refus: true, vuProf: Date.now() }, { merge: true }); toast((m.nom || "L'élève") + " verra qu'il doit te montrer son exercice."); }
+    try { await setDoc(doc(db, "pointsdecours", m.ref), { refus: true, vuProf: Date.now() }, { merge: true });
+      if (/^TP .*/.test(m.num || "") && m.chapId && tourDe(m.chapId)) await setDoc(doc(db, "pointsdecours", m.uid + "__tournant:" + m.chapId), { etats: { [m.num]: { fini: false, min: 30, at: Date.now() } } }, { merge: true });
+      toast((m.nom || "L'élève") + " verra qu'il doit compléter son travail et te le montrer."); }
     catch(e){ toast("Impossible (" + (e.code || e.message) + ")."); } });
   const t = box.querySelector("#dmTout");
-  if (t) t.onclick = async () => { if (!confirm("Débloquer les " + L.length + " corrigés demandés ?")) return; for (const m of L) await debloquerDemande(m, true); };
+  if (t) t.onclick = async () => { if (!confirm("Débloquer " + simples.length + " corrigés pour les élèves affichés ? As-tu vérifié leur travail ?" + (simples.length < vus.length ? "\n\nLes demandes avec 🎤 ou ⚠ restent à traiter une par une." : ""))) return; for (const m of simples) await debloquerDemande(m, true); };
 }
+const tourDe = id => (CAT.classes || []).some(k => k.chapitres.some(ch => ch.verrou && ch.verrou.id === id && ch.rythme && ch.rythme.tournants));
 async function debloquerDemande(m, silence){
   if (!m || DEM_BUSY.has(m.ref)) return;
   const d = docCorrige(m.corrige);
   if (!d) return toast("Corrigé introuvable dans le catalogue.");
   if (!MAITRE) return toast("Clés absentes : importez le fichier dans Réglages.");
+  /* mêmes garde-fous que dans le tableau du dossier : mini-oral prévu, étapes en ligne pas faites */
+  const ecrireRy = data => setDoc(doc(db, "deblocages", rythmeDocId(m.chapId, m.uid)), { uid: m.uid, doc: "rythme:" + m.chapId, classe: m.classe || "", ...data, maj: serverTimestamp() }, { merge: true });
+  if (!silence && m.chapId) {
+    if (m.oral) { const n = await new Promise(ok => choisirOral(m.nom, m.num || "", ok, true)); if (n === null) return;
+      if (n) try { await ecrireRy({ oral: { niveau: n, act: m.num || "", date: Date.now() } }); } catch(_) { toast("Mini-oral non enregistré, vérifie la connexion."); return; } }
+    if (!(await gardeExercice({ manquesAvant: () => (m.manque || []).map(num => ({ num })), rappeler: async () => { try { await ecrireRy({ rappel: { num: m.num || "", at: Date.now() } }); return true; } catch(_) { toast("Rappel impossible."); return false; } } }, d, m.uid, m.nom))) return;
+  }
   DEM_BUSY.add(m.ref); afficherDemandes();
   try { await setDoc(doc(db, "deblocages", m.corrige + "_" + m.uid), { uid: m.uid, doc: m.corrige, classe: m.classe || "", cle: await unwrap(d), at: serverTimestamp() });
     if (!silence) toast("Débloqué pour " + (m.nom || "l'élève") + "."); }
