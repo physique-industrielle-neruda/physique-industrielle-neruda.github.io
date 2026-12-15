@@ -1356,6 +1356,16 @@ function enCoursFixe(c, chs, PREM){
   const plusRecent = chs.some(x => x !== ch && PREM[x.verrou.id] && PREM[x.verrou.id] > depuis && PREM[x.verrou.id] > (PREM[ch.verrou.id] || 0));
   return plusRecent ? null : ch;
 }
+/* 15/12/2026 : dossier tout en TP (des TP, aucune activité) ou dossier de cours : boutons « Cours » et « TP » */
+const estDossierTP = ch => { const L = ((ch && ch.docs) || []).map(d => d.titre || ""); return L.some(t => /^TP\s*\d/i.test(t)) && !L.some(t => /^Activit/i.test(t)); };
+/* Choix « Cours » / « TP » par classe, gardé sur l'appareil */
+const DUO = (() => { try { return JSON.parse(localStorage.getItem("duo-cours-tp") || "{}"); } catch(_) { return {}; } })();
+const duoDe = L => { const cours = L.find(ch => !estDossierTP(ch)), tp = L.find(estDossierTP); return cours && tp ? { cours, tp } : null; };   // L : dossiers ouverts, le plus récent d'abord
+const duoChoix = (c, L) => { const d = duoDe(L); return d && d[DUO[c.id]] || null; };
+const duoHtml = (L, ch) => { const d = duoDe(L); return !d ? "" : `<div class="duo">${[["cours", "Cours"], ["tp", "TP"]].map(([k, l]) => `<button type="button" class="saut" data-duo="${k}" aria-pressed="${d[k] === ch}"><b>${l}</b><span>${esc(d[k].titre)}</span></button>`).join("")}</div>`; };
+const duoBind = (c, L, fini) => $("#pane").querySelectorAll("[data-duo]").forEach(b => b.onclick = () => { const k = b.dataset.duo, d = duoDe(L); DUO[c.id] = k; delete JOUR[c.id];
+  try { localStorage.setItem("duo-cours-tp", JSON.stringify(DUO)); } catch(_) {} fini(d[k]); });
+document.head.insertAdjacentHTML("beforeend", "<style>.duo{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:14px 0 4px}.duo button.saut{display:flex;flex-direction:column;align-items:flex-start;gap:2px;margin:0;padding:12px 14px;border:2px solid #1F3864;border-radius:12px;text-align:left}.duo b{font-size:1.15rem}.duo span{font-size:.82rem;font-weight:400;line-height:1.25}.duo button[aria-pressed=true]{background:#1F3864;color:#fff}</style>");
 const JOUR = {};   // dossier choisi à la main, par classe (gardé au retour)
 /* 01/12/2026 : pages du dossier papier par pièce (tournée de vérification caméra), fichier scan-pages.json */
 let SCANP = null;
@@ -1375,6 +1385,7 @@ function paneJour(c){
   const choisir = () => {
     const o = ouverts(), pref = chs.find(ch => ch.titre === JOUR[c.id]);
     if (pref) return pref;
+    const du = duoChoix(c, o); if (du) return du;   // 15/12/2026 : boutons « Cours » / « TP »
     const enc = enCoursFixe(c, chs, PREM); if (enc) return enc;
     return o[0] || chs.find(ch => !ch.annee || !an || ch.annee === an) || null;
   };
@@ -1428,7 +1439,8 @@ function paneJour(c){
 
     /* Choix du dossier (si plusieurs dossiers de la nouvelle méthode sont ouverts) */
     const opts = [...new Set(ouverts().concat([ch]))];
-    if (opts.length > 1) h += `<label class="j-dos">Dossier <select id="jdos">${opts.map((x, i) => `<option value="${i}"${x === ch ? " selected" : ""}>${esc(x.titre)}${PREM[x.verrou.id] ? "" : " (fermé)"}</option>`).join("")}</select></label>`;
+    h += duoHtml(ouverts(), ch);
+    if (opts.length > (duoDe(ouverts()) ? 2 : 1)) h += `<label class="j-dos">Dossier <select id="jdos">${opts.map((x, i) => `<option value="${i}"${x === ch ? " selected" : ""}>${esc(x.titre)}${PREM[x.verrou.id] ? "" : " (fermé)"}</option>`).join("")}</select></label>`;
     else h += `<p class="sec" style="margin-top:14px">Dossier en cours</p><p class="note" style="margin-top:2px"><b style="color:var(--ink)">${esc(ch.titre)}</b></p>`;
     if (R.tournants) h += `<p class="note">Afficher : ${[["", "toute la classe"], ["1", "demi-groupe 1"], ["2", "demi-groupe 2"]].map(([g, l]) => btn((GT === g ? "● " : "") + l, () => { window.__grpTour = g; render(); })).join(" ")}</p>`;
     /* 04/12/2026 : nouvel ordre de l'onglet — travail à vérifier, tableau à cadenas, séance ; le reste replié dans « Plus » */
@@ -1710,6 +1722,7 @@ function paneJour(c){
     $("#pane").querySelectorAll("[data-act]").forEach(b => b.onclick = () => acts[+b.dataset.act]());
     if (RY && RY.api.bindAbs) RY.api.bindAbs();
     if (RY && RY.api.live) RY.api.live();
+    duoBind(c, ouverts(), d => { render(); if (BUREAU) try { parent.postMessage({ tdb: "dossier", d: d.titre }, location.origin); } catch(_) {} });
     const sel = $("#jdos"); if (sel) sel.onchange = () => { JOUR[c.id] = opts[+sel.value].titre; render();
       if (BUREAU) try { parent.postMessage({ tdb: "dossier", d: JOUR[c.id] }, location.origin); } catch(_) {} };
     { const pl = $("#pane .j-plus"); if (pl) pl.addEventListener("toggle", () => { window.__jPlus = pl.open; }); }
@@ -1774,7 +1787,7 @@ function paneRythme(c){
   $("#pane").innerHTML = `<p class="empty">Chargement…</p>`;
   let PREM = {}, P = {}, RY = null, chCur = null, pret = false;
   const ouverts = () => chs.filter(ch => PREM[ch.verrou.id]).sort((a, b) => PREM[b.verrou.id] - PREM[a.verrou.id]);
-  const choisir = () => chs.find(ch => ch.titre === JOUR[c.id]) || enCoursFixe(c, chs, PREM) || ouverts()[0] || chs.find(ch => !ch.annee || !an || ch.annee === an) || null;
+  const choisir = () => chs.find(ch => ch.titre === JOUR[c.id]) || duoChoix(c, ouverts()) || enCoursFixe(c, chs, PREM) || ouverts()[0] || chs.find(ch => !ch.annee || !an || ch.annee === an) || null;
   const ouverts_ = new Set();   // élèves dont le détail est déplié (gardé entre deux mises à jour)
   const pc = (x, tot) => Math.max(0, Math.min(100, 100 * x / tot)).toFixed(1);
   const pill = s => { const st = STATUTS[s.statut];
@@ -1787,8 +1800,8 @@ function paneRythme(c){
       RY = rythmePanel(c, g, el, () => P, () => render()); }
     const A = RY.api, DOCS = A.docs(), elR = A.el(), lance = Object.keys(DOCS).length > 0, k = A.commun();
     const opts = [...new Set(ouverts().concat([ch]))];
-    let h = opts.length > 1 ? `<label class="j-dos">Dossier <select id="rvdos">${opts.map((x, i) => `<option value="${i}"${x === ch ? " selected" : ""}>${esc(x.titre)}${PREM[x.verrou.id] ? "" : " (fermé)"}</option>`).join("")}</select></label>`
-      : `<p class="sec" style="margin-top:14px">Dossier en cours</p><p class="note" style="margin-top:2px"><b style="color:var(--ink)">${esc(ch.titre)}</b></p>`;
+    let h = duoHtml(ouverts(), ch) + (opts.length > (duoDe(ouverts()) ? 2 : 1) ? `<label class="j-dos">Dossier <select id="rvdos">${opts.map((x, i) => `<option value="${i}"${x === ch ? " selected" : ""}>${esc(x.titre)}${PREM[x.verrou.id] ? "" : " (fermé)"}</option>`).join("")}</select></label>`
+      : `<p class="sec" style="margin-top:14px">Dossier en cours</p><p class="note" style="margin-top:2px"><b style="color:var(--ink)">${esc(ch.titre)}</b></p>`);
     if (!A.charge()) { $("#pane").innerHTML = h + `<p class="empty">Chargement du rythme…</p>`; bindSel(opts); return; }
     if (!lance) { $("#pane").innerHTML = h + `<div class="card"><p class="note" style="padding:0 12px">Le suivi du rythme n'est pas encore démarré pour ce dossier : démarre-le dans l'onglet « Aujourd'hui ». Les jauges apparaîtront ici.</p></div>`; bindSel(opts); return; }
     const S = elR.map(e => ({ e, s: A.etatDe(e) }));
@@ -1814,7 +1827,7 @@ function paneRythme(c){
     $("#pane").querySelectorAll("[data-tri]").forEach(b => b.onclick = () => { RVTRI[c.id] = b.dataset.tri; render(); });
     $("#pane").querySelectorAll(".rv details").forEach(d => d.addEventListener("toggle", () => { if (d.open) ouverts_.add(d.dataset.uid); else ouverts_.delete(d.dataset.uid); }));
   };
-  const bindSel = opts => { const sel = $("#rvdos"); if (sel) sel.onchange = () => { JOUR[c.id] = opts[+sel.value].titre; render(); }; };
+  const bindSel = opts => { duoBind(c, ouverts(), () => render()); const sel = $("#rvdos"); if (sel) sel.onchange = () => { JOUR[c.id] = opts[+sel.value].titre; render(); }; };
   const ids = new Set(chs.map(ch => ch.verrou.id));
   const a = onSnapshot(collection(db, "deblocages"), snap => {
     PREM = {};

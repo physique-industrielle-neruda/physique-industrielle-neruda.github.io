@@ -1476,6 +1476,23 @@ function fenetreOuverture(c, ch){
   document.body.appendChild(ov); document.body.style.overflow = "hidden";
   ov.querySelector(".ouv-ok").focus();
 }
+/* 15/12/2026 : dossier tout en TP (des TP, aucune activité) ou dossier de cours : boutons « Cours » et « TP » */
+const estDossierTP = ch => { const L = ((ch && ch.docs) || []).map(d => d.titre || ""); return L.some(t => /^TP\s*\d/i.test(t)) && !L.some(t => /^Activit/i.test(t)); };
+/* Dossier de cours et dossier de TP ouverts le plus récemment, pour la classe affichée */
+function duoCoursTP(c){
+  const grp = (CAT.groupes || []).find(g => g.id === S.groupe), mon = eleveRev() && grp ? grp.annee : null;
+  const L = ordreChaps(c, c.chapitres.map(ch => ({ ch }))).map(x => x.ch).filter(ch => ch.verrou && anneeOK(ch)
+    && (S.prof || S.premium ? !!(OUV && OUV[ch.verrou.id]) : chapOK(ch)) && (!mon || !ch.annee || ch.annee === mon) && (!(c.id === "et" && ET_SOUS) || etDuGroupe(ch, ET_SOUS)));
+  return { cours: L.find(ch => !estDossierTP(ch)) || null, tp: L.find(estDossierTP) || null };
+}
+function barreCoursTP(c, actuel){
+  if (c.id === "et" && !eleveRev() && !ET_SOUS) return null;
+  const D = duoCoursTP(c); if (!D.cours || !D.tp) return null;
+  const n = document.createElement("nav"); n.className = "duo"; n.setAttribute("aria-label", "Cours ou TP");
+  n.innerHTML = [["Cours", D.cours], ["TP", D.tp]].map(([l, ch]) => `<a href="${nvLien(c, ch)}"${actuel === ch ? ' aria-current="page"' : ""}><b>${l}</b><span>${esc(ch.titre)}</span></a>`).join("");
+  return n;
+}
+document.head.insertAdjacentHTML("beforeend", "<style>.duo{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:10px 0 16px}.duo a{display:flex;flex-direction:column;gap:2px;padding:12px 14px;border:2px solid #1F3864;border-radius:12px;background:var(--surface);color:var(--ink);text-decoration:none;min-height:60px}.duo a b{font-size:1.15rem}.duo a span{font-size:.84rem;line-height:1.3;color:var(--muted)}.duo a[aria-current],.duo a:hover{background:#1F3864;color:#fff}.duo a[aria-current] span,.duo a:hover span{color:#DCE4F0}</style>");
 function renderClasseNv(view, c, chaps){
   if (c.id === "et" && ET_SOUS) chaps = chaps.filter(x => etDuGroupe(x.ch, ET_SOUS));
   if (DOSSIER_VU) { const x = chaps.find(y => y.ch.titre === DOSSIER_VU); if (x) { renderDossierNv(view, c, x.ch, x.docs); return; } }
@@ -1491,6 +1508,7 @@ function renderClasseNv(view, c, chaps){
   const grp = (CAT.groupes || []).find(g => g.id === S.groupe), mon = eleve && grp ? grp.annee : null;
   const deMonAn = x => !mon || !x.ch.annee || x.ch.annee === mon;
   const cur = infos.find(x => chapOK(x.ch) && x.ch.verrou && deMonAn(x)) || infos.find(x => chapOK(x.ch) && deMonAn(x)) || infos.find(x => chapOK(x.ch));
+  { const b = barreCoursTP(c, null); if (b) box.appendChild(b); }   // 15/12/2026
   if (cur) box.appendChild(nvHero(c, cur));
   if (cur) { const rp = rappelEnLigne(c, cur.ch, nvLien(c, cur.ch)); if (rp) box.appendChild(rp); }
   if (cur) { const rr = rappelRevisions(c, cur.ch); if (rr) box.appendChild(rr); }   // 04/12/2026
@@ -1602,6 +1620,7 @@ function renderDossierNv(view, c, ch, docs){
   const retour = document.createElement("a"); retour.className = "nv-retour"; retour.href = "#" + (c.id === "et" && ET_SOUS ? ET_SOUS : c.id);
   retour.innerHTML = nvSvg('<path d="M15 6l-6 6 6 6"/>', 18, 2) + "Mes dossiers";
   box.appendChild(retour);
+  { const b = barreCoursTP(c, ch); if (b) box.appendChild(b); }   // 15/12/2026 : passer du cours au TP
   const st = !ok ? "Dossier verrouillé" : eleve && av.total ? E.length + " étapes · " + av.faites + " sur " + av.total + " terminée" + (av.faites > 1 ? "s" : "") : E.length + " étapes" + (eleve ? "" : " · vue professeur");
   const hd = document.createElement("div"); hd.className = "nv-dos-head";
   hd.innerHTML = `${nvTuile(nvIcoDossier(ch.titre), coul, 56, 14)}<div><h2>${esc(ch.titre)}</h2><span class="st">${esc(st)}</span></div>`;
