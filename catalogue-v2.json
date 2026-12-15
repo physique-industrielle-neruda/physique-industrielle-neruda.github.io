@@ -1416,6 +1416,15 @@
        "rubrique": "Cours"
       },
       {
+       "titre": "Correction des exemples",
+       "type": "Exemples",
+       "format": "exemples",
+       "fichier": "00b1aee4e70b520efd3cc0e7.bin",
+       "taille": 12770,
+       "cv": "et-chap-le-moteur-asynchrone",
+       "rubrique": "Cours"
+      },
+      {
        "titre": "Corrigé Points de cours des TP – mode d'emploi",
        "type": "Corrigé",
        "fichier": "bbb7467ec66300e0bdd5a57b.bin",
