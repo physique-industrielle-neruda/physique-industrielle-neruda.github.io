@@ -8,7 +8,7 @@
    - Enregistrement : pointsdecours/<uid>__devoir:<dossier>  { type: "devoir", liste: { <séance t>: { arret, taches, min, type, at } } }.
      La partie déclarée ne fait JAMAIS avancer la jauge (seul le travail vérifié compte).
    - Vérification et note : rythme.js (statutsMaison, critère « Maison »). Pronote garde la trace collective et l'annonce de l'évaluation. */
-import { toMs, heures, devoirId, absentA, tpDansJauge } from "./rythme.js?v=20261216a";
+import { toMs, heures, devoirId, absentA, tpDansJauge } from "./rythme.js?v=20261216b";
 
 /* 14/12/2026 : devoir de 20 à 30 min (cible 25). En dessous de 20 min, complément de révision (jamais vérifié). */
 export const MIN = 20, BUDGET = 25, MAX = 30;
@@ -69,7 +69,7 @@ function tache(x, min, extra){
   if (x.parties) t.quoi = extra && extra.qs ? (extra.complet ? "reprends à la question " + extra.qs[0].q + " et termine " + nom : "fais " + plage(extra.qs)) : x.tp ? "fais tout le TP" : "fais toute l'activité";
   else if (x.corrige) t.quoi = extra && extra.commence ? "termine l'exercice" : "fais l'exercice en entier";
   else if (x.pdc) t.quoi = "construis-le en ligne (bouton « Vérifier »)";
-  else if (x.exemple) t.quoi = "lis la partie du cours, fais l'exemple, puis ouvre sa correction en ligne";
+  else if (x.exemple) t.quoi = "lis la partie du cours, fais l'exemple, puis écris ton résultat en ligne pour ouvrir sa correction";
   else if (x.anim) t.quoi = extra && extra.complet === false ? "avance l'animation pendant " + arrondi(min) + " min (elle reprend là où tu t'es arrêté)" : "termine l'animation";
   if (t.qs) t.qs = t.qs.map(y => y.q);
   return t;

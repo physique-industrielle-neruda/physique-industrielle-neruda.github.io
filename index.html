@@ -473,9 +473,9 @@ import { getAuth, onAuthStateChanged, signInWithEmailAndPassword, signOut, setPe
 import { getFirestore, doc, getDoc, getDocs, setDoc as fbSetDoc, collection, query, where, onSnapshot, serverTimestamp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 import { profil as calcProfil, profilHtml, synthese, PROFIL_CSS, bilanAnnee, anneeHtml, ANNEE_CSS } from "./competences.js";
 import { creerBinomes } from "./binomes.js";
-import { etat as etatRythme, tpDansJauge, STATUTS, heures, exemplesId, itemDuDoc, rythmeDoc, oralCible, comDe, prevision, estApprenti, MAISON, persoDe, appliquerOrdre } from "./rythme.js?v=20261216a";
-import { creerDevoirs } from "./devoirs.js?v=20261216a";
-import { creerTournants, estPrep, baseTP, etapeGuide, PREP } from "./tournants.js?v=20261215c";
+import { etat as etatRythme, tpDansJauge, STATUTS, heures, exemplesId, itemDuDoc, rythmeDoc, oralCible, comDe, prevision, estApprenti, MAISON, persoDe, appliquerOrdre } from "./rythme.js?v=20261216b";
+import { creerDevoirs } from "./devoirs.js?v=20261216b";
+import { creerTournants, estPrep, baseTP, etapeGuide, PREP } from "./tournants.js?v=20261216b";
 import { calculer as chronoCalc, seanceCourante, chronoPdc, CHRONO_ST, minTxt, ecartTxt } from "./chrono.js?v=20261202a";
 import { creerStore } from "./demo-store.js?v=1";
 
@@ -1382,8 +1382,8 @@ function guideBox(c, ch, docs){
   const zone = box.querySelector(".guide-docs"), ul = document.createElement("ul"); ul.className = "docs";
   if (x.exemple && exDoc) {
     const li = document.createElement("li"); li.className = "guide-ex";
-    li.innerHTML = `<span class="type corr">Exemple ${esc(String(x.exemple))}</span><span class="title">Correction de l'exemple ${esc(String(x.exemple))}<span class="meta">Seulement après l'avoir fait : elle s'ouvre directement au bon endroit</span></span>
-      <span class="actions"><button class="open" type="button">J'ai fait l'exemple ${esc(String(x.exemple))} : voir la correction</button></span>`;
+    li.innerHTML = `<span class="type corr">Exemple ${esc(String(x.exemple))}</span><span class="title">Correction de l'exemple ${esc(String(x.exemple))}<span class="meta">Écris d'abord le résultat que tu as trouvé : la correction s'ouvre ensuite</span></span>
+      <span class="actions"><button class="open" type="button">J'ai fait l'exemple ${esc(String(x.exemple))} : écrire mon résultat</button></span>`;
     li.querySelector("button").onclick = () => ouvrirExemples(c, exDoc, x.exemple, true);
     ul.appendChild(li);
     if (cours) ul.appendChild(docRow(c, cours));
@@ -1424,7 +1424,7 @@ function manqueEnLigne(ch){
 function rappelEnLigne(c, ch, lien){
   const M = manqueEnLigne(ch); if (!M) return null;
   const { manque, rq, iq, L } = M;
-  const quoi = x => x.pdc ? "à construire sur le site (bouton « Vérifier »)" : "fais l'exemple, puis ouvre sa correction en ligne";
+  const quoi = x => x.pdc ? "à construire sur le site (bouton « Vérifier »)" : "fais l'exemple, puis écris ton résultat en ligne pour ouvrir sa correction";
   const box = document.createElement("section"); box.className = "rap-ligne"; box.setAttribute("role", "status");
   const dem = iq >= 0 && L.slice(0, iq).some(x => manque.includes(x));
   box.innerHTML = `<b class="rap-t">À faire en ligne avant d'avancer</b>${dem ? `<p class="rap-prof">Le professeur attend que ces étapes soient faites en ligne pour débloquer le corrigé de l'<b>${esc(rq.num.replace(/^Exercice/, "exercice"))}</b>.</p>` : ""}
@@ -1486,7 +1486,7 @@ function fenetreOuverture(c, ch){
     if (!OUV_ATTENTE) { OUV_ATTENTE = true; setTimeout(() => { OUV_ATTENTE = false; fenetreOuverture(c, ch); }, 1500); }
     return;
   }
-  const quoi = x => x.pdc ? "à construire sur le site (bouton « Vérifier »)" : "fais l'exemple dans ton dossier papier, puis ouvre sa correction en ligne";
+  const quoi = x => x.pdc ? "à construire sur le site (bouton « Vérifier »)" : "fais l'exemple dans ton dossier papier, puis écris ton résultat en ligne pour ouvrir sa correction";
   const ov = document.createElement("div"); ov.className = "donnees-ov ouv-ov";
   ov.innerHTML = `<div class="donnees-box ouv-box" role="dialog" aria-modal="true" aria-label="À faire avant d'avancer"><h2>Avant d'avancer dans ton dossier</h2>
     ${M ? `<p><b>À faire en ligne</b> (tu es déjà plus loin sur le papier) :</p>
@@ -2177,6 +2177,44 @@ function exemplesRow(c, d){
   li.querySelector("button").onclick = () => ouvrirExemples(c, d);
   return li;
 }
+/* 16/12/2026 : l'élève écrit un résultat de l'exemple avant que sa correction s'ouvre (une seule case, jamais notée ni vérifiée :
+   il se compare lui-même). Script ajouté à la page « Correction des exemples » à l'ouverture : vaut pour tous les dossiers, anciens et
+   nouveaux, sans rechiffrer les pages. Firestore : champ « reponses » (numéro → texte) du document « exemples:<dossier> »,
+   lu par le professeur dans l'onglet Rythme (pastille de l'exemple). Les corrections déjà ouvertes le restent. */
+function resultatExemples(REP, DEMANDE){
+  if (window.EXEMPLES_PROF) return;
+  const st = document.createElement("style");
+  st.textContent = ".confb input{display:block;width:100%;margin:8px 0 0;padding:10px 12px;font:16px Arial,Helvetica,sans-serif;border:2px solid #1F3864;border-radius:8px;background:#fff;color:#18212F}"
+    + ".confb small{display:block;margin-top:6px;font-weight:normal;color:#5A6577}.confb .err{display:none;margin-top:6px;color:#C0392B;font-size:14px}.confb.ko .err{display:block}"
+    + ".tarep{margin:4px 0 8px;padding:8px 12px;background:#DEEAF6;border-radius:8px;overflow-wrap:anywhere}";
+  document.head.appendChild(st);
+  const cons = document.querySelector(".cons ul");
+  if (cons) cons.insertAdjacentHTML("beforeend", "<li>Écris d'abord <b>le résultat que tu as trouvé</b> : la correction s'ouvre ensuite.</li>");
+  const montre = (s, v) => { const z = s.querySelector(".cor"); if (!z || !v || z.querySelector(".tarep")) return;
+    const p = document.createElement("p"), b = document.createElement("b"); p.className = "tarep"; p.textContent = "Ton résultat : "; b.textContent = v; p.appendChild(b); z.prepend(p); };
+  /* une réponse = au moins un chiffre, ou un mot de 2 lettres (exemples sans calcul) */
+  const valable = v => /\d/.test(v) || /\p{L}{2,}/u.test(v);
+  document.querySelectorAll(".ex").forEach(s => {
+    const n = s.dataset.n, cb = s.querySelector(".confb"), voir = s.querySelector(".voir");
+    if (s.classList.contains("vu")) { montre(s, REP[n]); return; }
+    if (!cb) return;
+    if (voir) voir.textContent = "J'ai fait l'exemple " + n + " : écrire mon résultat";
+    cb.innerHTML = "<label for='rep" + n + "'>Quel résultat as-tu trouvé à l'exemple " + n + " ?</label>"
+      + "<input id='rep" + n + "' type='text' maxlength='120' autocomplete='off' placeholder='ton résultat avec son unité, ou ta réponse en quelques mots'>"
+      + "<small>S'il y a plusieurs résultats, écris le dernier. Ce n'est pas noté : c'est pour te comparer à la correction. Ton professeur peut le voir.</small>"
+      + "<span class='err'>Écris d'abord le résultat que tu as trouvé.</span>"
+      + "<div class='bt'><button class='oui' type='button'>Voir la correction</button><button class='non' type='button'>Pas encore fait</button></div>";
+    const inp = cb.querySelector("input");
+    const ok = () => { const v = inp.value.trim().replace(/\s+/g, " ");
+      if (!valable(v)) { cb.classList.add("ko"); inp.focus(); return; }
+      parent.postMessage({ type: "exemples-rep", n: n, rep: v }, "*"); montre(s, v); window.ouvre(s); };
+    inp.oninput = () => cb.classList.remove("ko");
+    inp.onkeydown = e => { if (e.key === "Enter") { e.preventDefault(); ok(); } };
+    cb.querySelector(".oui").onclick = ok;
+    cb.querySelector(".non").onclick = () => { s.classList.remove("conf"); cb.classList.remove("ko"); };
+    if (DEMANDE === n) s.classList.add("conf");
+  });
+}
 async function ouvrirExemples(c, d, cible, fait){   // fait : l'élève vient de cliquer « J'ai fait l'exemple n » (11/12/2026)
   let html;
   try {
@@ -2185,7 +2223,10 @@ async function ouvrirExemples(c, d, cible, fait){   // fait : l'élève vient de
     html = await (await decryptBlob(BASE + "docs/" + c.id + "/" + d.fichier, key, "text/html;charset=utf-8")).text();
   } catch(e) { toast(e.message === "chapitre" ? "Ce chapitre n'est pas encore ouvert." : "Impossible d'ouvrir la correction des exemples. Rechargez la page."); return; }
   const ch = chapDe(c.id, d), id = exemplesId(ch ? chapIdDe(ch) : c.id), eleve = eleveRev(), st = MP[id];
-  html = html.replace("</head>", () => "<script>window.EXEMPLES_INIT = " + JSON.stringify(eleve && st && st.vus ? st.vus : {}) + (eleve ? "" : "; window.EXEMPLES_PROF = true") + (eleve && fait && cible ? "; window.EXEMPLES_CIBLE = " + JSON.stringify(String(cible)) : "") + ";<\/script></head>");
+  html = html.replace("</head>", () => "<script>window.EXEMPLES_INIT = " + JSON.stringify(eleve && st && st.vus ? st.vus : {}) + (eleve ? "" : "; window.EXEMPLES_PROF = true") + ";<\/script></head>");
+  if (eleve) { const js = x => JSON.stringify(x).replace(/</g, "\\u003c"), i = html.lastIndexOf("</body>");   // 16/12/2026 : résultat demandé avant la correction
+    const scr = "<script>(" + resultatExemples.toString() + ")(" + js((st && st.reponses) || {}) + ", " + js(fait && cible ? String(cible) : "") + ");<\/script>";
+    html = i < 0 ? html + scr : html.slice(0, i) + scr + html.slice(i); }
   const ov = document.createElement("div"); ov.className = "fiche-ov";
   ov.innerHTML = `<div class="bar"><b>${esc(d.titre)}</b><button type="button">Fermer</button></div><iframe title="${esc(d.titre)}"></iframe>`;
   const fr = ov.querySelector("iframe"); fr.srcdoc = html;
@@ -2201,13 +2242,16 @@ async function ouvrirExemples(c, d, cible, fait){   // fait : l'élève vient de
       setTimeout(() => { z.style.outline = ""; }, 4000);
     } catch(_) {} }; setTimeout(go, 150); }, { once: true }); }
   document.body.appendChild(ov); document.body.style.overflow = "hidden";
+  const reps = {};   // 16/12/2026 : résultats écrits par l'élève (numéro → texte)
   const onMsg = async e => {
-    if (e.source !== fr.contentWindow || !e.data || e.data.type !== "exemples" || !eleve) return;
+    if (e.source !== fr.contentWindow || !e.data || !eleve) return;
+    if (e.data.type === "exemples-rep") { reps[String(e.data.n)] = String(e.data.rep || "").slice(0, 120); return; }
+    if (e.data.type !== "exemples") return;
     const vus = Object.assign({}, MP[id] && MP[id].vus);
     Object.entries(e.data.vus || {}).forEach(([k, t]) => { if (!vus[k]) vus[k] = +t || Date.now(); });
     const total = +e.data.total || 0, n = Object.keys(vus).length;
     const v = { uid: S.user.uid, pdc: id, type: "exemples", site: c.id, chap: ch && ch.verrou ? ch.verrou.id : "", titre: d.titre, activite: "",
-      nom: S.nom, classe: S.groupe || "", vus, etape: n, total, erreurs: 0, termine: total > 0 && n >= total, date: serverTimestamp() };
+      nom: S.nom, classe: S.groupe || "", vus, reponses: { ...((MP[id] && MP[id].reponses) || {}), ...reps }, etape: n, total, erreurs: 0, termine: total > 0 && n >= total, date: serverTimestamp() };
     MP[id] = { ...v, date: Date.now() };
     try { await setDoc(doc(db, "pointsdecours", S.user.uid + "__" + id), v); } catch(_) { toast("Enregistrement impossible, vérifie ta connexion."); }
   };

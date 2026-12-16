@@ -63,7 +63,7 @@ export function travail(e, absent){
     if (x.pdc && !(it(cur) || {}).fait) continue;   // s'ouvre avec le corrigé du compte rendu
     const m = Math.max(5, Math.round(x.duree * 12) * 5);
     if (tot && tot + m > 30) break;
-    out.push({ num: x.num, titre: x.titre, min: m, complet: true, quoi: x.pdc ? "construis-le en ligne (bouton « Vérifier »)" : x.exemple ? "lis la partie du cours, fais l'exemple, puis ouvre sa correction en ligne" : "fais l'exercice en entier" });
+    out.push({ num: x.num, titre: x.titre, min: m, complet: true, quoi: x.pdc ? "construis-le en ligne (bouton « Vérifier »)" : x.exemple ? "lis la partie du cours, fais l'exemple, puis écris ton résultat en ligne pour ouvrir sa correction" : "fais l'exercice en entier" });
     tot += m; if (tot >= 20) break;
   }
   if (out.length) return { type: "travail", taches: out, min: tot };

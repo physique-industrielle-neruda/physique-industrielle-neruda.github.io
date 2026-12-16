@@ -19,7 +19,7 @@
    - Chemin essentiel (25/11/2026) : le professeur l'ouvre à un élève en retard (r.essentiel = date). Les pièces
      marquées « horsEss » (catalogue) deviennent facultatives : la jauge et la régularité (séances suivantes) ne
      portent plus que sur le chemin essentiel. La note d'investissement continue de compter tout le dossier. */
-import { tournant, ordonnerItems, declareTournant, pourGroupe } from "./tournants.js?v=20261215b";   // 15/12/2026 : TP tournants (rythme.tournants)
+import { tournant, ordonnerItems, declareTournant, pourGroupe } from "./tournants.js?v=20261216b";   // 15/12/2026 : TP tournants (rythme.tournants)
 export const toMs = x => x == null ? null : typeof x === "number" ? x : x.toMillis ? x.toMillis() : x instanceof Date ? x.getTime() : (typeof x === "string" ? Date.parse(x) : null);
 export const BAREME = { corriges: 10, cours: 2, anim: 3, regularite: 5 };
 /* 25/11/2026 : dossier avec points de cours en ligne → corrigés 7, cours 3 (exemples + points de cours) */
