@@ -8,7 +8,7 @@
    - Enregistrement : pointsdecours/<uid>__devoir:<dossier>  { type: "devoir", liste: { <séance t>: { arret, taches, min, type, at } } }.
      La partie déclarée ne fait JAMAIS avancer la jauge (seul le travail vérifié compte).
    - Vérification et note : rythme.js (statutsMaison, critère « Maison »). Pronote garde la trace collective et l'annonce de l'évaluation. */
-import { toMs, heures, devoirId, absentA, tpDansJauge } from "./rythme.js?v=20261215b";
+import { toMs, heures, devoirId, absentA, tpDansJauge } from "./rythme.js?v=20261216a";
 
 /* 14/12/2026 : devoir de 20 à 30 min (cible 25). En dessous de 20 min, complément de révision (jamais vérifié). */
 export const MIN = 20, BUDGET = 25, MAX = 30;
@@ -45,6 +45,20 @@ function questions(x){
 export function resteActivite(x, q){
   const qs = questions(x), i = Math.max(0, qs.findIndex(y => y.q === q));
   return { min: qs.slice(i).reduce((s, y) => s + y.min, 0), qs: qs.slice(i) };
+}
+/* 16/12/2026 : question proposée d'office dans « Où t'es-tu arrêté ? » : la dernière position connue, sinon la première */
+const depart = x => x.pos && x.pos.q !== "fini" && questions(x).some(y => y.q === x.pos.q) ? x.pos.q : questions(x)[0].q;
+/* 16/12/2026 : devoir déjà enregistré qui redonne des questions déjà faites avant cette séance (ancien défaut) */
+export function redonne(e, der){
+  return (der.taches || []).some(t => { const x = !t.prof && t.qs && t.qs.length && !t.tp ? e.items.find(y => y.num === t.num) : null;
+    if (!x || !x.pos || !(x.pos.t < der.t) || x.fait) return false;
+    if (x.pos.q === "fini") return true;
+    const L = questions(x).map(y => y.q); return L.indexOf(t.qs[0]) < L.indexOf(x.pos.q); });
+}
+/* Même devoir, recalculé comme le jour où il a été donné : les pièces en ligne du devoir faites depuis y restent */
+export function refaire(ch, e, der){
+  const nums = new Set((der.taches || []).filter(t => t.num && !t.prep).map(t => t.num));
+  return calculer(ch, { ...e, items: e.items.map(x => nums.has(x.num) && !x.corrige && x.t && x.t >= der.t ? { ...x, fait: false, t: null, part: 0 } : x) }, der.arret || {});
 }
 const plage = qs => qs.length === 1 ? "la question " + qs[0].q : "les questions " + qs[0].q + " à " + qs[qs.length - 1].q;
 
@@ -127,6 +141,11 @@ function calculer0(ch, e, arret, L){
           const r = resteActivite(x, arret.q); reste = r.min; extra = { qs: r.qs, complet: true };
         } else if (arret.etat === "fini") { attente = true; if (debutBoucle(x)) horsBoucle = true; continue; }
         else if (arret.etat === "commence") { reste = reste / 2; extra = { commence: true }; }
+      } else if (!x.tp && x.parties && x.pos) {
+        /* 16/12/2026 : activité déjà avancée avant (déclarée ou cochée « Fait »), l'élève ayant répondu depuis sur une autre pièce :
+           on repart de la question où il en était, jamais de A1 */
+        if (x.pos.q === "fini") { attente = true; if (debutBoucle(x)) horsBoucle = true; continue; }
+        const r = resteActivite(x, x.pos.q); reste = r.min; if (x.pos.q !== questions(x)[0].q) extra = { qs: r.qs, complet: true };
       }
       /* Activité pas commencée ou reprise : la suite (point de cours) ne s'ouvrira qu'avec le corrigé */
     } else if (x.anim) reste = x.duree * 60 * (1 - (x.part || 0));
@@ -223,7 +242,7 @@ export function creerDevoirs(ctx){
     const jour = new Date(s.t).toLocaleDateString("fr-FR", { weekday: "long", day: "numeric", month: "long" });
     const abs = absentA(ctx.S().rythme[ctx.chapIdDe(ch)], s.t);   // absence notée par le professeur (27/11/2026)
     const dessine = () => {
-      const x = pieces.find(y => y.num === num), arret = attente ? { attente: true } : x && x.tp && !x.parties ? { num, tp: true, fini: tpFini, ...(tpFini ? {} : { q: tpQ, min: tpMin }) } : x && x.parties ? { num, q: q || questions(x)[0].q } : { num, etat };
+      const x = pieces.find(y => y.num === num), arret = attente ? { attente: true } : x && x.tp && !x.parties ? { num, tp: true, fini: tpFini, ...(tpFini ? {} : { q: tpQ, min: tpMin }) } : x && x.parties ? { num, q: q || depart(x) } : { num, etat };
       let dv = calculer(ch, e, arret);
       /* 04/12/2026 : créneau partagé cours + TP : si le TP n'est pas fini, le travail du soir est de finir le TP */
       const sTP = tpDuCreneau(ctx.S().rythme[ctx.chapIdDe(ch)], s.t), rTP = sTP && reponse(ch, sTP.t);
@@ -240,7 +259,7 @@ export function creerDevoirs(ctx){
           ${tpFini ? "" : `<label for="dv-tq">Prochaine question à faire</label><input id="dv-tq" maxlength="12" placeholder="ex. C3" value="${esc(tpQ)}" style="width:100%;font:inherit;padding:9px 10px;border:1px solid var(--grid,#D8E0EA);border-radius:8px;box-sizing:border-box">
           <label>Il te reste environ</label><div class="dv-et">${[15, 30, 45, 60].map(m => `<button type="button" data-m="${m}" aria-pressed="${m === tpMin}">${m === 60 ? "1 h" : m + " min"}</button>`).join("")}</div>`}
           <p class="dv-sous" style="margin-top:8px">Les mesures sont faites en classe : le reste (exploitation, courbes sur Excel, conclusion) se finit chez toi. Ton compte rendu est individuel, même en binôme.</p>`
-          : x.parties ? `<label for="dv-q">Prochaine question à faire</label><select id="dv-q">${questions(x).map(y => `<option value="${y.q}"${y.q === (q || questions(x)[0].q) ? " selected" : ""}>${y.q} (partie ${y.partie})</option>`).join("")}<option value="fini"${q === "fini" ? " selected" : ""}>${x.tp ? "J'ai fini le TP" : "J'ai fini l'activité"}</option></select>`
+          : x.parties ? `<label for="dv-q">Prochaine question à faire</label><select id="dv-q">${questions(x).map(y => `<option value="${y.q}"${y.q === (q || depart(x)) ? " selected" : ""}>${y.q} (partie ${y.partie})</option>`).join("")}<option value="fini"${q === "fini" ? " selected" : ""}>${x.tp ? "J'ai fini le TP" : "J'ai fini l'activité"}</option></select>`
           : x.corrige ? `<label>Où en es-tu ?</label><div class="dv-et">${[["pas", "Pas commencé"], ["commence", "Commencé, pas fini"], ["fini", "Fini"]].map(([k, l]) => `<button type="button" data-e="${k}" aria-pressed="${etat === k}">${l}</button>`).join("")}</div>`
           : `<p class="dv-sous" style="margin-top:8px">Le site suit cette pièce tout seul (en ligne) : rien d'autre à indiquer.</p>`}
         <div class="dv-prev"><b>${abs ? "Ton rattrapage" : "Ton travail pour la prochaine séance"}${dv.min ? " : environ " + dv.min + " min" : ""}</b><ul>${dv.taches.map(t => `<li>${esc(texteTache(t))} <span class="dv-d">(≈ ${t.min} min)</span></li>`).join("")}</ul></div>
@@ -308,9 +327,9 @@ export function creerDevoirs(ctx){
   }
   /* 11/12/2026 : devoir déjà enregistré en « avance » (facultatif seul) alors que le frein est retiré : recalculé une fois, sans fenêtre */
   const recalcules = new Set();
-  function recalculer(c, ch, e, der){
+  function recalculer(c, ch, e, der, refait){
     const cle = ch.titre + der.t; if (recalcules.has(cle) || ctx.S().demo) return null; recalcules.add(cle);
-    const dv = calculer(ch, e, der.arret || {}); if (!dv || dv.type === "avance") return null;
+    const dv = refait ? refaire(ch, e, der) : calculer(ch, e, der.arret || {}); if (!dv || dv.type === "avance") return null;
     const S = ctx.S(), id = devoirId(ctx.chapIdDe(ch)), ancien = docDe(ch) || {}, vieux = (ancien.liste || {})[der.t] || {};
     const ent = { ...vieux, taches: dv.taches, min: dv.min, type: dv.type, recalcule: Date.now() };
     const v = { ...ancien, liste: { ...(ancien.liste || {}), [der.t]: ent }, ...(ancien.dernier && ancien.dernier.t === der.t ? { dernier: { ...ancien.dernier, ...ent } } : {}), date: serverTimestamp() };
@@ -339,6 +358,7 @@ export function creerDevoirs(ctx){
     const lD = lst.filter(x => !x.sansReponse && !estTP(x));
     let der = lD[lD.length - 1];
     if (der && der.type === "avance" && !e.frein && s && der.t >= s.t && !(der.taches || []).some(t => t.prof)) der = recalculer(c, ch, e, der) || der;
+    else if (der && der.type === "travail" && s && der.t >= s.t && redonne(e, der)) der = recalculer(c, ch, e, der, true) || der;   // 16/12/2026
     const sT = derniereSeanceTP(r), lT = lst.filter(x => x.type === "travail" && x.tpArret && !x.arret), derT = lT[lT.length - 1];
     const tpAff = derT && (!s || derT.t >= s.t) && derT.statut !== "fait";
     const manqueTP = sT && Date.now() - sT.t < 5 * 864e5 && !reponse(ch, sT.t) && tpDe(ch, sT);

@@ -134,7 +134,7 @@ function declarationsProf(items, devDoc, r){
       const it = items.find(x => x.num === y.num); if (!it || !it.parties) return;
       const qs = []; it.parties.forEach(p => (p.questions && p.questions.length ? p.questions : [p.id + "1"]).forEach(q => qs.push(q)));
       const i = qs.indexOf(y.qs[y.qs.length - 1]); if (i < 0) return;
-      out.push({ t, at: (toMs(d.at) || t) + 1, arret: { num: y.num, q: i + 1 < qs.length ? qs[i + 1] : "fini" }, prof: true });
+      out.push({ t, at: (toMs(d.at) || t) + 1, arret: { num: y.num, q: i + 1 < qs.length ? qs[i + 1] : "fini" }, prof: true, valide: true });
     }); });
   /* 14/12/2026 : position corrigée par le professeur (r.arretProf = { <séance t>: arret }), prioritaire sur la réponse de l'élève
      à cette séance (erreur de clic, ex. Yann P., 2CIM). Une réponse plus récente de l'élève reste prioritaire. */
@@ -184,6 +184,21 @@ function declareA(items, decls, ess, T, presents, tpJ){
     const n = presents.filter(t => t > prem.t + 60e3 && t <= T).length;
     if (n < 2) out.set(x, v);
   });
+  return out;
+}
+/* 16/12/2026 : avance dans une activité gardée même si l'élève répond ensuite sur une autre pièce (ex. A1 à A4 cochées « Fait »,
+   puis « Point de cours – TP 2 » après un TP : le devoir et la jauge repartaient de A1).
+   - positions : dernière position connue dans chaque activité (déclarée par l'élève ou cochée « Fait ») → départ du devoir (devoirs.js) ;
+   - valideA : part cochée « Fait » par le professeur → jauge et régularité, sans expiration (c'est vérifié). */
+function positions(items, decls){
+  items.forEach(x => { if (x.tp || !x.parties) return;
+    const d = decls.filter(y => y.arret && y.arret.num === x.num && y.arret.q).pop();
+    if (d) x.pos = { q: d.arret.q, t: d.t }; });
+}
+function valideA(items, decls, ess, T, tpJ){
+  const out = new Map();
+  decls.filter(d => d.valide && d.at <= T).forEach(d => { const x = items.find(y => y.num === d.arret.num); if (!x) return;
+    const v = partsDecl(items, d, ess, T, tpJ).get(x) || 0; if (v > (out.get(x) || 0)) out.set(x, v); });
   return out;
 }
 /* TP dans la jauge (04/12/2026) */
@@ -253,8 +268,10 @@ export function etat(ch, src){
   const presents = seances.filter(s => !absentA(r, s.t)).map(s => s.t);
   const devD = ch.rythme.devoirs && tpJ && !T0 ? mp[devoirId(chapId)] : null;   // déclarations de fin de TP (04/12/2026)
   const declTot = (T, e) => { if (T0) return declareTournant(items, T0, T, presents); const m = decls.length ? declareA(items, decls, e, T, presents, tpJ) : new Map();
+    if (decls.length) valideA(items, decls, e, T, tpJ).forEach((v, x) => { if (v > (m.get(x) || 0)) m.set(x, v); });   // 16/12/2026
     if (devD) declareTP(items, devD, T, presents).forEach((v, x) => m.set(x, v)); return m; };
   const declH = (T, e = ess) => { let h = 0; declTot(T, e).forEach((v, x) => { h += v * x.duree; }); return h; };
+  positions(items, decls);   // 16/12/2026
   const decNow = declTot(now, ess);
   items.forEach(x => { x.decl = decNow.get(x) || 0; });
   const declare = items.reduce((s, x) => s + x.decl * x.duree, 0);
