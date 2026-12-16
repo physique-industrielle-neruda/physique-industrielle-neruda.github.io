@@ -83,7 +83,7 @@
       cible: function () { return $(".nv-hero a.nv-reprendre"); }, cadre: function () { return $(".nv-hero"); }, attendre: "clic" },
 
     { page: "dossier", titre: "La jauge et le travail à la maison",
-      texte: "La <b>jauge</b> compare le travail fait au temps écoulé : en avance, à jour, léger retard ou retard important. Juste dessous, <b>« Mon travail à faire »</b> : un devoir d'environ 15 minutes, calculé pour lui seul à la fin de chaque séance, d'après l'endroit où il s'est arrêté.",
+      texte: "La <b>jauge</b> compare le travail fait au temps écoulé : en avance, à jour, léger retard ou retard important. Juste dessous, <b>« Mon travail à faire »</b> : un devoir de 20 à 30 minutes, calculé pour lui seul à la fin de chaque séance, d'après l'endroit où il s'est arrêté.",
       consigne: "Regardez la jauge, puis cliquez sur « Suivant ».",
       cible: function () { return $(".nv-cote") || $(".rythme"); } },
 
