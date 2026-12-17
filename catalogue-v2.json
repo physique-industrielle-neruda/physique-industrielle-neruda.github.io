@@ -8100,6 +8100,228 @@
        "rubrique": "Animation"
       },
       {
+       "titre": "Approfondissement 1 – Diluer ou neutraliser",
+       "type": "Document",
+       "fichier": "96ab724295e8fad25e21ba67.bin",
+       "taille": 165721,
+       "pages": 1,
+       "cv": "cira-chap-acides-bases-et-ph",
+       "rubrique": "Dossier d'approfondissement",
+       "appro": 1
+      },
+      {
+       "titre": "Approfondissement 1 - coups de pouce",
+       "type": "Document",
+       "format": "pouce",
+       "fichier": "0202e3fe7de8589ddf4f1220.bin",
+       "taille": 14460,
+       "pouce": "pouce:cira-acides-bases-et-ph-corrige-approfondissement-1",
+       "lie": "cira-acides-bases-et-ph-corrige-approfondissement-1",
+       "cv": "cira-chap-acides-bases-et-ph",
+       "rubrique": "Dossier d'approfondissement",
+       "appro": 1
+      },
+      {
+       "titre": "Corrigé Approfondissement 1",
+       "type": "Corrigé",
+       "fichier": "b77feec9d302995e1b35bf3b.bin",
+       "taille": 125494,
+       "pages": 1,
+       "corrige": {
+        "id": "cira-acides-bases-et-ph-corrige-approfondissement-1",
+        "wk": "mYetjIulilBFp1Gqy8wdxZ9V62xwmpIsna10Z2NtEOM/KAUSsvFlsDYTRfV9v33UMNpDqBEwJDrYNDlX",
+        "wkc": "1Q3VXOZFGCPGyXWahlL+FmX18QriYPhCSbdU7TFQ+A+QHZORs0kj3UXUHhgJTlUtZpC8h+r6Mqii6PCp",
+        "chap": "cira-chap-acides-bases-et-ph"
+       },
+       "rubrique": "Dossier d'approfondissement",
+       "appro": 1
+      },
+      {
+       "titre": "Approfondissement 2 – La sonde oubliée",
+       "type": "Document",
+       "fichier": "26485b6c8307017896ab4a45.bin",
+       "taille": 206728,
+       "pages": 2,
+       "cv": "cira-chap-acides-bases-et-ph",
+       "rubrique": "Dossier d'approfondissement",
+       "appro": 2
+      },
+      {
+       "titre": "Approfondissement 2 - coups de pouce",
+       "type": "Document",
+       "format": "pouce",
+       "fichier": "185d568597b56797f2e833fe.bin",
+       "taille": 14636,
+       "pouce": "pouce:cira-acides-bases-et-ph-corrige-approfondissement-2",
+       "lie": "cira-acides-bases-et-ph-corrige-approfondissement-2",
+       "cv": "cira-chap-acides-bases-et-ph",
+       "rubrique": "Dossier d'approfondissement",
+       "appro": 2
+      },
+      {
+       "titre": "Corrigé Approfondissement 2",
+       "type": "Corrigé",
+       "fichier": "8ddf1613a4a7b2d505576ee6.bin",
+       "taille": 137826,
+       "pages": 2,
+       "corrige": {
+        "id": "cira-acides-bases-et-ph-corrige-approfondissement-2",
+        "wk": "/tmvum1K3EcqyJNsxenbOZ/R2yv9ptTyHkJ/sSsyD9biEKVrj3AJV2vI2zAHmOeEcW8QR55kAuRUn1UL",
+        "wkc": "ATTPxmAOwgeHj4KppC653rmytBzhRuKhYQyxcD+mQBhK3MfehSoWOBZVFoBzmOL+Zl31UBdBmNqa1DIE",
+        "chap": "cira-chap-acides-bases-et-ph"
+       },
+       "rubrique": "Dossier d'approfondissement",
+       "appro": 2
+      },
+      {
+       "titre": "Approfondissement 3 – Deux bassins à vider",
+       "type": "Document",
+       "fichier": "aa880278cae10fcc519605ab.bin",
+       "taille": 182968,
+       "pages": 1,
+       "cv": "cira-chap-acides-bases-et-ph",
+       "rubrique": "Dossier d'approfondissement",
+       "appro": 3
+      },
+      {
+       "titre": "Approfondissement 3 - coups de pouce",
+       "type": "Document",
+       "format": "pouce",
+       "fichier": "e343309ca90297bbeac0fb3f.bin",
+       "taille": 14693,
+       "pouce": "pouce:cira-acides-bases-et-ph-corrige-approfondissement-3",
+       "lie": "cira-acides-bases-et-ph-corrige-approfondissement-3",
+       "cv": "cira-chap-acides-bases-et-ph",
+       "rubrique": "Dossier d'approfondissement",
+       "appro": 3
+      },
+      {
+       "titre": "Corrigé Approfondissement 3",
+       "type": "Corrigé",
+       "fichier": "ce70725292cb95e43bd3398d.bin",
+       "taille": 130055,
+       "pages": 1,
+       "corrige": {
+        "id": "cira-acides-bases-et-ph-corrige-approfondissement-3",
+        "wk": "YjgPrpnN7G5dk/4XG3cNqrVXuj7u5x7I5f3kV5PY0fJvI/2ipd1gSE+9qaKR7Ec2lI8unr8VkUvXGtdX",
+        "wkc": "sEDK/PK0/n91Y6bortvK+sTa2lSSJsDpfXQZhcs7jVS7Ckj1FR3kmLHgC6+PG3DxiJKA7QCaaK+xmBYH",
+        "chap": "cira-chap-acides-bases-et-ph"
+       },
+       "rubrique": "Dossier d'approfondissement",
+       "appro": 3
+      },
+      {
+       "titre": "Approfondissement 4 – Les odeurs de l'usine",
+       "type": "Document",
+       "fichier": "948fad2e35ecc5cd89f28528.bin",
+       "taille": 329938,
+       "pages": 2,
+       "cv": "cira-chap-acides-bases-et-ph",
+       "rubrique": "Dossier d'approfondissement",
+       "appro": 4
+      },
+      {
+       "titre": "Approfondissement 4 - coups de pouce",
+       "type": "Document",
+       "format": "pouce",
+       "fichier": "280856dbd2f668647e39d911.bin",
+       "taille": 14285,
+       "pouce": "pouce:cira-acides-bases-et-ph-corrige-approfondissement-4",
+       "lie": "cira-acides-bases-et-ph-corrige-approfondissement-4",
+       "cv": "cira-chap-acides-bases-et-ph",
+       "rubrique": "Dossier d'approfondissement",
+       "appro": 4
+      },
+      {
+       "titre": "Corrigé Approfondissement 4",
+       "type": "Corrigé",
+       "fichier": "f40738929ef7587608d2cc59.bin",
+       "taille": 132372,
+       "pages": 1,
+       "corrige": {
+        "id": "cira-acides-bases-et-ph-corrige-approfondissement-4",
+        "wk": "PzFkcB4/Pz4c4f3iZGl2Xv6CmcasXGCLIlfBXuhfOrpVZ2PtDGWtuAK1XDtsWg/TecIdKMgbJ2Sxe4hx",
+        "wkc": "L6JOjiFGpfTCAwEYBXouZRgQb/pQwhfgc4t9X4dshI4M0wrLvjJGW+INqKSwDXKp1lHgGhJzwVLDSnfB",
+        "chap": "cira-chap-acides-bases-et-ph"
+       },
+       "rubrique": "Dossier d'approfondissement",
+       "appro": 4
+      },
+      {
+       "titre": "Approfondissement 5 – Le bain des radiateurs",
+       "type": "Document",
+       "fichier": "2d6c6152614cd464306ebaaa.bin",
+       "taille": 240620,
+       "pages": 2,
+       "cv": "cira-chap-acides-bases-et-ph",
+       "rubrique": "Dossier d'approfondissement",
+       "appro": 5
+      },
+      {
+       "titre": "Approfondissement 5 - coups de pouce",
+       "type": "Document",
+       "format": "pouce",
+       "fichier": "773c32ececc5d8c235e9e6f1.bin",
+       "taille": 14622,
+       "pouce": "pouce:cira-acides-bases-et-ph-corrige-approfondissement-5",
+       "lie": "cira-acides-bases-et-ph-corrige-approfondissement-5",
+       "cv": "cira-chap-acides-bases-et-ph",
+       "rubrique": "Dossier d'approfondissement",
+       "appro": 5
+      },
+      {
+       "titre": "Corrigé Approfondissement 5",
+       "type": "Corrigé",
+       "fichier": "971af9bb6fc4259a57b51ca0.bin",
+       "taille": 411965,
+       "pages": 2,
+       "corrige": {
+        "id": "cira-acides-bases-et-ph-corrige-approfondissement-5",
+        "wk": "tUWCTuUTsO2iUlqfF/ggNl0fwbNS/lYuaEh/iNquPBsBTcHLZ+BKt3Bcu5GunDioBUUatUbLZxaDO7VJ",
+        "wkc": "94w7o1m3d1JHyEjVwMR0wkWnfvmVi0ydwDHZhiJbqV+nqc7Ex4yfPmE9EowCaTa2sXN2o2Rug8Qb+Ny0",
+        "chap": "cira-chap-acides-bases-et-ph"
+       },
+       "rubrique": "Dossier d'approfondissement",
+       "appro": 5
+      },
+      {
+       "titre": "Approfondissement 6 – Choisir la pompe doseuse",
+       "type": "Document",
+       "fichier": "71ff0d681b0a0882d293c0d3.bin",
+       "taille": 240503,
+       "pages": 2,
+       "cv": "cira-chap-acides-bases-et-ph",
+       "rubrique": "Dossier d'approfondissement",
+       "appro": 6
+      },
+      {
+       "titre": "Approfondissement 6 - coups de pouce",
+       "type": "Document",
+       "format": "pouce",
+       "fichier": "cdc54a8e1d85ec9776b2223b.bin",
+       "taille": 14767,
+       "pouce": "pouce:cira-acides-bases-et-ph-corrige-approfondissement-6",
+       "lie": "cira-acides-bases-et-ph-corrige-approfondissement-6",
+       "cv": "cira-chap-acides-bases-et-ph",
+       "rubrique": "Dossier d'approfondissement",
+       "appro": 6
+      },
+      {
+       "titre": "Corrigé Approfondissement 6",
+       "type": "Corrigé",
+       "fichier": "be119ab5edd613d38ff47abc.bin",
+       "taille": 133173,
+       "pages": 2,
+       "corrige": {
+        "id": "cira-acides-bases-et-ph-corrige-approfondissement-6",
+        "wk": "J/fQALd5X7L38FpzXYUjavVeV/ALcEodNVOL1FM9NJ6mCwscO0ji3t85lWXhywXC5cxo0mACDdm/hKvX",
+        "wkc": "hlzpwP1CLXeHJlrXZJODympZNuJCVT22KhYGFXl0EgpNtOcpJvX2IQEJugjnB+Cm8ZmOXL7xjCG/oftW",
+        "chap": "cira-chap-acides-bases-et-ph"
+       },
+       "rubrique": "Dossier d'approfondissement",
+       "appro": 6
+      },
+      {
        "titre": "Mon parcours avant l'évaluation",
        "type": "Parcours",
        "format": "parcours",
@@ -8589,7 +8811,38 @@
       "devoirs": true,
       "oral": true
      },
-     "demandes": true
+     "demandes": true,
+     "appro": {
+      "seuil": 0.0,
+      "exercices": [
+       {
+        "n": 1,
+        "min": 15
+       },
+       {
+        "n": 2,
+        "min": 20
+       },
+       {
+        "n": 3,
+        "min": 20
+       },
+       {
+        "n": 4,
+        "min": 20
+       },
+       {
+        "n": 5,
+        "min": 25
+       },
+       {
+        "n": 6,
+        "min": 25
+       }
+      ],
+      "apres": "animation",
+      "animMin": 13
+     }
     },
     {
      "num": "8",

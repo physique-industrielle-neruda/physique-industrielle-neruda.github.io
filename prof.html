@@ -686,7 +686,7 @@ const approCase = (d, uid, P, D) => { if (!d.appro || !d.corrige || !d.corrige.c
   const fin = ((P[uid + "__" + chronoPdc(d.corrige.chap)] || {}).fins || {})[d.corrige.id] || D.has(d.corrige.id + "_" + uid);
   if (fin) return `<span style="color:var(--ok);font-weight:700" title="Exercice terminé : corrigé ouvert">✓</span>`;
   const ouv = (P[uid + "__appro:" + d.corrige.chap] || {}).ouverts || 0;
-  return d.appro <= ouv ? `<span title="Ouvert pour l'élève : exercice à faire ou en cours">○</span>` : `<span style="color:#9AA3AD" title="Pas ouvert : boucles pas finies ou moins d'1 h d'avance">·</span>`; };
+  return d.appro <= ouv ? `<span title="Ouvert pour l'élève : exercice à faire ou en cours">○</span>` : `<span style="color:#9AA3AD" title="Pas encore ouvert : l'élève n'a pas fini les étapes d'avant, ou n'a pas assez d'avance">·</span>`; };
 const baseDe = d => courtDe(d).split(" ")[0];
 const subDe = d => /pr[ée]paration/i.test(d.titre) ? 0 : /r[ée]sultat/i.test(d.titre) ? 2 : 1;
 /* 08/12/2026 : ordre des boucles du parcours (rythme.items : Activité 1 → Exercice 1 → Activité 2…), ordre libre compris.
@@ -1736,7 +1736,7 @@ function paneJour(c){
       h += `<p class="sec">Dossier d'approfondissement <span class="j-n">· ouvert pour ${apV.length}/${el.length}</span></p><div class="card">`
         + (apV.length ? apV.map(({ e, v }) => { const f = apDocs.filter(d => finsDe(e.uid)[d.corrige.id]).length;
             return `<div class="jr"><span class="n"><b>${esc(e.nom)}</b><small>${v.ouverts} exercice${v.ouverts > 1 ? "s" : ""} ouvert${v.ouverts > 1 ? "s" : ""} sur ${apDocs.length} · ${f} terminé${f > 1 ? "s" : ""}${v.at ? " · depuis le " + esc(jour(v.at)) : ""}</small></span></div>`; }).join("")
-          : `<div class="jr"><span class="n j-n">Personne pour l'instant : il s'ouvre tout seul quand un élève a fini les boucles avec plus d'1 h d'avance.</span></div>`)
+          : `<div class="jr"><span class="n j-n">Personne pour l'instant : il s'ouvre tout seul quand un élève a ${ch.appro.apres === "animation" ? "tout fini avant le parcours (animation comprise)" : "fini les boucles avec plus d'1 h d'avance"}.</span></div>`)
         + `</div>`;
     }
 
