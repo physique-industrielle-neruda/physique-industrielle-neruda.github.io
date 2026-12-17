@@ -9593,6 +9593,340 @@
        }
       ]
      }
+    },
+    {
+     "num": "12",
+     "titre": "Bilan du semestre 2",
+     "docs": [
+      {
+       "titre": "Feuille de route du dossier",
+       "type": "Document",
+       "fichier": "cd863b406eb4a79505585ed7.bin",
+       "taille": 122348,
+       "pages": 1,
+       "cv": "cira-chap-bilan-du-semestre-2",
+       "rubrique": "Pour commencer"
+      },
+      {
+       "titre": "Fiche méthode 1 – Ce qu'il faut savoir",
+       "type": "Fiche",
+       "fichier": "c135b75c3fa54d0e7b787f00.bin",
+       "taille": 212699,
+       "pages": 2,
+       "cv": "cira-chap-bilan-du-semestre-2",
+       "rubrique": "Cours"
+      },
+      {
+       "titre": "Exercice 1 – Le compresseur d'air d'une miroiterie",
+       "type": "Exercices",
+       "fichier": "88d402ae3a76c17eb1814c3d.bin",
+       "taille": 287875,
+       "pages": 2,
+       "cv": "cira-chap-bilan-du-semestre-2",
+       "rubrique": "Exercices"
+      },
+      {
+       "titre": "Exercice 1 - coups de pouce",
+       "type": "Exercices",
+       "format": "pouce",
+       "fichier": "081fc631193f6beaff9948a4.bin",
+       "taille": 16292,
+       "pouce": "pouce:cira-bilan-du-semestre-2-corrige-exercice-1",
+       "lie": "cira-bilan-du-semestre-2-corrige-exercice-1",
+       "cv": "cira-chap-bilan-du-semestre-2",
+       "rubrique": "Exercices"
+      },
+      {
+       "titre": "Corrigé Exercice 1",
+       "type": "Corrigé",
+       "fichier": "572b612e5af6ec3f60d2660c.bin",
+       "taille": 122992,
+       "pages": 1,
+       "corrige": {
+        "id": "cira-bilan-du-semestre-2-corrige-exercice-1",
+        "wk": "EBaRO364C7FVBG+rpeNEi3q/h1QEPJXUWMe/wFffzmYI4aqjPS6VouBtp6g7PP88q2ZXF1sYFxZI/j/s",
+        "wkc": "nv35Wn2Mbjk+ZgU+bbu8NqWJySH/MNUir6Zg0tLqAbuFO+h/5pF8mXONTAFm9Rq/foEweq2R3pSyOxRz",
+        "chap": "cira-chap-bilan-du-semestre-2",
+        "libre": true
+       },
+       "rubrique": "Exercices"
+      },
+      {
+       "titre": "Exercice 2 – Les eaux de rinçage d'une usine de circuits imprimés",
+       "type": "Exercices",
+       "fichier": "52481ce4e7dfbdb5d280e83b.bin",
+       "taille": 239543,
+       "pages": 1,
+       "cv": "cira-chap-bilan-du-semestre-2",
+       "rubrique": "Exercices"
+      },
+      {
+       "titre": "Exercice 2 - coups de pouce",
+       "type": "Exercices",
+       "format": "pouce",
+       "fichier": "435dc1d162b1dbd07ae25a63.bin",
+       "taille": 15954,
+       "pouce": "pouce:cira-bilan-du-semestre-2-corrige-exercice-2",
+       "lie": "cira-bilan-du-semestre-2-corrige-exercice-2",
+       "cv": "cira-chap-bilan-du-semestre-2",
+       "rubrique": "Exercices"
+      },
+      {
+       "titre": "Corrigé Exercice 2",
+       "type": "Corrigé",
+       "fichier": "972f9638eb2da729ee2aec65.bin",
+       "taille": 126868,
+       "pages": 1,
+       "corrige": {
+        "id": "cira-bilan-du-semestre-2-corrige-exercice-2",
+        "wk": "nw7pbegSoyu5D/dBPFUWgietJQRqmqohv8CdTurf6QfwdOwa1q4vDV3t1a4izZESIyqSssns2X/o5eCf",
+        "wkc": "pV0/vqZ1W22JAWLsdUppl0V07wLgMMp5DBDJT3kATtFBwmyOJ2PPuJtRknP6fWbQw1qC++N+DcGvlFqJ",
+        "chap": "cira-chap-bilan-du-semestre-2",
+        "libre": true
+       },
+       "rubrique": "Exercices"
+      },
+      {
+       "titre": "Exercice 3 – La cuve de résine d'une usine de skis",
+       "type": "Exercices",
+       "fichier": "63d93850cab012edb4bf81c3.bin",
+       "taille": 138906,
+       "pages": 1,
+       "cv": "cira-chap-bilan-du-semestre-2",
+       "rubrique": "Exercices"
+      },
+      {
+       "titre": "Exercice 3 - coups de pouce",
+       "type": "Exercices",
+       "format": "pouce",
+       "fichier": "8860a302889bbd59bb166303.bin",
+       "taille": 15366,
+       "pouce": "pouce:cira-bilan-du-semestre-2-corrige-exercice-3",
+       "lie": "cira-bilan-du-semestre-2-corrige-exercice-3",
+       "cv": "cira-chap-bilan-du-semestre-2",
+       "rubrique": "Exercices"
+      },
+      {
+       "titre": "Corrigé Exercice 3",
+       "type": "Corrigé",
+       "fichier": "f9741849c53b1ff2948669af.bin",
+       "taille": 117681,
+       "pages": 1,
+       "corrige": {
+        "id": "cira-bilan-du-semestre-2-corrige-exercice-3",
+        "wk": "8+2Rtx/+kRHwMwYJkOBeUn8GRTl5BZ/7g0raCLciCdrdAURkJpb492Xtau5rAqMlRzPcuHBKZMtvcoWQ",
+        "wkc": "6wN0/C/43JTCu5Vhn2Negv4+ZiyFq6TE2LHhHiPNnQyWSYtcuSHG3/dXIXcUC1Z5mVmrVwq1dWcVIop5",
+        "chap": "cira-chap-bilan-du-semestre-2",
+        "libre": true
+       },
+       "rubrique": "Exercices"
+      },
+      {
+       "titre": "Exercice 4 – Le débitmètre d'une source d'eau minérale",
+       "type": "Exercices",
+       "fichier": "962a5cfa264334c763ed527a.bin",
+       "taille": 202230,
+       "pages": 2,
+       "cv": "cira-chap-bilan-du-semestre-2",
+       "rubrique": "Exercices"
+      },
+      {
+       "titre": "Exercice 4 - coups de pouce",
+       "type": "Exercices",
+       "format": "pouce",
+       "fichier": "f46221f898a54c54eeb13d28.bin",
+       "taille": 16443,
+       "pouce": "pouce:cira-bilan-du-semestre-2-corrige-exercice-4",
+       "lie": "cira-bilan-du-semestre-2-corrige-exercice-4",
+       "cv": "cira-chap-bilan-du-semestre-2",
+       "rubrique": "Exercices"
+      },
+      {
+       "titre": "Corrigé Exercice 4",
+       "type": "Corrigé",
+       "fichier": "756bfb98955b3efca65d7612.bin",
+       "taille": 129050,
+       "pages": 1,
+       "corrige": {
+        "id": "cira-bilan-du-semestre-2-corrige-exercice-4",
+        "wk": "eXDFoiP0vIl0FmKa3fgoQigIOrglkB0luLL0ytfZqbwxKs2GopOpek0weYCiaVBFdR2+piYilqMz1NGE",
+        "wkc": "xUcRxUJJZWBX10gbPXya7ncsgF/sKb4VuPflbPAiQGAsb84Mmr4NREwSnD0i4xiMRrjisz59VoCRF3HT",
+        "chap": "cira-chap-bilan-du-semestre-2",
+        "libre": true
+       },
+       "rubrique": "Exercices"
+      },
+      {
+       "titre": "Exercice 5 – La décoloration des rejets d'une usine de papiers peints",
+       "type": "Exercices",
+       "fichier": "cfaeea60e7cb7fb5bf5f6563.bin",
+       "taille": 248287,
+       "pages": 1,
+       "cv": "cira-chap-bilan-du-semestre-2",
+       "rubrique": "Exercices"
+      },
+      {
+       "titre": "Exercice 5 - coups de pouce",
+       "type": "Exercices",
+       "format": "pouce",
+       "fichier": "f727b0fea2a77924543257f1.bin",
+       "taille": 15072,
+       "pouce": "pouce:cira-bilan-du-semestre-2-corrige-exercice-5",
+       "lie": "cira-bilan-du-semestre-2-corrige-exercice-5",
+       "cv": "cira-chap-bilan-du-semestre-2",
+       "rubrique": "Exercices"
+      },
+      {
+       "titre": "Corrigé Exercice 5",
+       "type": "Corrigé",
+       "fichier": "b1d680f0c2079e0e00a9dcca.bin",
+       "taille": 114484,
+       "pages": 1,
+       "corrige": {
+        "id": "cira-bilan-du-semestre-2-corrige-exercice-5",
+        "wk": "/4JuTiMzQtomgvF4J2VDJ/pD3apqVvPwX9tJ979zZ558mUVW05BcqxZt05mor/zuSvugHjX65teP8ytc",
+        "wkc": "sFRATOLP3S7Ejjtw6KPxgxDlzfjNQG8LpOLCjssn1LvHkuV+YdS17f32pIslxkmFsbFSlpQM+rTIdGpM",
+        "chap": "cira-chap-bilan-du-semestre-2",
+        "libre": true
+       },
+       "rubrique": "Exercices"
+      },
+      {
+       "titre": "Exercice 6 – Le refroidisseur de jus d'une cidrerie",
+       "type": "Exercices",
+       "fichier": "1269f3ee2f95142aaea536e2.bin",
+       "taille": 152171,
+       "pages": 1,
+       "cv": "cira-chap-bilan-du-semestre-2",
+       "rubrique": "Exercices"
+      },
+      {
+       "titre": "Exercice 6 - coups de pouce",
+       "type": "Exercices",
+       "format": "pouce",
+       "fichier": "9d375fcab639f293edee4452.bin",
+       "taille": 15323,
+       "pouce": "pouce:cira-bilan-du-semestre-2-corrige-exercice-6",
+       "lie": "cira-bilan-du-semestre-2-corrige-exercice-6",
+       "cv": "cira-chap-bilan-du-semestre-2",
+       "rubrique": "Exercices"
+      },
+      {
+       "titre": "Corrigé Exercice 6",
+       "type": "Corrigé",
+       "fichier": "f9db403a15bfd93f80036284.bin",
+       "taille": 119144,
+       "pages": 1,
+       "corrige": {
+        "id": "cira-bilan-du-semestre-2-corrige-exercice-6",
+        "wk": "MJJBLAu1re8ag9zW33X4gWDaKpLyRlMPZ0OhcAZo+29vvUzZqOyyOkWVNmxAriW7y7AchDb//oTcQ8XA",
+        "wkc": "Aq6jykeLXadKdTUFsC9Djyabmh5DK9Hvb3qDlcEsiCufTWiYysEL/00/Kkspusnmt4h7eHYh+e+VLWH/",
+        "chap": "cira-chap-bilan-du-semestre-2",
+        "libre": true
+       },
+       "rubrique": "Exercices"
+      },
+      {
+       "titre": "Exercice 7 – Sujet d'entraînement – la féculerie",
+       "type": "Exercices",
+       "fichier": "d49b078ede26af73659678ee.bin",
+       "taille": 213564,
+       "pages": 2,
+       "cv": "cira-chap-bilan-du-semestre-2",
+       "rubrique": "Exercices"
+      },
+      {
+       "titre": "Corrigé Exercice 7",
+       "type": "Corrigé",
+       "fichier": "ef9946431d3c6c48a44a85fd.bin",
+       "taille": 147184,
+       "pages": 2,
+       "corrige": {
+        "id": "cira-bilan-du-semestre-2-corrige-exercice-7",
+        "wk": "APnpYgC4zbB4IqMzkz7E93+SpEWWep9/JoFcx6Q0rmxWlcKvCw+GNmLZN7NlSQyNlGn5t6X7YlBRVA5q",
+        "wkc": "XzkW8UA4m0mnJEy+8N7h86EYO83By3Bq/NKFVHAzOTYgwKLuCHoHKJBMnH5tPYe3zJqcbDy1Q0xQoonM",
+        "chap": "cira-chap-bilan-du-semestre-2",
+        "libre": true
+       },
+       "rubrique": "Exercices"
+      }
+     ],
+     "verrou": {
+      "id": "cira-chap-bilan-du-semestre-2",
+      "wk": "z97v8U0pUESHasd9Di/1zPp16SfCTfzTcmRAWDExdNqrDMS4W+kCXKcqx3dLYx+3ku08PJCpkqJsVBLq"
+     },
+     "demandes": true,
+     "chrono": {
+      "autonomie": true,
+      "evaluation": "Évaluation bilan : mardi 22 juin, 13 h 55, durée 1 h 45",
+      "seuils": {
+       "vert": 5,
+       "orange": 15,
+       "suspect": 0.25
+      },
+      "seances": [
+       {
+        "id": "S1",
+        "titre": "Préparer l'évaluation bilan de l'année",
+        "pieces": [
+         {
+          "num": "Fiche méthode 1",
+          "type": "fiche",
+          "min": 10
+         },
+         {
+          "num": "Exercice 1",
+          "type": "exercice",
+          "min": 25,
+          "titre": "Le compresseur d'air d'une miroiterie",
+          "corrige": "cira-bilan-du-semestre-2-corrige-exercice-1"
+         },
+         {
+          "num": "Exercice 2",
+          "type": "exercice",
+          "min": 25,
+          "titre": "Les eaux de rinçage d'une usine de circuits imprimés",
+          "corrige": "cira-bilan-du-semestre-2-corrige-exercice-2"
+         },
+         {
+          "num": "Exercice 3",
+          "type": "exercice",
+          "min": 20,
+          "titre": "La cuve de résine d'une usine de skis",
+          "corrige": "cira-bilan-du-semestre-2-corrige-exercice-3"
+         },
+         {
+          "num": "Exercice 4",
+          "type": "exercice",
+          "min": 30,
+          "titre": "Le débitmètre d'une source d'eau minérale",
+          "corrige": "cira-bilan-du-semestre-2-corrige-exercice-4"
+         },
+         {
+          "num": "Exercice 5",
+          "type": "exercice",
+          "min": 15,
+          "titre": "La décoloration des rejets d'une usine de papiers peints",
+          "corrige": "cira-bilan-du-semestre-2-corrige-exercice-5"
+         },
+         {
+          "num": "Exercice 6",
+          "type": "exercice",
+          "min": 20,
+          "titre": "Le refroidisseur de jus d'une cidrerie",
+          "corrige": "cira-bilan-du-semestre-2-corrige-exercice-6"
+         },
+         {
+          "num": "Exercice 7",
+          "type": "exercice",
+          "min": 45,
+          "titre": "Sujet d'entraînement – la féculerie",
+          "corrige": "cira-bilan-du-semestre-2-corrige-exercice-7"
+         }
+        ]
+       }
+      ]
+     }
     }
    ]
   },
