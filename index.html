@@ -746,7 +746,40 @@ async function evalKey(item){
   }
   return null;
 }
+/* 17/12/2026 : sur téléphone, le PDF ouvert dans un nouvel onglet restait bloqué sans message. La copie de l'élève s'affiche donc
+   dans la page (pdf.js), comme les corrigés, sans filigrane. Comptes professeur inchangés. */
+async function ouvrirCopie(item, titre){
+  const ov = document.createElement("div"); ov.className = "fiche-ov corr-ov copie-ov";
+  ov.innerHTML = `<div class="bar"><b>${esc(titre)}</b><button type="button">Fermer</button></div><div class="pages"><p class="attente">Ouverture de ta copie…</p></div>`;
+  const pages = ov.querySelector(".pages");
+  let ferme = false;
+  const fermer = () => { ferme = true; ov.remove(); document.removeEventListener("keydown", esc_); };
+  const esc_ = e => { if (e.key === "Escape") fermer(); };
+  ov.querySelector("button").onclick = fermer;
+  document.addEventListener("keydown", esc_);
+  document.body.appendChild(ov);
+  try {
+    const key = await evalKey(item); if (!key) throw new Error("verrou");
+    const [lib, blob] = await Promise.all([chargerPdfJs(), decryptBlob(BASE + "docs/evaluations/" + item.fichier, key)]);
+    const pdf = await lib.getDocument({ data: new Uint8Array(await blob.arrayBuffer()) }).promise;
+    pages.innerHTML = "";
+    const dpr = Math.min(Math.max(window.devicePixelRatio || 1, 2), 3);
+    for (let i = 1; i <= pdf.numPages && !ferme; i++) {
+      const pg = await pdf.getPage(i), v1 = pg.getViewport({ scale: 1 });
+      const larg = Math.min(pages.clientWidth - 24, 900), vp = pg.getViewport({ scale: larg / v1.width * Math.min(dpr, 1800 / larg) });
+      const cv = document.createElement("canvas"); cv.width = Math.floor(vp.width); cv.height = Math.floor(vp.height);
+      cv.style.width = Math.floor(larg) + "px"; pages.appendChild(cv);
+      await pg.render({ canvasContext: cv.getContext("2d"), viewport: vp }).promise;
+    }
+    pdf.cleanup && pdf.cleanup();
+  } catch(e) {
+    if (ferme) return;
+    fermer();
+    toast(e.message === "verrou" ? "Cette copie n'est pas encore disponible." : "Impossible d'ouvrir ta copie. Recharge la page et réessaie.");
+  }
+}
 async function openEval(item, titre, download){
+  if (!download && !S.prof && !S.premium) return ouvrirCopie(item, titre);
   let w = null;
   if (!download) { w = window.open("", "_blank"); if (w) { try { w.document.title = titre; w.document.body.innerHTML = "<p style='font:16px sans-serif;padding:20px'>Ouverture…</p>"; } catch(e){} } }
   try {
@@ -764,6 +797,7 @@ function evalRow(label, titre, meta, item){
     <span class="actions"><button class="open" type="button">Ouvrir</button><button class="open dl" type="button" aria-label="Télécharger ${esc(titre)}">Télécharger</button></span>`;
   const [o, dl] = li.querySelectorAll("button");
   o.onclick = () => openEval(item, titre, false); dl.onclick = () => openEval(item, titre, true);
+  const tt = li.querySelector(".title"); tt.style.cursor = "pointer"; tt.onclick = () => openEval(item, titre, false);   // 17/12/2026 : le titre ouvre aussi la copie
   return li;
 }
 const pdfMeta = it => `PDF, ${it.pages ? it.pages + " p., " : ""}${size(it.taille)}`;
