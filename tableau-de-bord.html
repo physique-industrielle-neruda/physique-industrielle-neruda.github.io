@@ -83,7 +83,9 @@ const VUES = [
   { v: "comp",   cls: "p-comp", t: "Compétences", s: "profils du dossier" },
   /* 12/12/2026 : mesure de l'efficacité du dispositif */
   { v: "bilan",  cls: "p-bil",  t: "Bilan", s: "photo de la classe à l'entrée et à la sortie du dossier" },
-  { v: "diff",   cls: "p-dif",  t: "Difficultés", s: "questions qui posent problème à une grande partie de la classe" }
+  { v: "diff",   cls: "p-dif",  t: "Difficultés", s: "questions qui posent problème à une grande partie de la classe" },
+  /* 17/12/2026 : durées prévues / réelles, pour recaler l'an prochain */
+  { v: "duree",  cls: "p-ry",   t: "Durées", s: "temps prévu et temps réel de chaque pièce" }
 ];
 let CLASSES = [], courante = null, dossier = "";
 const lire = () => { try { return localStorage.getItem("tdb-classe"); } catch(_) { return null; } };

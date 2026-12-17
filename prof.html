@@ -205,6 +205,7 @@ import { getAuth, onAuthStateChanged, signInWithEmailAndPassword, createUserWith
 import { getFirestore, doc, getDoc, getDocs, setDoc as _setDoc, deleteDoc as _deleteDoc, collection, query, where, onSnapshot as _onSnapshot, serverTimestamp, writeBatch as _writeBatch, updateDoc as _updateDoc } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 import { profil as calcProfil, profilHtml, synthese, PROFIL_CSS, COMPS, LIBS as CLIBS, NIVEAUX, niveauDe, pointsAnim, bilanAnnee, anneeHtml, ANNEE_CSS } from "./competences.js";
 import { etat as etatRythme, STATUTS, heures, baremeDe, rythmeDoc, rythmeDocId, oralActs, oralCible, comDe, ORAL_NIVEAUX, estApprenti, MAISON, absentA, traceDansSeance, devoirId, tpDansJauge, appliquerOrdre, blocsOrdre, devoirAVerifier } from "./rythme.js?v=20261217a";
+import { analyser as analyserDurees } from "./durees.js?v=20261217a";   // 17/12/2026 : onglet « Durées » du Tableau de bord
 import { texteTache } from "./devoirs.js?v=20261217a";
 import { tournant, pourGroupe, estPrep, baseTP } from "./tournants.js?v=20261217a";
 import { calculer as chronoCalc, seanceCourante, chronoPdc, pieceId, CHRONO_ST, minTxt, ecartTxt } from "./chrono.js?v=20261202a";
@@ -2846,6 +2847,54 @@ async function vueDifficultes(c, ch){
     <p class="note">Limite : un élève bloqué peut t'appeler au lieu d'ouvrir un coup de pouce, et toutes les questions n'ont pas de coups de pouce. L'outil sous-estime donc un peu les difficultés : c'est pour ça qu'il les croise avec l'évaluation.</p></div>`;
   blChoix(c, chs, ch, vueDifficultes);
 }
+/* ---------------------------------- Onglet « Durées » (17/12/2026) ----------------------------------
+   Durées prévues comparées aux durées réelles en classe, pour recaler les dossiers l'an prochain (calcul : durees.js).
+   Lecture seule, aucune donnée nouvelle demandée aux élèves ; lectures Firebase seulement quand l'onglet est ouvert. */
+async function vueDurees(c, ch){
+  const chs = blDossiers(c);
+  if (!ch) { $("#app").innerHTML = `<p class="empty">Pas encore de dossier de la nouvelle méthode pour cette classe.</p>`; return; }
+  const tete = blEntete(c, ch, chs, "durées prévues et réelles"), fin = h => { $("#app").innerHTML = `<div class="bl">${tete}${h}</div>`; blChoix(c, chs, ch, vueDurees); };
+  if (ch.rythme.tournants || !ch.rythme.devoirs) return fin(`<div class="alerte">Ce dossier n'a pas de réponse « Où t'es-tu arrêté ? » séance par séance (TP tournants, ou dossier sans suivi du travail à la maison) : la durée réelle de chaque pièce ne peut pas être mesurée.</div>`);
+  fin(`<p class="lg">Chargement des données du dossier…</p>`);
+  const el = elevesDe(c), mes = new Set(el.map(e => e.uid)), docId = rythmeDoc(ch.verrou.id), AT = {}, RY = {}, MP = {};
+  let A; try {
+    const [sd, sp] = await Promise.all(["deblocages", "pointsdecours"].map(n => bureauLire(collection(db, n))));
+    sd.forEach(x => { const v = x.data(); if (!mes.has(v.uid)) return; noterOrdre(v); if (v.doc === docId) RY[v.uid] = v; else if (v.at && v.at.toMillis) (AT[v.uid] = AT[v.uid] || {})[v.doc] = v.at.toMillis(); });
+    sp.forEach(x => { const v = x.data(); if (mes.has(v.uid)) (MP[v.uid] = MP[v.uid] || {})[v.pdc] = v; });
+    A = analyserDurees(ch, el.filter(e => RY[e.uid]).map(e => ({ uid: e.uid, nom: e.nom, src: { corrAt: AT[e.uid] || {}, mp: MP[e.uid] || {}, r: RY[e.uid], apprenti: estApprenti(ch, c.id, e.login, RY[e.uid]), nom: e.nom } })));
+  } catch(e) { return fin(`<p class="empty">Lecture impossible (${esc(e.code || e.message)}).</p>`); }
+  if (!A.n) return fin(`<div class="alerte">Pas encore de mesure : il faut au moins une séance cochée, avec des élèves qui ont répondu à « Où t'es-tu arrêté ? ».</div>`);
+  const mn = h => h == null ? "–" : Math.round(h * 60) < 60 ? Math.round(h * 60) + " min" : heures(Math.round(h * 12) / 12);
+  const pc = x => (x > 0 ? "+" : x < 0 ? "−" : "") + Math.abs(Math.round(x * 100)) + " %";
+  const avis = x => !x.n ? [x.commence ? (x.prevu < 0.5 - 1e-6 ? "trop courte pour être mesurée" : "pas assez de mesures") : "pas encore faite", "#5A6577"] : x.fiab === "courte" ? ["trop courte pour être mesurée", "#5A6577"] : x.fiab === "faible" ? ["à confirmer", "#5A6577"]
+    : x.propose ? ["passer à " + mn(x.propose), x.ecart > 0 ? "#C0392B" : "#2E75B6"] : !x.corr ? ["indicatif", "#5A6577"] : ["garder", "#3F7A3A"];
+  const corr = new Map(ch.rythme.items.map(x => [x.num, !!x.corrige])); A.pieces.forEach(x => x.corr = corr.get(x.num));
+  const nw = h => `<span style="white-space:nowrap">${h}</span>`;
+  const M = Math.max(...A.pieces.map(x => Math.max(x.prevu, x.fiab === "courte" ? 0 : x.med || 0)));
+  const ligne = x => { const a = avis(x), ok = x.n && x.fiab !== "courte";
+    return `<tr><td>${esc(x.titre || x.num)}</td><td class="c">${nw(mn(x.prevu))}</td><td class="c">${ok ? nw(`<b>${mn(x.med)}</b>`) : "–"}</td><td class="c">${ok ? nw(pc(x.ecart)) : "–"}</td>
+      <td class="c" title="${ok ? esc(x.detail.map(y => y.nom + " : " + mn(y.h)).join("\n")) : ""}">${ok && x.n > 1 ? mn(x.min) + " à " + mn(x.max) : "–"}</td><td class="c">${x.n}</td>
+      <td style="min-width:150px">${ok ? `<div class="barre" style="height:8px;margin-bottom:3px"><i style="width:${x.prevu / M * 100}%;background:#9DB0CC"></i></div><div class="barre" style="height:8px"><i style="width:${Math.min(1, x.med / M) * 100}%;background:${a[1]}"></i></div>` : ""}</td>
+      <td style="color:${a[1]};font-weight:700">${esc(a[0])}</td></tr>`; };
+  const ch2 = A.pieces.filter(x => x.propose), k = A.coef, tot = ch.rythme.items.filter(x => !x.tp || tpDansJauge(ch)).reduce((s, x) => s + x.duree, 0);
+  const phr = [Math.abs(k - 1) < 0.1 ? "Dans l'ensemble, les durées prévues sont bonnes." : k > 1 ? `Dans l'ensemble, les élèves mettent plus de temps que prévu : ${pc(k - 1)}.` : `Dans l'ensemble, les élèves vont plus vite que prévu : ${pc(k - 1)}.`,
+    ch2.length ? `À changer l'an prochain : ${ch2.map(x => x.num + " (" + mn(x.prevu) + " → " + mn(x.propose) + ")").join(", ")}.` : "Aucune durée d'activité ou de TP à changer d'après les mesures sûres."];
+  if (A.n < 4) phr.push("Moins de 4 élèves mesurés : aucune proposition pour l'instant.");
+  const nb = x => String(Math.round(x * 60)), q = t => `"${String(t).replace(/"/g, '""')}"`;
+  const csv = "\ufeff" + [["Classe", "Dossier", "Pièce", "Prévu (min)", "Réel médian (min)", "Minimum (min)", "Maximum (min)", "Élèves mesurés", "Avis"].map(q).join(";")]
+    .concat(A.pieces.map(x => { const ok = x.n && x.fiab !== "courte"; return [q(c.nom), q(ch.titre), q(x.titre || x.num), nb(x.prevu), ok ? nb(x.med) : "", ok ? nb(x.min) : "", ok ? nb(x.max) : "", x.n, q(avis(x)[0])].join(";"); })).join("\r\n");
+  const url = URL.createObjectURL(new Blob([csv], { type: "text/csv;charset=utf-8" })), nomF = ("Durees " + c.nom + " " + ch.titre).normalize("NFKD").replace(/[^\w \-]/g, "").replace(/ +/g, " ") + ".csv";
+  fin(`<div class="alerte">${phr.map(esc).join("<br>")}</div>
+    <div class="kpis"><div class="kpi"><b>${heures(A.prevuH / A.n)} → ${heures(A.heures / A.n)}</b><span>temps prévu et temps de classe réel pour le travail mesuré (moyenne par élève)</span></div>
+      <div class="kpi"><b>${heures(tot)} → ${heures(tot * k)}</b><span>durée du dossier entier si ce rythme se confirme (sans la marge)</span></div>
+      <div class="kpi"><b>${A.n} / ${el.length}</b><span>élèves mesurés</span></div>
+      <div class="kpi"><b>${heures(A.maison.reduce((s, x) => s + x.h, 0) / A.n)}</b><span>de travail fait à la maison par élève, retiré du temps de classe</span></div></div>
+    <div class="bx"><h3>Pièce par pièce</h3><div class="in" style="overflow-x:auto"><table><tr><th>Pièce</th><th class="c">Prévu</th><th class="c">Réel</th><th class="c">Écart</th><th class="c">Du plus rapide au plus lent</th><th class="c">Élèves</th><th>Prévu / réel</th><th>L'an prochain</th></tr>${A.pieces.map(ligne).join("")}</table>
+      <p class="lg">Réel : élève médian (la moitié de la classe va plus vite, l'autre moitié moins vite). Survole « Du plus rapide au plus lent » pour voir les élèves. Une durée à changer est proposée seulement pour les activités, les TP et les exercices de 30 min ou plus, avec au moins la moitié de la classe mesurée (4 élèves minimum) et au moins 20 % d'écart.</p></div></div>
+    <div class="bx"><details><summary>Élève par élève</summary><div class="in"><table><tr><th>Élève</th><th class="c">Travail mesuré (durée prévue)</th><th class="c">Temps de classe réel</th><th class="c">Écart</th><th class="c">Fait à la maison</th></tr>${A.eleves.slice().sort((a, b) => b.coef - a.coef).map(x => `<tr><td>${esc(x.nom)}</td><td class="c">${heures(x.prevu)}</td><td class="c">${heures(x.h)}</td><td class="c">${pc(x.coef - 1)}</td><td class="c">${heures(x.maison)}</td></tr>`).join("")}</table></div></details></div>
+    <p><a class="btn saut" style="display:inline-block;width:auto;color:#fff" download="${esc(nomF)}" href="${url}">Télécharger pour Excel</a> <span class="lg">À faire à la fin de chaque dossier : les données des élèves seront effacées au changement d'année.</span></p>
+    <p class="note">Comment c'est mesuré : durée des séances cochées, entre deux réponses « Où t'es-tu arrêté ? ». Les absences et le travail fait à la maison sont retirés. Le temps réel comprend l'installation, l'attente et ta vérification. Si une séance couvre plusieurs pièces, son temps est partagé entre elles : c'est une estimation, d'où les pièces « trop courtes pour être mesurées ».</p>`);
+}
 /* Dossier affiché à l'ouverture : celui choisi dans le tableau de bord, sinon celui en cours (même règle que les autres vues) */
 async function blDossierCourant(c){
   const chs = blDossiers(c); if (!chs.length) return null;
@@ -2864,6 +2913,7 @@ async function bureau(){
   if (QS.get("d")) JOUR[c.id] = QS.get("d");
   stack = [[home, []]];
   /* 12/12/2026 : onglets « Bilan » et « Difficultés » (mesure de l'efficacité du dispositif) */
+  if (v === "duree") return vueDurees(c, await blDossierCourant(c));
   if (v === "bilan" || v === "diff") { const ch = await blDossierCourant(c); return v === "bilan" ? vueBilan(c, ch) : vueDifficultes(c, ch); }
   if (v === "jour" || v === "rythme") { if (!chapsJour(c).length) { $("#app").innerHTML = `<p class="empty">Pas encore de dossier de la nouvelle méthode pour cette classe.</p>`; return; }
     classe(c.id, v); return; }
