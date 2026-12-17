@@ -889,7 +889,7 @@ function renderNav(){
   if (S.evals) items.push({id:"evaluations", n:"Évaluations", mini:"Évals", s:"Copies corrigées et bilans"});
   if (S.evals && S.maitre) items.push({id:"calendrier", n:"Calendrier", mini:"Calendrier", s:"Séances et heures par classe"});
   if (!S.user) items.push({id:"connexion", n:"Connexion", mini:"Connexion", s:"Accès aux cours de votre BTS"});
-  if (S.user && testsOuverts().length) { const n = fichesAFaire(); items.push({id:"revisions", n:"Mes révisions", mini:"Révisions", s: n ? n + " fiche" + (n > 1 ? "s" : "") + " à travailler" : "Tests d'entrée et fiches"}); }
+  if (S.user && (testsOuverts().length || evalsFiches().length)) { const n = fichesAFaire(); items.push({id:"revisions", n:"Mes révisions", mini:"Révisions", s: n ? n + " fiche" + (n > 1 ? "s" : "") + " à travailler" : "Tests d'entrée et fiches"}); }
   if (S.user && (CAT.outils || []).length) items.push({id:"outils", n:"Outils", mini:"Outils", s:"Fiches méthodes et simulations"});
   /* 11/12/2026 : suivi du contrat de co-formation des apprentis (page apprentis.html) */
   if (S.user && (S.prof || S.user.email === "professeur" + DOMAINE)) items.push({id:"apprentis", n:"Suivi des apprentis", mini:"Apprentis", s:"Contrat de co-formation", lien:"apprentis.html"});
@@ -1555,6 +1555,7 @@ function renderClasseNv(view, c, chaps){
   if (cur) box.appendChild(nvHero(c, cur));
   if (cur) { const rp = rappelEnLigne(c, cur.ch, nvLien(c, cur.ch)); if (rp) box.appendChild(rp); }
   if (cur) { const rr = rappelRevisions(c, cur.ch); if (rr) box.appendChild(rr); }   // 04/12/2026
+  { const re = rappelEvalFiches(); if (re) box.appendChild(re); }   // 17/12/2026
   if (cur) setTimeout(() => fenetreOuverture(c, cur.ch), 700);   // 04/12/2026 : fenêtre à l'ouverture du site (après « Où t'es-tu arrêté ? »)
   if (cur) oralFenetre(cur.ch);   // 04/12/2026 : mini-oral
   if (cur) setTimeout(() => approFenetre(c, cur.ch), 1200);   // 12/12/2026 : dossier d'approfondissement
@@ -2294,8 +2295,46 @@ async function testKey(t){
   throw new Error("cle");
 }
 const cleF = (t, f) => t + "__" + f;
+/* 17/12/2026 : fiches de révision après une évaluation. La liste est dans le champ chiffré « cp » de SA copie (evaluations.json),
+   lisible seulement quand le professeur publie la copie. Fiche terminée → Firestore « revisions », test = id de la copie. */
+const EVFI = {};
+function evalsFiches(){
+  if (!eleveRev() || S.demo || !S.site) return [];
+  const out = [];
+  for (const e of (EVAL.evaluations || [])) {
+    if (e.site !== S.site) continue;
+    const cp = (e.copies || []).find(x => x.cp && S.corr[x.corrige.id]); if (!cp) continue;
+    const id = cp.corrige.id;
+    if (EVFI[id] === undefined) {
+      EVFI[id] = [];
+      (async () => { try {
+        const w = b64(cp.cp), k = await importKey(b64(S.corr[id]));
+        const j = JSON.parse(new TextDecoder().decode(await crypto.subtle.decrypt({ name: "AES-GCM", iv: w.slice(0, 12) }, k, w.slice(12))));
+        if (j.fiches && j.fiches.length) { EVFI[id] = j.fiches; render(); }
+      } catch(_) {} })();
+    }
+    const fs = EVFI[id].filter(f => REV.fiches[f]);
+    if (fs.length) out.push({ id, titre: e.titre, date: e.date, fiches: fs });
+  }
+  return out.sort((a, b) => (b.date || "").localeCompare(a.date || ""));
+}
+const evalFichesRestantes = t => t.fiches.filter(f => !MF[cleF(t.id, f)]);
+function carteEvalFiches(t){
+  const box = document.createElement("div"); box.className = "rv open";
+  const reste = evalFichesRestantes(t).length;
+  box.innerHTML = `<div class="hd">${FOLDER}<h3>${esc(t.titre)}</h3><span class="tag${reste ? "" : " ok"}">${reste ? reste + " fiche" + (reste > 1 ? "s" : "") + " à travailler" : "Fiches terminées"}</span></div><div class="bd"><p style="white-space:normal;font-weight:400;color:inherit">${t.fiches.length > 1 ? "Ces fiches reprennent les questions" : "Cette fiche reprend la question"} où tu as perdu le plus de points. Lis le rappel et l'exemple, puis réussis les trois questions de « Je m'entraîne ». Ce travail n'est pas noté.</p></div>`;
+  box.querySelector(".bd").appendChild(listeFiches(t, t.fiches));
+  return box;
+}
+function rappelEvalFiches(){
+  if (!S.mfCharge) return null;
+  const xs = evalsFiches().map(t => ({ t, r: evalFichesRestantes(t) })).filter(x => x.r.length); if (!xs.length) return null;
+  const box = document.createElement("section"); box.className = "rap-ligne"; box.setAttribute("role", "status");
+  box.innerHTML = `<b class="rap-t">Fiches de révision à travailler</b>` + xs.map(x => `<p>Après « ${esc(x.t.titre)} » :</p><ul>${x.r.map(f => "<li><b>" + esc(REV.fiches[f].titre) + "</b></li>").join("")}</ul>`).join("") + `<a class="rap-btn" href="#revisions">Mes révisions</a>`;
+  return box;
+}
 function fichesAFaire(){
-  let n = 0;
+  let n = evalsFiches().reduce((a, t) => a + evalFichesRestantes(t).length, 0);
   for (const t of testsVisibles()) { const r = MT[t.id]; if (r) n += (r.aRevoir || []).filter(f => !MF[cleF(t.id, f)]).length; }
   return n;
 }
@@ -2354,10 +2393,12 @@ function renderRevisions(view){
   const intro = document.createElement("p"); intro.className = "rv-intro";
   intro.textContent = S.prof || S.premium
     ? "Aperçu professeur : le test (sans envoi) et toutes ses fiches. Les élèves ne voient que les fiches de leurs compétences à retravailler."
-    : "Avant un nouveau chapitre, fais le test d'entrée. Selon tes réponses, des fiches de révision s'ouvrent ici. Termine-les avant le début du chapitre.";
+    : "Avant un nouveau chapitre, fais le test d'entrée. Selon tes réponses, des fiches de révision s'ouvrent ici. Termine-les avant le début du chapitre. D'autres fiches peuvent s'ouvrir après une évaluation.";
   view.appendChild(intro);
+  const evF = evalsFiches();   // 17/12/2026 : fiches après évaluation, en tête
+  evF.forEach(t => view.appendChild(carteEvalFiches(t)));
   const ts = testsOuverts();
-  if (!ts.length) { const p = document.createElement("p"); p.className = "empty"; p.textContent = "Aucun test d'entrée ouvert pour l'instant."; view.appendChild(p); }
+  if (!ts.length && !evF.length) { const p = document.createElement("p"); p.className = "empty"; p.textContent = "Aucun test d'entrée ouvert pour l'instant."; view.appendChild(p); }
   for (const t of ts) view.appendChild(carteTest(t));
 }
 
@@ -3342,7 +3383,7 @@ function route(){
 async function startSession(user){
   if (unsubCorr) { unsubCorr(); unsubCorr = null; }
   demoQuitter();
-  unsubRev.forEach(f => f()); unsubRev = []; MT = {}; MF = {}; MP = {}; VUE_REV = null; S.mpCharge = false; donneesOuvert = false; ficheOuverte = false;
+  unsubRev.forEach(f => f()); unsubRev = []; MT = {}; MF = {}; MP = {}; Object.keys(EVFI).forEach(k => delete EVFI[k]); VUE_REV = null; S.mpCharge = false; donneesOuvert = false; ficheOuverte = false;
   S = { user:null, prof:false, evals:false, premium:false, tous:false, nom:"", site:null, groupe:null, keys:{}, maitre:null, evk:null, corr:{}, corrAt:{}, rythme:{} };
   KO = null; APPRENTI = false;
   if (!user) return;
@@ -3615,7 +3656,7 @@ async function appliquerDemo(cfg){
   const g = (CAT.groupes || []).find(x => x.id === cfg.groupe), c = g && CAT.classes.find(x => x.id === g.site);
   if (!c) return false;
   Object.assign(S, { site: c.id, groupe: g.id, tous: false, premium: false, prof: false, evals: false, corr: {}, corrAt: {}, rythme: {}, demoCfg: cfg, demoEvals: [], demoTaux: {}, demoDebut: null, demoJitter: 0 });
-  MT = {}; MF = {}; MP = {}; fresh.clear(); Object.keys(EVCP).forEach(k => delete EVCP[k]);
+  MT = {}; MF = {}; MP = {}; fresh.clear(); Object.keys(EVCP).forEach(k => delete EVCP[k]); Object.keys(EVFI).forEach(k => delete EVFI[k]);
   await demoGenerer(g, c, cfg);
   try { localStorage.setItem("demo-cfg", JSON.stringify(cfg)); } catch(_) {}
   /* 02/12/2026 : nouvelle base simulée ; l'élève de démonstration y est rangé, la classe fictive sera préparée côté professeur */

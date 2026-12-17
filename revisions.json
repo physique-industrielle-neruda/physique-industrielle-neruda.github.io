@@ -259,6 +259,10 @@
    "titre": "Amplitude et valeur efficace",
    "fichier": "89f209fb9d2dc6c3bf9c1941.bin"
   },
+  "comparer-une-valeur-a-une-exigence": {
+   "titre": "Comparer une valeur à une exigence",
+   "fichier": "086c519e7a660ce45660dbaa.bin"
+  },
   "concentration-molaire-et-concentration-massique": {
    "titre": "Concentration molaire et concentration massique",
    "fichier": "3e5468118b9f996b8161311e.bin"
@@ -271,6 +275,10 @@
    "titre": "Conversions de vitesses",
    "fichier": "effd9d37bbe08efde3f6f5a8.bin"
   },
+  "danger-des-uv-et-protection-des-yeux": {
+   "titre": "Danger des UV et protection des yeux",
+   "fichier": "6f200c7de0edcde6343480d6.bin"
+  },
   "dilution": {
    "titre": "Dilution",
    "fichier": "fe8c792657fbe3b4f63b873f.bin"
@@ -278,6 +286,10 @@
   "decalage-de-zero-et-gain": {
    "titre": "Décalage de zéro et gain",
    "fichier": "47f214b423f7df27ed865a66.bin"
+  },
+  "efficacite-lumineuse": {
+   "titre": "Efficacité lumineuse",
+   "fichier": "2fcec7f4ca914ec5b5fc1e95.bin"
   },
   "fonction-affine": {
    "titre": "Fonction affine",
@@ -310,6 +322,10 @@
   "masse-volumique": {
    "titre": "Masse volumique",
    "fichier": "c328f00b60356c7e5c4533b5.bin"
+  },
+  "mesurer-un-eclairement-au-luxmetre": {
+   "titre": "Mesurer un éclairement au luxmètre",
+   "fichier": "cf5a8e04d6bdcf7afd990725.bin"
   },
   "poids-et-masse": {
    "titre": "Poids et masse",
@@ -378,6 +394,18 @@
   "vitesse-de-synchronisme": {
    "titre": "Vitesse de synchronisme",
    "fichier": "7d7993f2f2a84387d6ed19ef.bin"
+  },
+  "eclairement-moyen-mesure-et-uniformite": {
+   "titre": "Éclairement moyen mesuré et uniformité",
+   "fichier": "d94ef98577647aa3647b430f.bin"
+  },
+  "eclairement-moyen-par-la-methode-des-flux": {
+   "titre": "Éclairement moyen par la méthode des flux",
+   "fichier": "2a9d5e5bb4d64b0db8bebc5e.bin"
+  },
+  "energie-d-un-photon-en-joules-et-en-ev": {
+   "titre": "Énergie d'un photon en joules et en eV",
+   "fichier": "d871324c5e6b1cfd3866d088.bin"
   },
   "energie-puissance-et-duree": {
    "titre": "Énergie, puissance et durée",

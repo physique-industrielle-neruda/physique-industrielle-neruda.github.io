@@ -2134,6 +2134,14 @@ function evalEleves(cid, ev){
   const cp = Object.fromEntries(ev.copies.map(x => [x.login, x]));
   const avec = el.filter(e => cp[e.login]);
   let on = new Set();
+  /* 17/12/2026 : fiches de révision ouvertes par la publication (champ chiffré « cp ») et fiches terminées */
+  const FI = {}, FT = new Set();
+  (async () => { for (const e of avec) { const x = cp[e.login]; if (!x.cp) continue; const j = await blCopie(x); if (j && j.fiches && j.fiches.length) FI[e.uid] = { id: x.corrige.id, f: j.fiches }; }
+    const ids = Object.values(FI).map(x => x.id); if (!ids.length) return;
+    paint();
+    try { for (let i = 0; i < ids.length; i += 30) (await getDocs(query(collection(db, "revisions"), where("test", "in", ids.slice(i, i + 30))))).forEach(d => FT.add(d.data().test + "__" + d.data().fiche)); } catch(_) {}
+    paint(); })();
+  const txtFi = uid => { const x = FI[uid]; if (!x) return ""; const n = x.f.filter(f => FT.has(x.id + "__" + f)).length; return " · fiches de révision " + n + "/" + x.f.length + (n === x.f.length ? " ✓" : ""); };
   $("#app").innerHTML = `<div class="progress" aria-hidden="true"><i id="pb"></i></div><p class="note" id="pn"></p>
     <div class="btns"><button class="btn ok" id="all">Publier pour toute la classe</button><button class="btn ghost" id="none">Tout retirer</button>${ev.bilan ? `<button class="btn ghost" id="bil">Voir le bilan de correction</button>` : ""}</div>
     <div class="card" id="list">${el.map(e => cp[e.login]
@@ -2143,7 +2151,7 @@ function evalEleves(cid, ev){
       : `<div class="row" style="cursor:default"><span class="main"><span class="t">${esc(e.nom)}</span><span class="m">Pas de copie</span></span></div>`).join("")}</div>`;
   const boxes = [...$("#list").querySelectorAll("input")];
   const paint = () => {
-    boxes.forEach(b => { b.checked = on.has(b.dataset.uid); $(`[data-m="${b.dataset.uid}"]`).textContent = b.checked ? "Publiée : l'élève voit sa copie" : "Non publiée"; });
+    boxes.forEach(b => { b.checked = on.has(b.dataset.uid); $(`[data-m="${b.dataset.uid}"]`).textContent = (b.checked ? "Publiée : l'élève voit sa copie" : "Non publiée") + txtFi(b.dataset.uid); });
     $("#pb").style.width = (100 * on.size / Math.max(1, avec.length)) + "%";
     $("#pn").textContent = `${on.size} / ${avec.length} copies publiées.`;
   };
