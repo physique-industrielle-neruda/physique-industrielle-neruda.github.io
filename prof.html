@@ -204,9 +204,9 @@ import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/fireba
 import { getAuth, onAuthStateChanged, signInWithEmailAndPassword, createUserWithEmailAndPassword, signOut, setPersistence, browserLocalPersistence } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
 import { getFirestore, doc, getDoc, getDocs, setDoc as _setDoc, deleteDoc as _deleteDoc, collection, query, where, onSnapshot as _onSnapshot, serverTimestamp, writeBatch as _writeBatch, updateDoc as _updateDoc } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 import { profil as calcProfil, profilHtml, synthese, PROFIL_CSS, COMPS, LIBS as CLIBS, NIVEAUX, niveauDe, pointsAnim, bilanAnnee, anneeHtml, ANNEE_CSS } from "./competences.js";
-import { etat as etatRythme, STATUTS, heures, baremeDe, rythmeDoc, rythmeDocId, oralActs, oralCible, comDe, ORAL_NIVEAUX, estApprenti, MAISON, absentA, traceDansSeance, devoirId, tpDansJauge, appliquerOrdre, blocsOrdre, devoirAVerifier } from "./rythme.js?v=20261216b";
-import { texteTache } from "./devoirs.js?v=20261216b";
-import { tournant, pourGroupe, estPrep, baseTP } from "./tournants.js?v=20261216b";
+import { etat as etatRythme, STATUTS, heures, baremeDe, rythmeDoc, rythmeDocId, oralActs, oralCible, comDe, ORAL_NIVEAUX, estApprenti, MAISON, absentA, traceDansSeance, devoirId, tpDansJauge, appliquerOrdre, blocsOrdre, devoirAVerifier } from "./rythme.js?v=20261217a";
+import { texteTache } from "./devoirs.js?v=20261217a";
+import { tournant, pourGroupe, estPrep, baseTP } from "./tournants.js?v=20261217a";
 import { calculer as chronoCalc, seanceCourante, chronoPdc, pieceId, CHRONO_ST, minTxt, ecartTxt } from "./chrono.js?v=20261202a";
 /* 02/12/2026 : caméra mise de côté (tournee.js conservé, non chargé) ; tournée = liste manuelle fait / non fait */
 /* Documents « rythme » de chaque élève (mini-oral, tutorats) pour le profil de compétences (25/11/2026) */
@@ -889,6 +889,26 @@ function choisirDuree(titre, pleins, fini){
   ov.onclick = e => { if (e.target === ov) fin(null); };
   document.body.appendChild(ov);
 }
+/* 17/12/2026 : deux cours d'1 h le même jour, cochés une seule fois à la fin du second (2 × 50 min = 1 h 40, une seule
+   séance, un seul devoir). On demande l'heure de début du premier cours (séance.deb) : un devoir en ligne fait pendant
+   ce premier cours n'est pas compté comme fait à la maison. fini(début en ms), ou fini(null) si annulé. */
+const H_2X1 = 100 / 60;
+function choisirDebut2x1(cid, fini){
+  const cle = "prof-deb2x1-" + cid; let mem = ""; try { mem = localStorage.getItem(cle) || ""; } catch(_) {}
+  const ov = document.createElement("div"); ov.className = "or-ov";
+  ov.innerHTML = `<div class="or-box"><b>2 × 1 h dans la journée</b>
+    <p class="note">À cocher une seule fois, à la fin du <b>second</b> cours. Compté 1 h 40 (2 × 50 min) : une seule séance, un seul devoir.</p>
+    <label style="display:block;margin:10px 0">Le <b>premier</b> cours a commencé à : <input type="time" id="deb2x1" value="${esc(mem)}" style="font:inherit;padding:8px;border:1px solid var(--grid);border-radius:8px"></label>
+    <p class="note" id="deb2x1e" style="color:#C0392B"></p>
+    <div class="or-btns"><button class="btn ok" data-v="1">Enregistrer</button><button class="btn ghost" data-v="0">Annuler</button></div></div>`;
+  ov.querySelector('[data-v="0"]').onclick = () => { ov.remove(); fini(null); };
+  ov.querySelector('[data-v="1"]').onclick = () => {
+    const v = ov.querySelector("#deb2x1").value, m = /^(\d{2}):(\d{2})/.exec(v), d = new Date(); if (m) d.setHours(+m[1], +m[2], 0, 0);
+    if (!m || d.getTime() > Date.now() - H_2X1 * 3600e3) { ov.querySelector("#deb2x1e").textContent = m ? "Cette heure est trop proche : indique le début du premier cours de la journée." : "Indique l'heure de début du premier cours."; return; }
+    try { localStorage.setItem(cle, v); } catch(_) {}
+    ov.remove(); fini(d.getTime()); };
+  document.body.appendChild(ov);
+}
 function choisirAbsents(lignes, quand, fini){
   const ov = document.createElement("div"); ov.className = "or-ov";
   const tri = lignes.slice().sort((a, b) => (b.suspect - a.suspect) || a.e.nom.localeCompare(b.e.nom));
@@ -1078,7 +1098,10 @@ function rythmePanel(c, g, el, getP, rerender){
   const cocherTour = async g => { const t = Date.now(), k = commun();
     if (await ecrireTous({ seances: k.seances.concat([{ t, h: 4, tp: true, ...(g ? { g } : {}) }]), tpDebut: null }, "TP enregistré" + (g ? " pour le demi-groupe " + g : "") + ".")) noterAbsences(t, 3, true, e => { const T = trDe(e); return !g || (T && T.groupe === g); }); };
   const tourTexte = k => ["1", "2"].map(g => { const n = k.seances.filter(s => s.tp && pourGroupe(s, g)).length; return "demi-groupe " + g + " : " + n + " TP"; }).join(" · ");
-  const cocher = async (h, tp) => {
+  const cocher2x1 = () => { const auj = new Date().toDateString();
+    if (commun().seances.some(x => new Date(x.t).toDateString() === auj)) { alert("Une séance est déjà cochée aujourd'hui pour cette classe. Annule-la d'abord (onglet Rythme, « annuler »), ou coche seulement le créneau qui reste."); return; }
+    choisirDebut2x1(c.id, deb => { if (deb) cocher(H_2X1, false, deb); }); };
+  const cocher = async (h, tp, deb) => {
     const t = Date.now(), k = commun(), tpD = tpActif(k), num = tpCourant();
     if (tpD && !tp) {
       const htp = Math.min(h, Math.max(0.25, Math.round((t - tpD) / 3600e3 * 4) / 4)), hc = Math.round((h - htp) * 60) / 60;
@@ -1094,10 +1117,10 @@ function rythmePanel(c, g, el, getP, rerender){
       const rep = await choisirPieces(ch, k.seances, "Ce qu'on a fait pendant ce créneau (" + heures(h) + ")");
       if (rep === null) return;
       pieces = rep.pieces; if (rep.suivante) extra.suivante = rep.suivante;
-      const ns = k.seances.concat([{ t, h, pieces, ...(extra.suivante ? { suivante: extra.suivante } : {}) }]), ordre = ordreDesSeances(ch, ns);
+      const ns = k.seances.concat([{ t, h, ...(deb ? { deb } : {}), pieces, ...(extra.suivante ? { suivante: extra.suivante } : {}) }]), ordre = ordreDesSeances(ch, ns);
       if (ordre) extra.ordre = ordre;
     }
-    const nv = { t, h, ...(tp ? { tp: true, ...(num ? { num } : {}) } : {}), ...(pieces ? { pieces } : {}), ...(extra.suivante ? { suivante: extra.suivante } : {}) };
+    const nv = { t, h, ...(deb ? { deb } : {}), ...(tp ? { tp: true, ...(num ? { num } : {}) } : {}), ...(pieces ? { pieces } : {}), ...(extra.suivante ? { suivante: extra.suivante } : {}) };
     delete extra.suivante;
     const ok = await ecrireTous({ seances: k.seances.concat([nv]), tpDebut: null, ...extra }, (tp ? "Séance de TP" : "Séance de " + heures(h)) + " enregistrée" + (pieces && pieces.length ? " : " + pieces.join(", ") : "") + ".");
     if (ok && extra.ordre) { appliquerOrdre(ch, extra.ordre); rerender(); }
@@ -1148,7 +1171,7 @@ function rythmePanel(c, g, el, getP, rerender){
     const ecoule = k.seances.filter(enJauge).reduce((s, x) => s + (+x.h || 0), 0), der = k.seances[k.seances.length - 1];
     const sc = sc_();
     h += `<p class="note">Durée du dossier : ${heures(contenu)}${aTP && tpJ ? " (TP compris)" : ""} + ${heures(marge)} de marge = <b>${heures(contenu + marge)}</b> · Séances écoulées : <b>${aTour ? tourTexte(k) : heures(ecoule)}</b>${aTour ? "" : ` (${auto.length} de cours${tps.length ? `, ${tps.length} de TP` : ""})`}</p>
-      ${tpHtml(!!bloque, (k2, lib, cls, dis) => `<button class="${cls}" data-rytp="${k2}"${dis ? bloque : ""}>${lib}</button>`)}<div class="btns">${aTour ? ["1", "2"].map(g => `<button class="btn ok" data-tour="${g}"${bloque}>TP fait · demi-groupe ${g}</button>`).join("") + `<button class="btn" data-tour=""${bloque}>TP fait · toute la classe</button>` : sc.map(x => `<button class="btn ok" data-h="${reel(x)}"${bloque}>Créneau complet : ${x} h</button>`).join("")}${aTP && !tpJ ? `<button class="btn ok" data-h="${tpH}" data-tp="1"${bloque}>J'ai TP : ${tpH} h</button>` : ""}</div>${grilleHtml(!auto.length && !aTour, x => `<button class="mini" data-h="${x}"${bloque}>${heures(x)}</button>`)}${msgBloque}
+      ${tpHtml(!!bloque, (k2, lib, cls, dis) => `<button class="${cls}" data-rytp="${k2}"${dis ? bloque : ""}>${lib}</button>`)}<div class="btns">${aTour ? ["1", "2"].map(g => `<button class="btn ok" data-tour="${g}"${bloque}>TP fait · demi-groupe ${g}</button>`).join("") + `<button class="btn" data-tour=""${bloque}>TP fait · toute la classe</button>` : sc.map(x => `<button class="btn ok" data-h="${reel(x)}"${bloque}>Créneau complet : ${x} h</button>`).join("") + (sc.includes(1) ? `<button class="btn ok" data-2x1="1"${bloque}>2 × 1 h dans la journée</button>` : "")}${aTP && !tpJ ? `<button class="btn ok" data-h="${tpH}" data-tp="1"${bloque}>J'ai TP : ${tpH} h</button>` : ""}</div>${grilleHtml(!auto.length && !aTour, x => `<button class="mini" data-h="${x}"${bloque}>${heures(x)}</button>`)}${msgBloque}
       <p class="note">${aTour ? "Coche le TP <b>à la fin des 3 h</b>, pour le demi-groupe. Rien à cocher pour l'heure de préparation, même avec un collègue : chaque élève voit sur son compte ce qu'il doit finir et préparer. « Autre durée » : séance sans TP (parcours, animation)." : "Coche la séance <b>environ 5 min avant la sonnerie</b>, pour que les élèves répondent en classe. « Créneau complet » compte le temps réel (1 h → 50 min, 2 h → 1 h 50, 3 h → 2 h 40)."}${aDev && !aTour ? " Chaque élève voit alors la fenêtre « Où t'es-tu arrêté ? » et reçoit son travail à la maison (20 à 30 min), visible dans la colonne « Maison »." : ""}${aTP && !aTour ? (tpJ ? " Les TP comptent comme une activité : coche le créneau complet, même s'il y a eu du TP. En fin de séance, chaque élève indique où il en est (activité ou TP) ; le TP compte en entier quand tu débloques son corrigé." : " Une séance de TP ne fait pas avancer la jauge.") : ""}${ailleurs.length ? ` ${ailleurs.map(e => esc(e.nom)).join(", ")} : suivi${ailleurs.length > 1 ? "s" : ""} avec la classe ${esc(kc.nom)} (séances cochées là-bas).` : ""} ${der ? `Dernière : ${jour(der.t)} (${der.tp ? "TP, " : ""}${heures(+der.h)}) · ${auto.length ? `<button class="linkbtn" id="ryDuree">corriger la durée du dernier cours</button> · ` : ""}<button class="linkbtn" id="ryUndo">annuler la dernière séance</button>` : ""}</p>${absHtml()}
       <label class="note ry-date">Date de l'évaluation (la note est arrêtée ce jour-là) : <input type="date" id="ryEval" value="${esc(k.evalDate)}"></label>
       ${aTour ? `<p class="note">Pas de frein dans un dossier à TP tournants.</p>` : `<p class="note">Frein des élèves en avance (plus d'1 h d'avance, la suite attend la séance suivante) : <b>${k.sansFrein ? "désactivé" : "activé"}</b> · <button class="linkbtn" id="ryFrein">${k.sansFrein ? "réactiver le frein" : "retirer le frein pour cette classe"}</button></p>`}</div>${ordreHtml()}`;
@@ -1231,6 +1254,7 @@ function rythmePanel(c, g, el, getP, rerender){
       cocher(h, tp);
     });
     document.querySelectorAll(".ry [data-tour]").forEach(b => b.onclick = () => { const g = b.dataset.tour; if (confirm("Enregistrer le TP (3 h + l'heure de préparation de la semaine) pour " + (g ? "le demi-groupe " + g : "toute la classe") + " ?")) cocherTour(g); });
+    document.querySelectorAll(".ry [data-2x1]").forEach(b => b.onclick = cocher2x1);
     bindAbs();
     document.querySelectorAll(".ry [data-rytp]").forEach(b => b.onclick = () => b.dataset.rytp === "passer" ? passerTP() : annulerTP());
     const rd = $("#ryDuree"); if (rd) rd.onclick = modifierDerniere;
@@ -1327,7 +1351,7 @@ function rythmePanel(c, g, el, getP, rerender){
       catch(x){ toast("Échec (" + (x.code || x.message) + ")."); } });
   };
   /* Accès pour l'onglet « Aujourd'hui » (25/11/2026) : mêmes données et mêmes écritures que ce tableau */
-  const api = { charge: () => charge, el: () => el, docs: () => DOCS, etatDe, commun, ecrireTous, ref, docId, tpH, aTP, aEss, ailleurs, kc, cocher, passerTP, annulerTP, tpHtml, tpJ, modifierDerniere, cocherTour, tourTexte, aTour, trDe, absHtml, bindAbs, live: () => absLive && absLive(), sc: sc_ };
+  const api = { charge: () => charge, el: () => el, docs: () => DOCS, etatDe, commun, ecrireTous, ref, docId, tpH, aTP, aEss, ailleurs, kc, cocher, cocher2x1, passerTP, annulerTP, tpHtml, tpJ, modifierDerniere, cocherTour, tourTexte, aTour, trDe, absHtml, bindAbs, live: () => absLive && absLive(), sc: sc_ };
   /* 04/12/2026 : garde-fou avant le corrigé d'un exercice. Pièces en ligne (exemples du cours, points de cours) placées
      avant cet exercice dans le parcours et pas encore faites par l'élève. « Attendre » écrit r.rappel = { num, at } :
      l'élève voit tout de suite la bannière « À faire en ligne avant d'avancer » (site, rappelEnLigne). */
@@ -1569,7 +1593,7 @@ function paneJour(c){
       if (A.aTour) h += `<div class="btns">${["1", "2", ""].map(g => btn(g ? "TP fait · demi-groupe " + g : "TP fait · toute la classe", () => { if (confirm("Enregistrer le TP (3 h + l'heure de préparation de la semaine) pour " + (g ? "le demi-groupe " + g : "toute la classe") + " ?")) A.cocherTour(g); }, g ? "btn ok" : "btn", !dosOuvert)).join("")}</div>`
         + grilleHtml(false, x => btn(heures(x), () => seance(x, false), "mini", !dosOuvert))
         + `<p class="note">Coche le TP <b>à la fin des 3 h</b>. Rien à cocher pour l'heure de préparation, même avec un collègue : chaque élève voit sur son compte ce qu'il doit finir et préparer. « Autre durée » : séance sans TP (parcours, animation). Séances : <b>${A.tourTexte(k)}</b>${der ? ` · dernière : ${new Date(der.t).toLocaleString("fr-FR", { weekday: "short", day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" })}${der.g ? " (demi-groupe " + der.g + ")" : ""}` : ""}.</p>${A.absHtml()}`;
-      else h += `<div class="btns">${A.sc().map(x => btn("Créneau complet : " + x + " h", () => seance(reel(x), false), "btn ok", !dosOuvert)).join("")}${A.aTP && !A.tpJ ? btn("J'ai TP : " + A.tpH + " h", () => seance(A.tpH, true), "btn ok", !dosOuvert) : ""}</div>`
+      else h += `<div class="btns">${A.sc().map(x => btn("Créneau complet : " + x + " h", () => seance(reel(x), false), "btn ok", !dosOuvert)).join("")}${A.sc().includes(1) ? btn("2 × 1 h dans la journée", () => A.cocher2x1(), "btn ok", !dosOuvert) : ""}${A.aTP && !A.tpJ ? btn("J'ai TP : " + A.tpH + " h", () => seance(A.tpH, true), "btn ok", !dosOuvert) : ""}</div>`
         + grilleHtml(!auto.length, x => btn(heures(x), () => seance(x, false), "mini", !dosOuvert))
         + `<p class="note">Coche la séance <b>environ 5 min avant la sonnerie</b>, pour que les élèves répondent en classe. « Créneau complet » compte le temps réel (1 h → 50 min, 2 h → 1 h 50, 3 h → 2 h 40). Séances écoulées : <b>${heures(ecoule)}</b>${der ? ` · dernière : ${new Date(der.t).toLocaleString("fr-FR", { weekday: "short", day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" })} (${der.tp ? "TP, " : ""}${heures(+der.h)})` : ""}.${auto.length ? " " + btn("Corriger la durée du dernier cours", () => A.modifierDerniere(), "linkbtn") : ""}${A.ailleurs.length ? " " + A.ailleurs.map(e => esc(e.nom)).join(", ") + " : séances cochées avec la classe " + esc(A.kc.nom) + "." : ""}</p>${A.absHtml()}`;
     }

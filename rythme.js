@@ -19,7 +19,7 @@
    - Chemin essentiel (25/11/2026) : le professeur l'ouvre à un élève en retard (r.essentiel = date). Les pièces
      marquées « horsEss » (catalogue) deviennent facultatives : la jauge et la régularité (séances suivantes) ne
      portent plus que sur le chemin essentiel. La note d'investissement continue de compter tout le dossier. */
-import { tournant, ordonnerItems, declareTournant, pourGroupe } from "./tournants.js?v=20261216b";   // 15/12/2026 : TP tournants (rythme.tournants)
+import { tournant, ordonnerItems, declareTournant, pourGroupe } from "./tournants.js?v=20261217a";   // 15/12/2026 : TP tournants (rythme.tournants)
 export const toMs = x => x == null ? null : typeof x === "number" ? x : x.toMillis ? x.toMillis() : x instanceof Date ? x.getTime() : (typeof x === "string" ? Date.parse(x) : null);
 export const BAREME = { corriges: 10, cours: 2, anim: 3, regularite: 5 };
 /* 25/11/2026 : dossier avec points de cours en ligne → corrigés 7, cours 3 (exemples + points de cours) */
@@ -67,6 +67,7 @@ export function devoirAVerifier(items, x){
 }
 export function statutsMaison(items, devDoc, r, seancesCours, now){
   const hDe = new Map(seancesCours.map(s => [s.t, +s.h || 1]));
+  const debDe = new Map(seancesCours.filter(s => s.deb && s.deb < s.t).map(s => [s.t, s.deb]));   // 17/12/2026 : 2 × 1 h dans la journée, début du premier cours
   const liste = (devDoc && devDoc.liste) || {}, prof = (r && r.maison) || {}, perso = (r && r.devoirProf) || {};
   const ts = seancesCours.filter(s => !absentA(r, s.t)).map(s => s.t);   // vérification à la séance suivante où l'élève est présent
   /* 27/11/2026 : séance de cours où l'élève était présent sans répondre à « Où t'es-tu arrêté ? » → devoir « pas fait (sans réponse) »
@@ -89,7 +90,7 @@ export function statutsMaison(items, devDoc, r, seancesCours, now){
     else if (sansRep || tard) statut = lr ? "sansrep" : "attente";
     else if (suiv) {
       const fin = finJourMs(suiv), tch = (d.taches || []).filter(x => !x.prep);   // 08/12/2026 : préparation de TP annoncée, jamais vérifiée
-      const nouv = suiv >= VERIF_PROF_DEPUIS, lim = nouv ? suiv - hDe.get(suiv) * 3600e3 : fin;   // 10/12/2026 : en ligne, avant le début du cours
+      const nouv = suiv >= VERIF_PROF_DEPUIS, lim = nouv ? (debDe.get(suiv) || suiv - hDe.get(suiv) * 3600e3) : fin;   // 10/12/2026 : en ligne, avant le début du cours
       if (tch.some(x => !x.num || !x.complet) || (nouv && tch.some(x => tachePapier(items, x)))) statut = "verifier";
       else { const ok = tch.filter(x => { const it = items.find(y => y.num === x.num); return it && it.t && it.t <= lim; }).length;
         statut = ok === tch.length ? "fait" : ok ? "partiel" : "non"; }
@@ -257,7 +258,7 @@ export function etat(ch, src){
   const ecart = contenuTout - contenuEss;   // temps gagné par le chemin essentiel
   const contenu = ess ? contenuEss : contenuTout;
   const limite = finJour(r.evalDate);
-  const toutes = (r.seances || []).filter(s => !T0 || pourGroupe(s, T0.groupe)).map(s => ({ t: toMs(s.t), h: +s.h || 0, tp: !!s.tp, ...(s.suivante ? { suivante: s.suivante } : {}) })).filter(s => s.t).sort((a, b) => a.t - b.t);
+  const toutes = (r.seances || []).filter(s => !T0 || pourGroupe(s, T0.groupe)).map(s => ({ t: toMs(s.t), h: +s.h || 0, tp: !!s.tp, ...(s.deb ? { deb: toMs(s.deb) } : {}), ...(s.suivante ? { suivante: s.suivante } : {}) })).filter(s => s.t).sort((a, b) => a.t - b.t);
   const seances = toutes.filter(s => tpJ || !s.tp);   // 04/12/2026 : séances de TP dans le temps écoulé (sauf rythme.tpSepares)
   const seancesCours = T0 ? toutes.filter(s => s.tp).map(s => ({ ...s, h: 3 })) : toutes.filter(s => !s.tp);   // devoirs du dossier, absences : séances de cours seulement
   const ecoule = seances.reduce((s, x) => s + x.h, 0);
