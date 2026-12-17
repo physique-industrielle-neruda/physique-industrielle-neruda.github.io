@@ -200,6 +200,14 @@ export const DEVOIRS_CSS = `
 .dv-bloc .dv-d{font-size:.85rem;color:var(--muted,#5A6577)}.dv-bloc .linkbtn,.dv-lien{background:none;border:0;padding:0;color:#2E75B6;text-decoration:underline;cursor:pointer;font:inherit;font-size:.88rem}
 .dv-st{font-size:.8rem;font-weight:700;padding:1px 8px;border-radius:999px}`;
 
+/* 17/12/2026 : « Je me suis trompé : modifier » sert à corriger une erreur de clic, pas à redire où l'on en est au cours suivant
+   (Noa, CIRA : réponse de mardi changée le jeudi en début de cours → devoir recalculé avec le travail en train d'être fait en classe).
+   Réponse modifiable jusqu'à 3 h après la séance, ou 30 min après la première réponse si elle a été donnée plus tard.
+   Une première réponse reste toujours possible ; le professeur peut corriger la position dans son appli. */
+export const MODIF_SEANCE = 3 * 3600e3, MODIF_REPONSE = 30 * 60e3;
+export const modifiable = (t, rep, now = Date.now()) => !rep || now <= Math.max(+t + MODIF_SEANCE, (toMs(rep.premier) || toMs(rep.at) || 0) + MODIF_REPONSE);
+const MSG_FERME = "Cette réponse ne peut plus être modifiée. Tu indiqueras où tu en es à la fin du prochain cours.";
+
 export function creerDevoirs(ctx){
   /* ctx : { db, doc, setDoc, serverTimestamp, S, MP, CAT, esc, toast, render, etatEleve, chapIdDe, rythmeDe, chapOK, eleveRev, MAISON, statuts } */
   const { db, doc, setDoc, serverTimestamp, esc, toast } = ctx;
@@ -316,8 +324,9 @@ export function creerDevoirs(ctx){
     dessine(); document.body.appendChild(ov); document.body.style.overflow = "hidden";
   }
   async function enregistrerTP(c, ch, s, tpArret, dv){
+    const prec = reponse(ch, s.t); if (!modifiable(s.t, prec)) { toast(MSG_FERME); return; }
     const S = ctx.S(), id = devoirId(ctx.chapIdDe(ch)), ancien = docDe(ch) || {};
-    const ent = { tpArret, taches: dv.taches, min: dv.min, type: dv.type, at: Date.now() };
+    const ent = { tpArret, taches: dv.taches, min: dv.min, type: dv.type, at: Date.now(), premier: prec ? toMs(prec.premier) || toMs(prec.at) || Date.now() : Date.now() };
     const v = { ...ancien, uid: S.user.uid, pdc: id, type: "devoir", site: c.id, chap: ctx.chapIdDe(ch), titre: "Travail à la maison – " + ch.titre, activite: "",
       nom: S.nom, classe: S.groupe || "", liste: { ...(ancien.liste || {}), [s.t]: ent },
       etape: Object.keys(ancien.liste || {}).length + 1, total: 0, erreurs: 0, termine: false, date: serverTimestamp() };
@@ -338,8 +347,9 @@ export function creerDevoirs(ctx){
     return { ...der, ...ent };
   }
   async function enregistrer(c, ch, s, arret, dv){
+    const prec = reponse(ch, s.t); if (!modifiable(s.t, prec)) { toast(MSG_FERME); return; }
     const S = ctx.S(), id = devoirId(ctx.chapIdDe(ch)), ancien = docDe(ch) || {};
-    const ent = { arret, taches: dv.taches, min: dv.min, type: dv.type, at: Date.now(), ...(arret.tp ? { tpArret: { num: arret.num, fini: !!arret.fini, ...(arret.fini ? {} : { q: arret.q, min: arret.min }) } } : {}) };
+    const ent = { arret, taches: dv.taches, min: dv.min, type: dv.type, at: Date.now(), premier: prec ? toMs(prec.premier) || toMs(prec.at) || Date.now() : Date.now(), ...(arret.tp ? { tpArret: { num: arret.num, fini: !!arret.fini, ...(arret.fini ? {} : { q: arret.q, min: arret.min }) } } : {}) };
     const v = { uid: S.user.uid, pdc: id, type: "devoir", site: c.id, chap: ctx.chapIdDe(ch), titre: "Travail à la maison – " + ch.titre, activite: "",
       nom: S.nom, classe: S.groupe || "", liste: { ...(ancien.liste || {}), [s.t]: ent }, dernier: { t: s.t, ...ent },
       etape: Object.keys(ancien.liste || {}).length + 1, total: 0, erreurs: 0, termine: false, date: serverTimestamp() };
@@ -366,13 +376,13 @@ export function creerDevoirs(ctx){
     const M = ctx.MAISON;
     let h = `<div class="dv-bloc"><div class="dv-h"><b>📝 Mon travail à faire</b>`;
     let hTP = "";
-    if (tpAff) hTP = `<p style="margin:8px 0 2px"><b>🧪 Fin de TP</b> <span class="dv-d">donnée le ${esc(new Date(derT.t).toLocaleDateString("fr-FR", { weekday: "long", day: "numeric", month: "long" }))} · environ <b>${derT.min} min</b></span></p><ul>${(derT.taches || []).map(t => `<li>${esc(texteTache(t))}</li>`).join("")}</ul><p class="dv-d">Ton professeur vérifiera ton compte rendu au début de la prochaine séance. <button type="button" class="dv-lien" data-dv-modiftp="${derT.t}">modifier</button></p>`;
+    if (tpAff) hTP = `<p style="margin:8px 0 2px"><b>🧪 Fin de TP</b> <span class="dv-d">donnée le ${esc(new Date(derT.t).toLocaleDateString("fr-FR", { weekday: "long", day: "numeric", month: "long" }))} · environ <b>${derT.min} min</b></span></p><ul>${(derT.taches || []).map(t => `<li>${esc(texteTache(t))}</li>`).join("")}</ul><p class="dv-d">Ton professeur vérifiera ton compte rendu au début de la prochaine séance.${modifiable(derT.t, reponse(ch, derT.t)) ? ` <button type="button" class="dv-lien" data-dv-modiftp="${derT.t}">modifier</button>` : ""}</p>`;
     if (manqueTP) hTP += `<button type="button" class="dv-lien" data-dv-tp="${sT.t}">➜ Dire où j'en suis dans le TP</button><br>`;
     if (der && (!s || der.t >= s.t)) {
       const jour = new Date(der.t).toLocaleDateString("fr-FR", { weekday: "long", day: "numeric", month: "long" });
       h += `<span class="dv-d">donné le ${esc(jour)}${der.min ? ` · environ <b>${der.min} min</b>` : ""}</span></div><ul>${(der.taches || []).map(t => `<li>${esc(texteTache(t))} <span class="dv-d">(≈ ${t.min} min)</span></li>`).join("")}</ul>
         ${der.type === "travail" ? `<p class="dv-d">Ton professeur le vérifiera au début de la prochaine séance.</p>` : der.type === "rattrapage" ? `<p class="dv-d">Rattrapage de ton absence : pas noté, mais il te remet à jour.</p>` : ""}
-        ${!der.taches || !der.taches.some(t => t.prof) ? `<button type="button" class="dv-lien" data-dv-modif>Je me suis trompé : modifier où je me suis arrêté</button>` : `<p class="dv-d">Devoir donné par ton professeur.</p>`}`;
+        ${!der.taches || !der.taches.some(t => t.prof) ? !modifiable(der.t, reponse(ch, der.t)) ? "" : `<button type="button" class="dv-lien" data-dv-modif>Je me suis trompé : modifier où je me suis arrêté</button>` : `<p class="dv-d">Devoir donné par ton professeur.</p>`}`;
     } else h += `</div><p class="dv-d">${manque || hTP ? "" : "Pas encore de travail : il sera calculé à la fin de la prochaine séance, quand ton professeur la cochera."}</p>`;
     if (hTP) h = h.replace(/(<b>📝 Mon travail à faire<\/b>[\s\S]*?<\/div>)/, "$1" + hTP);
     if (manque) h += `<button type="button" class="dv-lien" data-dv-dire>${absentA(r, s.t) ? "➜ Absent à la dernière séance : voir mon rattrapage" : "➜ Dire où je me suis arrêté à la dernière séance"}</button>${absentA(r, s.t) ? "" : `<p class="dv-d" style="color:#C0392B">Sans réponse avant le prochain cours, cette séance compte comme un devoir non fait.</p>`}`;
