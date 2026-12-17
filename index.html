@@ -1514,7 +1514,21 @@ function duoCoursTP(c){
 }
 /* 17/12/2026 : rubrique « TP » des 2ET = liste de dossiers (et non plus le seul dossier ouvert le plus récemment).
    Ces dossiers y sont toujours (cadenas s'ils ne sont pas ouverts) ; un autre dossier de TP s'y ajoute dès qu'il est ouvert. */
-const TP_2ET = ["Le moteur asynchrone", "Onduleur, gradateur et alternateur", "Le hacheur"];
+const TP_2ET = ["Le moteur asynchrone", "Onduleur, gradateur et alternateur", "Le hacheur", "TP compléments du référentiel", "La machine à courant continu"];
+/* 17/12/2026 : 2ET (élèves, et prof sur l'onglet 2ET) : chaque dossier de 2e année est dans « Cours », « TP » ou « ADM »
+   (ADM = titre qui commence par ADM ; TP = TP_2ET ou dossier tout en TP ; Cours = tout le reste). */
+function rubriques2ET(c){
+  const prof = !eleveRev();
+  if (c.id !== "et" || (prof ? ET_SOUS !== "et2" : S.groupe !== "et2")) return null;
+  const ouvert = ch => !ch.verrou || (S.prof || S.premium ? !!(OUV && OUV[ch.verrou.id]) : chapOK(ch));
+  const R = { Cours: [], TP: [], ADM: [] };
+  ordreChaps(c, c.chapitres.filter(ch => ch.annee === 2 && etDuGroupe(ch, "et2")).map(ch => ({ ch }))).forEach(({ ch }) =>
+    R[/^ADM\b/.test(ch.titre) ? "ADM" : TP_2ET.includes(ch.titre) || estDossierTP(ch) ? "TP" : "Cours"].push({ ch, ouvert: ouvert(ch), lien: chapOK(ch) || !!testDuChapitre(c, ch) }));
+  return R;
+}
+const tuileListe = (c, nom, L, actuel) => `<div class="duo-tp"><b>${nom}</b>${L.map(x => {
+  const lab = `<span>${esc(x.ch.titre)}</span>${x.ouvert ? "" : LOCK}`;
+  return x.lien ? `<a href="${nvLien(c, x.ch)}"${actuel === x.ch ? ' aria-current="page"' : ""}>${lab}</a>` : `<span class="ferme" title="Le professeur ouvrira ce dossier bientôt">${lab}</span>`; }).join("")}</div>`;
 function listeTP(c){
   if (c.id !== "et") return null;
   const prof = !eleveRev(), deux = prof ? ET_SOUS === "et2" : S.groupe === "et2";
@@ -1526,16 +1540,20 @@ function listeTP(c){
 }
 function barreCoursTP(c, actuel){
   if (c.id === "et" && !eleveRev() && !ET_SOUS) return null;
+  const R2 = rubriques2ET(c);
+  if (R2) {
+    const n2 = document.createElement("nav"); n2.className = "duo trio"; n2.setAttribute("aria-label", "Cours, TP ou ADM");
+    n2.innerHTML = Object.entries(R2).filter(([, L]) => L.length).map(([nom, L]) => tuileListe(c, nom, L, actuel)).join("");
+    return n2;
+  }
   const D = duoCoursTP(c), T = listeTP(c);
   if (!T && (!D.cours || !D.tp)) return null;
   const n = document.createElement("nav"); n.className = "duo" + (D.cours ? "" : " seul"); n.setAttribute("aria-label", "Cours ou TP");
   const tuile = (l, ch) => `<a href="${nvLien(c, ch)}"${actuel === ch ? ' aria-current="page"' : ""}><b>${l}</b><span>${esc(ch.titre)}</span></a>`;
-  n.innerHTML = (D.cours ? tuile("Cours", D.cours) : "") + (!T ? tuile("TP", D.tp) : `<div class="duo-tp"><b>TP</b>${T.map(x => {
-    const lab = `<span>${esc(x.ch.titre)}</span>${x.ouvert ? "" : LOCK}`;
-    return x.lien ? `<a href="${nvLien(c, x.ch)}"${actuel === x.ch ? ' aria-current="page"' : ""}>${lab}</a>` : `<span class="ferme" title="Le professeur ouvrira ce dossier bientôt">${lab}</span>`; }).join("")}</div>`);
+  n.innerHTML = (D.cours ? tuile("Cours", D.cours) : "") + (!T ? tuile("TP", D.tp) : tuileListe(c, "TP", T, actuel));
   return n;
 }
-document.head.insertAdjacentHTML("beforeend", "<style>.duo{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:10px 0 16px}.duo a{display:flex;flex-direction:column;gap:2px;padding:12px 14px;border:2px solid #1F3864;border-radius:12px;background:var(--surface);color:var(--ink);text-decoration:none;min-height:60px}.duo a b{font-size:1.15rem}.duo a span{font-size:.84rem;line-height:1.3;color:var(--muted)}.duo a[aria-current],.duo a:hover{background:#1F3864;color:#fff}.duo a[aria-current] span,.duo a:hover span{color:#DCE4F0}.duo.seul{grid-template-columns:1fr}.duo .duo-tp{display:flex;flex-direction:column;gap:6px;padding:12px 14px;border:2px solid #1F3864;border-radius:12px;background:var(--surface);color:var(--ink);min-width:0}.duo .duo-tp>b{font-size:1.15rem}.duo .duo-tp>a,.duo .duo-tp>.ferme{display:flex;flex-direction:row;align-items:center;justify-content:space-between;gap:8px;min-height:44px;padding:8px 10px;border:1px solid #1F3864;border-radius:8px;box-sizing:border-box}.duo .duo-tp>.ferme{border-color:var(--line,#C9D1DE);color:var(--muted)}.duo .duo-tp span{font-size:.88rem;line-height:1.3;min-width:0;overflow-wrap:anywhere}.duo .duo-tp .lockico{width:12px;height:13px;flex:none}</style>");
+document.head.insertAdjacentHTML("beforeend", "<style>.duo{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:10px 0 16px}.duo a{display:flex;flex-direction:column;gap:2px;padding:12px 14px;border:2px solid #1F3864;border-radius:12px;background:var(--surface);color:var(--ink);text-decoration:none;min-height:60px}.duo a b{font-size:1.15rem}.duo a span{font-size:.84rem;line-height:1.3;color:var(--muted)}.duo a[aria-current],.duo a:hover{background:#1F3864;color:#fff}.duo a[aria-current] span,.duo a:hover span{color:#DCE4F0}.duo.seul{grid-template-columns:1fr}.duo.trio>:nth-child(3){grid-column:1/-1}@media(min-width:760px){.duo.trio{grid-template-columns:1fr 1fr 1fr}.duo.trio>:nth-child(3){grid-column:auto}}.duo .duo-tp{display:flex;flex-direction:column;gap:6px;padding:12px 14px;border:2px solid #1F3864;border-radius:12px;background:var(--surface);color:var(--ink);min-width:0}.duo .duo-tp>b{font-size:1.15rem}.duo .duo-tp>a,.duo .duo-tp>.ferme{display:flex;flex-direction:row;align-items:center;justify-content:space-between;gap:8px;min-height:44px;padding:8px 10px;border:1px solid #1F3864;border-radius:8px;box-sizing:border-box}.duo .duo-tp>.ferme{border-color:var(--line,#C9D1DE);color:var(--muted)}.duo .duo-tp span{font-size:.88rem;line-height:1.3;min-width:0;overflow-wrap:anywhere}.duo .duo-tp .lockico{width:12px;height:13px;flex:none}</style>");
 function renderClasseNv(view, c, chaps){
   if (c.id === "et" && ET_SOUS) chaps = chaps.filter(x => etDuGroupe(x.ch, ET_SOUS));
   if (DOSSIER_VU) { const x = chaps.find(y => y.ch.titre === DOSSIER_VU); if (x) { renderDossierNv(view, c, x.ch, x.docs); return; } }
