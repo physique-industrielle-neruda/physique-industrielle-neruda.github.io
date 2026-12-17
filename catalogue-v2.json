@@ -9301,6 +9301,298 @@
       "oral": true
      },
      "demandes": true
+    },
+    {
+     "num": "9",
+     "titre": "Bilan du semestre 1",
+     "docs": [
+      {
+       "titre": "Feuille de route du dossier",
+       "type": "Document",
+       "fichier": "bbd505e0f9fa6b632edcc004.bin",
+       "taille": 119806,
+       "pages": 1,
+       "cv": "cira-chap-bilan-du-semestre-1",
+       "rubrique": "Pour commencer"
+      },
+      {
+       "titre": "Fiche méthode 1 – Ce qu'il faut savoir",
+       "type": "Fiche",
+       "fichier": "76ef80dacf325a60ba52c7e0.bin",
+       "taille": 186733,
+       "pages": 2,
+       "cv": "cira-chap-bilan-du-semestre-1",
+       "rubrique": "Cours"
+      },
+      {
+       "titre": "Exercice 1 – La cuve de cire d'une fabrique de bougies",
+       "type": "Exercices",
+       "fichier": "6e71197d849dec7742b38ca6.bin",
+       "taille": 122964,
+       "pages": 1,
+       "cv": "cira-chap-bilan-du-semestre-1",
+       "rubrique": "Exercices"
+      },
+      {
+       "titre": "Exercice 1 - coups de pouce",
+       "type": "Exercices",
+       "format": "pouce",
+       "fichier": "a3382e7b0aac4c1ee77ac8ef.bin",
+       "taille": 15634,
+       "pouce": "pouce:cira-bilan-du-semestre-1-corrige-exercice-1",
+       "lie": "cira-bilan-du-semestre-1-corrige-exercice-1",
+       "cv": "cira-chap-bilan-du-semestre-1",
+       "rubrique": "Exercices"
+      },
+      {
+       "titre": "Corrigé Exercice 1",
+       "type": "Corrigé",
+       "fichier": "92791710e718e5aea9123faa.bin",
+       "taille": 121193,
+       "pages": 1,
+       "corrige": {
+        "id": "cira-bilan-du-semestre-1-corrige-exercice-1",
+        "wk": "7csP0BBGaFw0JLjbxUYz5Y1L+ndE9EQjRJqoDTJYKYr8yVdyRPkyeCojB+MoAewFBWnVD+rG5WvkAbAv",
+        "wkc": "SgMKMxf7qIrWwtlY0dVSZFrNzk0d9j8co5EqMHYZtwT6uVT29sRUslWn6XYVLrWB9g5sZ2c/+SsRzQrp",
+        "chap": "cira-chap-bilan-du-semestre-1",
+        "libre": true
+       },
+       "rubrique": "Exercices"
+      },
+      {
+       "titre": "Exercice 2 – La sonde Pt100 du séchoir d'une tuilerie",
+       "type": "Exercices",
+       "fichier": "378d7485903bd9b5aac4b228.bin",
+       "taille": 311132,
+       "pages": 2,
+       "cv": "cira-chap-bilan-du-semestre-1",
+       "rubrique": "Exercices"
+      },
+      {
+       "titre": "Exercice 2 - coups de pouce",
+       "type": "Exercices",
+       "format": "pouce",
+       "fichier": "46dcc767158723c6de6ba337.bin",
+       "taille": 16071,
+       "pouce": "pouce:cira-bilan-du-semestre-1-corrige-exercice-2",
+       "lie": "cira-bilan-du-semestre-1-corrige-exercice-2",
+       "cv": "cira-chap-bilan-du-semestre-1",
+       "rubrique": "Exercices"
+      },
+      {
+       "titre": "Corrigé Exercice 2",
+       "type": "Corrigé",
+       "fichier": "1d8b70121ad8674267b03b60.bin",
+       "taille": 120792,
+       "pages": 1,
+       "corrige": {
+        "id": "cira-bilan-du-semestre-1-corrige-exercice-2",
+        "wk": "FexD7a6yBKTW7flAbiwKxdIA3/jBRrjUajDp21fP/sA89bc+PDludHk+QaJTgqcJjAZdU1sixU1uOBYE",
+        "wkc": "FIkelIeyNJoSVTXgk7Oo5qZUpx7w+RpBN2OmM7NicdCcSh30JJqor4bFCU8ieRCZCSSHiXDfAksXSLJy",
+        "chap": "cira-chap-bilan-du-semestre-1",
+        "libre": true
+       },
+       "rubrique": "Exercices"
+      },
+      {
+       "titre": "Exercice 3 – Le contacteur d'une station de relevage",
+       "type": "Exercices",
+       "fichier": "25756a75f9106a46b5ae347d.bin",
+       "taille": 207043,
+       "pages": 1,
+       "cv": "cira-chap-bilan-du-semestre-1",
+       "rubrique": "Exercices"
+      },
+      {
+       "titre": "Exercice 3 - coups de pouce",
+       "type": "Exercices",
+       "format": "pouce",
+       "fichier": "9d2ea91ac9ba7fd20411c579.bin",
+       "taille": 16216,
+       "pouce": "pouce:cira-bilan-du-semestre-1-corrige-exercice-3",
+       "lie": "cira-bilan-du-semestre-1-corrige-exercice-3",
+       "cv": "cira-chap-bilan-du-semestre-1",
+       "rubrique": "Exercices"
+      },
+      {
+       "titre": "Corrigé Exercice 3",
+       "type": "Corrigé",
+       "fichier": "44904ad5cf8268d02df01d73.bin",
+       "taille": 130482,
+       "pages": 1,
+       "corrige": {
+        "id": "cira-bilan-du-semestre-1-corrige-exercice-3",
+        "wk": "Vgnv5e3yYVmbc8Vf4G+IimpK5ptRN9tChnrzKTE5/fT7R/hpiO/NMaIV7O4pM7B7oOz+m0u0FJU5QH3m",
+        "wkc": "swxp0IjULK6eLHMDVGossVhJcu91Pqf3xSU4fXE+R1T87G3mY+6RBSQD+qxkFO/FMhJX1IzfGvM+Nh46",
+        "chap": "cira-chap-bilan-du-semestre-1",
+        "libre": true
+       },
+       "rubrique": "Exercices"
+      },
+      {
+       "titre": "Exercice 4 – Le chargeur des chariots élévateurs",
+       "type": "Exercices",
+       "fichier": "5e465834e39dec8a8d213991.bin",
+       "taille": 234869,
+       "pages": 2,
+       "cv": "cira-chap-bilan-du-semestre-1",
+       "rubrique": "Exercices"
+      },
+      {
+       "titre": "Exercice 4 - coups de pouce",
+       "type": "Exercices",
+       "format": "pouce",
+       "fichier": "8ad167ffd9d39377ace7bdd1.bin",
+       "taille": 15670,
+       "pouce": "pouce:cira-bilan-du-semestre-1-corrige-exercice-4",
+       "lie": "cira-bilan-du-semestre-1-corrige-exercice-4",
+       "cv": "cira-chap-bilan-du-semestre-1",
+       "rubrique": "Exercices"
+      },
+      {
+       "titre": "Corrigé Exercice 4",
+       "type": "Corrigé",
+       "fichier": "e61bb39294f9b572504d7ceb.bin",
+       "taille": 137960,
+       "pages": 1,
+       "corrige": {
+        "id": "cira-bilan-du-semestre-1-corrige-exercice-4",
+        "wk": "G+5/ECp+LBrgCdOCj0iedphnQ/wdaOl+4dm7j88ZslWbAentqw7iYviiFXYAWAZXO52n9Fkv7N+GJ0Jz",
+        "wkc": "50ZelzLSH2+RF+Uktu/KM6HsbvZWZG8Q9PlV/c7Zy5urHh3lTqdWJD68io38cz3RfSbKDi146FeSSzeh",
+        "chap": "cira-chap-bilan-du-semestre-1",
+        "libre": true
+       },
+       "rubrique": "Exercices"
+      },
+      {
+       "titre": "Exercice 5 – La pression de vapeur d'une blanchisserie",
+       "type": "Exercices",
+       "fichier": "5c04c6ad99f68630b2d591ff.bin",
+       "taille": 250046,
+       "pages": 2,
+       "cv": "cira-chap-bilan-du-semestre-1",
+       "rubrique": "Exercices"
+      },
+      {
+       "titre": "Exercice 5 - coups de pouce",
+       "type": "Exercices",
+       "format": "pouce",
+       "fichier": "e620e986291df2e6c76b7413.bin",
+       "taille": 16293,
+       "pouce": "pouce:cira-bilan-du-semestre-1-corrige-exercice-5",
+       "lie": "cira-bilan-du-semestre-1-corrige-exercice-5",
+       "cv": "cira-chap-bilan-du-semestre-1",
+       "rubrique": "Exercices"
+      },
+      {
+       "titre": "Corrigé Exercice 5",
+       "type": "Corrigé",
+       "fichier": "442b3309378463d432a6c0ca.bin",
+       "taille": 124068,
+       "pages": 1,
+       "corrige": {
+        "id": "cira-bilan-du-semestre-1-corrige-exercice-5",
+        "wk": "ADYFGepUQpk86spuCDYmCpvaX8dJs1sqHoOK+Dm4t9pvOS3nE+8KT8nPf8KfuIZrBJz/aXxVw8dlfKTL",
+        "wkc": "0X+Me2yfOFF0ZNc/fm9EO+X5PaSn3KUFIaq8zOHAk0XoLCzDiD7hnlKkYYj9gLIPrgQgDpLwUT/5k3tN",
+        "chap": "cira-chap-bilan-du-semestre-1",
+        "libre": true
+       },
+       "rubrique": "Exercices"
+      },
+      {
+       "titre": "Exercice 6 – Sujet d'entraînement – la serre à tomates",
+       "type": "Exercices",
+       "fichier": "ef9369381d2c449a5d31da4b.bin",
+       "taille": 295720,
+       "pages": 3,
+       "cv": "cira-chap-bilan-du-semestre-1",
+       "rubrique": "Exercices"
+      },
+      {
+       "titre": "Corrigé Exercice 6",
+       "type": "Corrigé",
+       "fichier": "3df364656cc745d76c62eac3.bin",
+       "taille": 138651,
+       "pages": 2,
+       "corrige": {
+        "id": "cira-bilan-du-semestre-1-corrige-exercice-6",
+        "wk": "GSe50RHQTXZq5xlwgRzUeTOuiaBCX7Om+xw1Bv8gvoZ/pwNnc8kqOKYhILPYA+GK4bxKxLOi93c6IvTv",
+        "wkc": "FJVPaUmV+4Kxno7FodCPwMnAIC9y6CQL6EPgPcYo3AfJqCtmbeVZXLk4NbsYLattNwsz6W/6OWCSuY7x",
+        "chap": "cira-chap-bilan-du-semestre-1",
+        "libre": true
+       },
+       "rubrique": "Exercices"
+      }
+     ],
+     "verrou": {
+      "id": "cira-chap-bilan-du-semestre-1",
+      "wk": "Fou1eS7YXTY8CGuVsYu0PRtB7bggQipz3cAGutURvAmJ3hTHpw3cYaC5CU3O83rWm2uhi0z4/Wfqe8q1"
+     },
+     "demandes": true,
+     "chrono": {
+      "autonomie": true,
+      "evaluation": "Évaluation bilan : mardi 19 janvier, 13 h 55, durée 1 h 45",
+      "seuils": {
+       "vert": 5,
+       "orange": 15,
+       "suspect": 0.25
+      },
+      "seances": [
+       {
+        "id": "S1",
+        "titre": "Préparer l'évaluation bilan",
+        "pieces": [
+         {
+          "num": "Fiche méthode 1",
+          "type": "fiche",
+          "min": 10
+         },
+         {
+          "num": "Exercice 1",
+          "type": "exercice",
+          "min": 15,
+          "titre": "La cuve de cire d'une fabrique de bougies",
+          "corrige": "cira-bilan-du-semestre-1-corrige-exercice-1"
+         },
+         {
+          "num": "Exercice 2",
+          "type": "exercice",
+          "min": 20,
+          "titre": "La sonde Pt100 du séchoir d'une tuilerie",
+          "corrige": "cira-bilan-du-semestre-1-corrige-exercice-2"
+         },
+         {
+          "num": "Exercice 3",
+          "type": "exercice",
+          "min": 20,
+          "titre": "Le contacteur d'une station de relevage",
+          "corrige": "cira-bilan-du-semestre-1-corrige-exercice-3"
+         },
+         {
+          "num": "Exercice 4",
+          "type": "exercice",
+          "min": 20,
+          "titre": "Le chargeur des chariots élévateurs",
+          "corrige": "cira-bilan-du-semestre-1-corrige-exercice-4"
+         },
+         {
+          "num": "Exercice 5",
+          "type": "exercice",
+          "min": 20,
+          "titre": "La pression de vapeur d'une blanchisserie",
+          "corrige": "cira-bilan-du-semestre-1-corrige-exercice-5"
+         },
+         {
+          "num": "Exercice 6",
+          "type": "exercice",
+          "min": 45,
+          "titre": "Sujet d'entraînement – la serre à tomates",
+          "corrige": "cira-bilan-du-semestre-1-corrige-exercice-6"
+         }
+        ]
+       }
+      ]
+     }
     }
    ]
   },

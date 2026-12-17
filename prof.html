@@ -802,6 +802,12 @@ function chronoPanel(c, g, el, getP, rerender){
   const fins = uid => ((getP()[uid + "__" + chronoPdc(chapId)] || {}).fins) || {};
   const coulPiece = p => p.suspect ? "#B3261E" : p.reel == null ? "" : p.reel <= p.min ? "#3F7A3A" : p.reel <= p.min + 10 ? "#C55A11" : "#B3261E";
   const html = () => {
+    if (C.autonomie) {   // 17/12/2026 : dossier en autonomie (Bilan du semestre 1, CIRA) : qui a fait quoi, sans chrono
+      const ps = C.seances.flatMap(s => s.pieces.map(p => ({ p, id: pieceId(s, p) })));
+      return `<div id="chronoBox"><p class="sec">Travail en autonomie</p><div class="card grille"><table><tr><th class="nom">Élève</th>${ps.map(({ p }) => `<th title="${esc(p.titre || p.num)}">${p.type === "fiche" ? "Fiche" : esc(p.num.replace("Exercice ", "Ex"))}<br><small>${p.min} min</small></th>`).join("")}</tr>`
+        + el.map(e => { const f = fins(e.uid); return `<tr><td class="nom">${esc(e.nom)}</td>${ps.map(({ id }) => `<td style="color:#3F7A3A;font-weight:700">${f[id] ? "✓<br><small>" + new Date(f[id]).toLocaleDateString("fr-FR", { day: "numeric", month: "short" }) + "</small>" : "–"}</td>`).join("")}</tr>`; }).join("")
+        + `</table></div><p class="note">✓ et date : l'élève a lu la fiche ou ouvert lui-même le corrigé (« J'ai terminé l'exercice »). Pas de chrono ni de note.</p></div>`;
+    }
     const ss = C.seances, cur = ss.find(s => { const e = etatS(s); return e.deb && !e.fin; });
     if (!choix || !ss.some(s => s.id === choix)) choix = (cur || ss.find(s => !etatS(s).deb) || ss[ss.length - 1]).id;
     const s = ss.find(x => x.id === choix), E = etatS(s), now = Date.now();
