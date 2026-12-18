@@ -1610,6 +1610,7 @@ function renderClasseNv(view, c, chaps){
   const cur = infos.find(x => chapOK(x.ch) && x.ch.verrou && deMonAn(x) && !estBilan(x.ch)) || infos.find(x => chapOK(x.ch) && deMonAn(x)) || infos.find(x => chapOK(x.ch));
   if (cur && infos[0] !== cur && estBilan(infos[0].ch)) { infos.splice(infos.indexOf(cur), 1); infos.unshift(cur); }   // sa carte reste en tête, les bilans juste après
   { const b = barreCoursTP(c, null); if (b) box.appendChild(b); }   // 15/12/2026
+  { const ba = bandeauAbsences(); if (ba) box.appendChild(ba); }   // 18/12/2026 : jusqu'à « J'ai lu »
   if (cur) box.appendChild(nvHero(c, cur));
   if (cur) { const rp = rappelEnLigne(c, cur.ch, nvLien(c, cur.ch)); if (rp) box.appendChild(rp); }
   if (cur) { const rt = DEV.rappel(c, cur.ch); if (rt) box.appendChild(rt); }   // 18/12/2026 : rattrapage d'absence non justifiée
@@ -1912,6 +1913,34 @@ function controleDonnees(){
   document.body.appendChild(ov); document.body.style.overflow = "hidden";
 }
 
+
+/* ================= Bandeau « Absences et rattrapage » (18/12/2026) =================
+   Accueil de la classe, tous les élèves de toutes les classes, jusqu'au clic sur « J'ai lu ».
+   Trace : pointsdecours/<uid>__info-absences (+ localStorage en secours). */
+const INFO_ABS_LS = () => "info-absences-lue-" + (S.user ? S.user.uid : "");
+function infoAbsLue(){
+  if (MP["info-absences"] && MP["info-absences"].lu) return true;
+  try { return localStorage.getItem(INFO_ABS_LS()) === "1"; } catch(_) { return false; }
+}
+function bandeauAbsences(){
+  if (!eleveRev() || S.demo || !S.mpCharge || !S.user || infoAbsLue()) return null;
+  const box = document.createElement("section"); box.className = "rap-ligne"; box.setAttribute("role", "status");
+  box.innerHTML = `<b class="rap-t">Nouveau : absences et rattrapage</b>
+    <p>Ton professeur note les absents à chaque cours. Le cours avance sans toi et la date de l'évaluation ne change pas.</p>
+    <ul><li><b>Absence non justifiée</b> (motif non valable sur Pronote, ou pas encore de motif) : ton devoir comprend le <b>rattrapage du cours manqué</b> (jusqu'à 1 h par devoir, le reste passe au devoir suivant), en plus du travail habituel. Il est vérifié au cours suivant et compte dans ta note d'investissement.</li>
+    <li><b>Absence justifiée</b> (motif valable, maladie, transport…) : rattrapage de 20 à 30 min, non noté.</li></ul>
+    <p>Les justifications sont relevées sur Pronote chaque vendredi. Cette règle s'applique dès maintenant.</p>
+    <button type="button" class="rap-btn">J'ai lu</button>`;
+  box.querySelector("button").onclick = async () => {
+    box.remove();
+    try { localStorage.setItem(INFO_ABS_LS(), "1"); } catch(_) {}
+    const v = { uid: S.user.uid, pdc: "info-absences", type: "info", site: S.site || "", chap: "", titre: "Bandeau « Absences et rattrapage »", activite: "",
+      nom: S.nom, classe: S.groupe || "", etape: 1, total: 1, erreurs: 0, lu: true, termine: true, date: serverTimestamp() };
+    MP["info-absences"] = { ...v, date: Date.now() };
+    try { await setDoc(doc(db, "pointsdecours", S.user.uid + "__info-absences"), v); } catch(_) {}
+  };
+  return box;
+}
 
 /* ================= Fiche « Comment on travaille » à la première connexion (02/12/2026) =================
    Affichée une seule fois par élève (fiche d'1 page, version web adaptée au téléphone), bouton « J'ai lu la fiche ».
