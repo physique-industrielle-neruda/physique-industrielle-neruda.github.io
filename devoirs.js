@@ -8,7 +8,7 @@
    - Enregistrement : pointsdecours/<uid>__devoir:<dossier>  { type: "devoir", liste: { <séance t>: { arret, taches, min, type, at } } }.
      La partie déclarée ne fait JAMAIS avancer la jauge (seul le travail vérifié compte).
    - Vérification et note : rythme.js (statutsMaison, critère « Maison »). Pronote garde la trace collective et l'annonce de l'évaluation. */
-import { toMs, heures, devoirId, absentA, tpDansJauge } from "./rythme.js?v=20261218a";
+import { toMs, heures, devoirId, absentA, absentNJ, rattrapageDu, rattrMin, tpDansJauge } from "./rythme.js?v=20261218b";
 
 /* 14/12/2026 : devoir de 20 à 30 min (cible 25). En dessous de 20 min, complément de révision (jamais vérifié). */
 export const MIN = 20, BUDGET = 25, MAX = 30;
@@ -58,7 +58,7 @@ export function redonne(e, der){
 /* Même devoir, recalculé comme le jour où il a été donné : les pièces en ligne du devoir faites depuis y restent */
 export function refaire(ch, e, der){
   const nums = new Set((der.taches || []).filter(t => t.num && !t.prep).map(t => t.num));
-  return calculer(ch, { ...e, items: e.items.map(x => nums.has(x.num) && !x.corrige && x.t && x.t >= der.t ? { ...x, fait: false, t: null, part: 0 } : x) }, der.arret || {});
+  return calculer(ch, { ...e, items: e.items.map(x => nums.has(x.num) && !x.corrige && x.t && x.t >= der.t ? { ...x, fait: false, t: null, part: 0 } : x) }, der.arret || {}, rattrMin(der));
 }
 const plage = qs => qs.length === 1 ? "la question " + qs[0].q : "les questions " + qs[0].q + " à " + qs[qs.length - 1].q;
 
@@ -88,13 +88,14 @@ function annonce(e){
   const x = der && der.suivante ? e.items.find(y => y.num === der.suivante) : null;
   return x && x.tp && !x.fait ? x : null;
 }
-export function calculer(ch, e, arret){
-  const A = annonce(e);
-  if (!A || (arret && arret.tp && arret.num === A.num)) return calculer0(ch, e, arret);
+/* 18/12/2026 : plus = minutes de rattrapage d'une absence non justifiée, ajoutées au devoir habituel (au-delà du plafond de 30 min) */
+export function calculer(ch, e, arret, plus){
+  const A = annonce(e), L0 = plus > 0 ? { min: MIN + plus, budget: BUDGET + plus, max: MAX + plus } : LIM;
+  if (!A || (arret && arret.tp && arret.num === A.num)) return calculer0(ch, e, arret, L0);
   /* Devoir habituel calculé SANS le TP annoncé (ni son point de cours) : l'élève qui a fini continue la boucle
      (point de cours, exemples…) ; la lecture du TP s'ajoute pour tout le monde, hors jauge et jamais vérifiée. */
   const sansTP = e.items.filter(y => y !== A && !(y.pdc && String(y.num).replace(/^Point de cours\s*[–-]\s*/, "") === A.num));
-  const r0 = calculer0(ch, { ...e, items: sansTP }, arret, { min: MIN - 10, budget: BUDGET - 10, max: MAX - 10 });
+  const r0 = calculer0(ch, { ...e, items: sansTP }, arret, { min: L0.min - 10, budget: L0.budget - 10, max: L0.max - 10 });
   return { ...r0, min: (r0.min || 0) + 10, taches: (r0.taches || []).concat([tachePrep(A)]) };
 }
 function calculer0(ch, e, arret, L){
@@ -248,18 +249,26 @@ export function creerDevoirs(ctx){
     let tpFini = !!avant.fini, tpQ = avant.tp ? (avant.q || "") : "", tpMin = avant.min || 30;   // 04/12/2026 : arrêt sur un TP
     const ov = document.createElement("div"); ov.className = "dv-ov";
     const jour = new Date(s.t).toLocaleDateString("fr-FR", { weekday: "long", day: "numeric", month: "long" });
-    const abs = absentA(ctx.S().rythme[ctx.chapIdDe(ch)], s.t);   // absence notée par le professeur (27/11/2026)
+    const rS = ctx.S().rythme[ctx.chapIdDe(ch)];
+    const abs = absentA(rS, s.t), nj = absentNJ(rS, s.t);   // absence notée par le professeur (27/11/2026) ; non justifiée (18/12/2026)
+    const RA = rattrapageDu(rS, (docDe(ch) || {}).liste, s.t);   // 18/12/2026 : rattrapage d'absence non justifiée compris dans ce devoir
+    const jj = t => new Date(+t).toLocaleDateString("fr-FR", { day: "numeric", month: "numeric" });
+    const rDates = Object.keys(RA.rattr).map(jj).join(", ");
     const dessine = () => {
       const x = pieces.find(y => y.num === num), arret = attente ? { attente: true } : x && x.tp && !x.parties ? { num, tp: true, fini: tpFini, ...(tpFini ? {} : { q: tpQ, min: tpMin }) } : x && x.parties ? { num, q: q || depart(x) } : { num, etat };
-      let dv = calculer(ch, e, arret);
+      let dv = calculer(ch, e, arret, RA.min);
+      if (RA.min && dv.type !== "travail") dv = calculer(ch, e, arret);   // rien à rattraper dans le dossier (tout attend la vérification, ou fini)
+      const avecR = RA.min > 0 && dv.type === "travail";
       /* 04/12/2026 : créneau partagé cours + TP : si le TP n'est pas fini, le travail du soir est de finir le TP */
       const sTP = tpDuCreneau(ctx.S().rythme[ctx.chapIdDe(ch)], s.t), rTP = sTP && reponse(ch, sTP.t);
       if (sTP && !abs && (!rTP || rTP.type === "travail")) dv = { type: "libre", min: 0, taches: [{ quoi: "Ce soir, ton seul travail est de finir le TP (voir « Mon travail à faire »). Rien de plus sur le dossier.", min: 0, complet: false }] };
       ov.innerHTML = `<div class="dv-box" role="dialog" aria-modal="true" aria-label="Où t'es-tu arrêté ?">
-        ${abs ? `<h2>📝 Tu n'étais pas en cours le ${esc(jour)}</h2>
+        ${nj ? `<h2>📝 Tu n'étais pas en cours le ${esc(jour)}</h2>
+        <p class="dv-sous">${esc(ch.titre)}. <b>Absence non justifiée</b> : le cours a avancé sans toi et la date de l'évaluation ne change pas. Ton travail comprend donc le <b>rattrapage de ce cours</b>${avecR ? " (environ " + RA.min + " min)" : ""} en plus du travail habituel. Il sera vérifié au début de la prochaine séance et compte dans ta note d'investissement, comme un devoir normal. Indique où tu en es.</p>`
+        : abs ? `<h2>📝 Tu n'étais pas en cours le ${esc(jour)}</h2>
         <p class="dv-sous">${esc(ch.titre)}. Cette séance ne compte pas contre toi dans ta note d'investissement. Ta jauge, elle, continue d'avancer (la date de l'évaluation ne change pas) : voici un rattrapage de 20 à 30 min pour revenir à jour. Indique où tu en es.</p>`
         : `<h2>📝 Fin de séance : où t'es-tu arrêté ?</h2>
-        <p class="dv-sous">${esc(ch.titre)} · séance du ${esc(jour)}. Ta réponse fait avancer ta jauge (en clair, jusqu'à la vérification par ton professeur) et sert à calculer ton travail pour la prochaine séance. Indique bien la prochaine question à faire.</p>`}
+        <p class="dv-sous">${esc(ch.titre)} · séance du ${esc(jour)}. Ta réponse fait avancer ta jauge (en clair, jusqu'à la vérification par ton professeur) et sert à calculer ton travail pour la prochaine séance. Indique bien la prochaine question à faire.${avecR ? ` <b>Ton travail comprend aussi la suite du rattrapage de ton absence (${esc(rDates)}) : environ ${RA.min} min.</b>` : ""}</p>`}
         <label for="dv-p">Je travaille sur</label>
         <select id="dv-p">${pieces.map(y => `<option value="${esc(y.num)}"${!attente && y.num === num ? " selected" : ""}>${esc(libelle(y))}</option>`).join("")}
           <option value="__attente"${attente ? " selected" : ""}>J'ai fini ce que j'avais commencé : j'attends la vérification du professeur</option></select>
@@ -270,8 +279,8 @@ export function creerDevoirs(ctx){
           : x.parties ? `<label for="dv-q">Prochaine question à faire</label><select id="dv-q">${questions(x).map(y => `<option value="${y.q}"${y.q === (q || depart(x)) ? " selected" : ""}>${y.q} (partie ${y.partie})</option>`).join("")}<option value="fini"${q === "fini" ? " selected" : ""}>${x.tp ? "J'ai fini le TP" : "J'ai fini l'activité"}</option></select>`
           : x.corrige ? `<label>Où en es-tu ?</label><div class="dv-et">${[["pas", "Pas commencé"], ["commence", "Commencé, pas fini"], ["fini", "Fini"]].map(([k, l]) => `<button type="button" data-e="${k}" aria-pressed="${etat === k}">${l}</button>`).join("")}</div>`
           : `<p class="dv-sous" style="margin-top:8px">Le site suit cette pièce tout seul (en ligne) : rien d'autre à indiquer.</p>`}
-        <div class="dv-prev"><b>${abs ? "Ton rattrapage" : "Ton travail pour la prochaine séance"}${dv.min ? " : environ " + dv.min + " min" : ""}</b><ul>${dv.taches.map(t => `<li>${esc(texteTache(t))} <span class="dv-d">(≈ ${t.min} min)</span></li>`).join("")}</ul></div>
-        <p class="dv-sous">Les coups de pouce sont sur le site, comme en classe.${abs ? " Ce rattrapage n'est pas noté." : " Ton professeur vérifiera au début de la prochaine séance."}</p>
+        <div class="dv-prev"><b>${abs && !nj ? "Ton rattrapage" : avecR ? "Ton travail pour la prochaine séance, rattrapage compris" : "Ton travail pour la prochaine séance"}${dv.min ? " : environ " + (dv.min >= 60 ? heures(dv.min / 60) : dv.min + " min") : ""}</b><ul>${dv.taches.map(t => `<li>${esc(texteTache(t))} <span class="dv-d">(≈ ${t.min} min)</span></li>`).join("")}</ul></div>
+        <p class="dv-sous">Les coups de pouce sont sur le site, comme en classe.${abs && !nj ? " Ce rattrapage n'est pas noté." : " Ton professeur vérifiera au début de la prochaine séance."}${avecR && RA.total > RA.min ? " La suite du rattrapage s'ajoutera à ton prochain devoir." : ""}</p>
         <div class="dv-btns">${modif ? "" : `<button type="button" class="dv-plus">Plus tard</button>`}<button type="button" class="dv-ok">${modif ? "Enregistrer" : "Valider"}</button></div></div>`;
       ov.querySelector("#dv-p").onchange = ev => { const v = ev.target.value; attente = v === "__attente"; if (!attente) { num = v; q = ""; etat = "pas"; } dessine(); };
       const sq = ov.querySelector("#dv-q"); if (sq) sq.onchange = ev => { q = ev.target.value; dessine(); };
@@ -282,7 +291,7 @@ export function creerDevoirs(ctx){
         iq.onchange = () => { const pos = iq.selectionStart; dessine(); const j = ov.querySelector("#dv-tq"); if (j) { j.focus(); j.setSelectionRange(pos, pos); } }; }
       if (x && x.tp && !x.parties && !tpFini && !tpQ) ov.querySelector(".dv-ok").disabled = true;
       const pl = ov.querySelector(".dv-plus"); if (pl) pl.onclick = () => { reporte.add(ch.titre + s.t); fermer(); toast("D'accord : la question reviendra à ta prochaine connexion."); };
-      ov.querySelector(".dv-ok").onclick = async ev => { ev.target.disabled = true; await enregistrer(c, ch, s, arret, abs && dv.type === "travail" ? { ...dv, type: "rattrapage" } : dv); fermer(); };
+      ov.querySelector(".dv-ok").onclick = async ev => { ev.target.disabled = true; await enregistrer(c, ch, s, arret, abs && !nj && dv.type === "travail" ? { ...dv, type: "rattrapage" } : dv, avecR ? RA.rattr : null); fermer(); };
     };
     const fermer = () => { ov.remove(); document.body.style.overflow = ""; ouvert = false; ctx.render(); };
     dessine(); document.body.appendChild(ov); document.body.style.overflow = "hidden";
@@ -338,7 +347,7 @@ export function creerDevoirs(ctx){
   const recalcules = new Set();
   function recalculer(c, ch, e, der, refait){
     const cle = ch.titre + der.t; if (recalcules.has(cle) || ctx.S().demo) return null; recalcules.add(cle);
-    const dv = refait ? refaire(ch, e, der) : calculer(ch, e, der.arret || {}); if (!dv || dv.type === "avance") return null;
+    const dv = refait ? refaire(ch, e, der) : calculer(ch, e, der.arret || {}, rattrMin(der)); if (!dv || dv.type === "avance") return null;
     const S = ctx.S(), id = devoirId(ctx.chapIdDe(ch)), ancien = docDe(ch) || {}, vieux = (ancien.liste || {})[der.t] || {};
     const ent = { ...vieux, taches: dv.taches, min: dv.min, type: dv.type, recalcule: Date.now() };
     const v = { ...ancien, liste: { ...(ancien.liste || {}), [der.t]: ent }, ...(ancien.dernier && ancien.dernier.t === der.t ? { dernier: { ...ancien.dernier, ...ent } } : {}), date: serverTimestamp() };
@@ -346,10 +355,10 @@ export function creerDevoirs(ctx){
     setDoc(doc(db, "pointsdecours", S.user.uid + "__" + id), v).then(() => ctx.render()).catch(() => {});
     return { ...der, ...ent };
   }
-  async function enregistrer(c, ch, s, arret, dv){
+  async function enregistrer(c, ch, s, arret, dv, rattr){
     const prec = reponse(ch, s.t); if (!modifiable(s.t, prec)) { toast(MSG_FERME); return; }
     const S = ctx.S(), id = devoirId(ctx.chapIdDe(ch)), ancien = docDe(ch) || {};
-    const ent = { arret, taches: dv.taches, min: dv.min, type: dv.type, at: Date.now(), premier: prec ? toMs(prec.premier) || toMs(prec.at) || Date.now() : Date.now(), ...(arret.tp ? { tpArret: { num: arret.num, fini: !!arret.fini, ...(arret.fini ? {} : { q: arret.q, min: arret.min }) } } : {}) };
+    const ent = { arret, taches: dv.taches, min: dv.min, type: dv.type, at: Date.now(), premier: prec ? toMs(prec.premier) || toMs(prec.at) || Date.now() : Date.now(), ...(rattr && Object.keys(rattr).length ? { rattr } : {}), ...(arret.tp ? { tpArret: { num: arret.num, fini: !!arret.fini, ...(arret.fini ? {} : { q: arret.q, min: arret.min }) } } : {}) };
     const v = { uid: S.user.uid, pdc: id, type: "devoir", site: c.id, chap: ctx.chapIdDe(ch), titre: "Travail à la maison – " + ch.titre, activite: "",
       nom: S.nom, classe: S.groupe || "", liste: { ...(ancien.liste || {}), [s.t]: ent }, dernier: { t: s.t, ...ent },
       etape: Object.keys(ancien.liste || {}).length + 1, total: 0, erreurs: 0, termine: false, date: serverTimestamp() };
@@ -381,11 +390,12 @@ export function creerDevoirs(ctx){
     if (der && (!s || der.t >= s.t)) {
       const jour = new Date(der.t).toLocaleDateString("fr-FR", { weekday: "long", day: "numeric", month: "long" });
       h += `<span class="dv-d">donné le ${esc(jour)}${der.min ? ` · environ <b>${der.min} min</b>` : ""}</span></div><ul>${(der.taches || []).map(t => `<li>${esc(texteTache(t))} <span class="dv-d">(≈ ${t.min} min)</span></li>`).join("")}</ul>
+        ${der.rattr && rattrMin(der) ? `<p class="dv-d"><b>Rattrapage compris : environ ${rattrMin(der)} min</b> (absence non justifiée du ${esc(Object.keys(der.rattr).map(x => new Date(+x).toLocaleDateString("fr-FR", { day: "numeric", month: "numeric" })).join(", "))}).</p>` : ""}
         ${der.type === "travail" ? `<p class="dv-d">Ton professeur le vérifiera au début de la prochaine séance.</p>` : der.type === "rattrapage" ? `<p class="dv-d">Rattrapage de ton absence : pas noté, mais il te remet à jour.</p>` : ""}
         ${!der.taches || !der.taches.some(t => t.prof) ? !modifiable(der.t, reponse(ch, der.t)) ? "" : `<button type="button" class="dv-lien" data-dv-modif>Je me suis trompé : modifier où je me suis arrêté</button>` : `<p class="dv-d">Devoir donné par ton professeur.</p>`}`;
     } else h += `</div><p class="dv-d">${manque || hTP ? "" : "Pas encore de travail : il sera calculé à la fin de la prochaine séance, quand ton professeur la cochera."}</p>`;
     if (hTP) h = h.replace(/(<b>📝 Mon travail à faire<\/b>[\s\S]*?<\/div>)/, "$1" + hTP);
-    if (manque) h += `<button type="button" class="dv-lien" data-dv-dire>${absentA(r, s.t) ? "➜ Absent à la dernière séance : voir mon rattrapage" : "➜ Dire où je me suis arrêté à la dernière séance"}</button>${absentA(r, s.t) ? "" : `<p class="dv-d" style="color:#C0392B">Sans réponse avant le prochain cours, cette séance compte comme un devoir non fait.</p>`}`;
+    if (manque) h += `<button type="button" class="dv-lien" data-dv-dire>${absentA(r, s.t) ? "➜ Absent à la dernière séance : voir mon rattrapage" : "➜ Dire où je me suis arrêté à la dernière séance"}</button>${absentA(r, s.t) && !absentNJ(r, s.t) ? "" : `<p class="dv-d" style="color:#C0392B">Sans réponse avant le prochain cours, cette séance compte comme un devoir non fait.</p>`}`;
     if (e.absences && e.absences.length) h += `<p class="dv-d">Absence${e.absences.length > 1 ? "s" : ""} notée${e.absences.length > 1 ? "s" : ""} : ${e.absences.map(t => esc(new Date(t).toLocaleDateString("fr-FR", { day: "numeric", month: "numeric" }))).join(", ")} · ces séances ne comptent pas dans ta régularité.</p>`;
     const vus = lst.filter(x => x.evaluable && x.suiv && M[x.statut]).slice(-4);
     if (vus.length) h += `<p class="dv-d">Derniers devoirs : ${vus.map(x => `<span class="dv-st" style="color:${M[x.statut].couleur};background:${M[x.statut].fond}">${esc(new Date(x.t).toLocaleDateString("fr-FR", { day: "numeric", month: "numeric" }))} · ${esc(M[x.statut].lib)}</span>`).join(" ")}${e.apprenti ? " · alternant : le travail à la maison ne compte pas dans ta note" : ""}</p>`;
@@ -400,5 +410,23 @@ export function creerDevoirs(ctx){
     const a2 = box.querySelector("[data-dv-tp]"); if (a2 && sT) a2.onclick = () => { reporte.delete(ch.titre + sT.t); fenetreTP(c, ch, sT); };
     const m2 = box.querySelector("[data-dv-modiftp]"); if (m2) m2.onclick = () => { const t = +m2.dataset.dvModiftp, s2 = ((r && r.seances) || []).map(x => ({ t: toMs(x.t), num: x.num || null, tp: !!x.tp })).find(x => x.t === t) || sT; if (s2) fenetreTP(c, ch, s2, true); };
   }
-  return { css: DEVOIRS_CSS, verifier, bloc, brancher };
+  /* 18/12/2026 : rappel à l'ouverture du site (accueil et page du dossier) tant que le rattrapage d'une absence non justifiée
+     n'est pas fait : réponse à donner, ou devoir avec rattrapage pas encore vérifié. */
+  function rappel(c, ch){
+    if (!ch || !ch.rythme || !ch.rythme.devoirs || ch.rythme.tournants || !ctx.eleveRev() || ctx.S().demo) return null;
+    const r = ctx.S().rythme[ctx.chapIdDe(ch)]; if (!r) return null;
+    const s = derniereSeance(r); let e = null; try { e = ctx.etatEleve(ch); } catch(_) {}
+    const jj = t => new Date(+t).toLocaleDateString("fr-FR", { weekday: "long", day: "numeric", month: "long" });
+    const box = document.createElement("section"); box.className = "rap-ligne"; box.setAttribute("role", "status");
+    if (s && absentNJ(r, s.t) && !reponse(ch, s.t)) {
+      box.innerHTML = `<b class="rap-t">Rattrapage à faire : absence du ${esc(jj(s.t))}</b><p>Le cours a avancé sans toi et l'évaluation reste à la même date. Indique où tu en es : le site te donne ton travail, rattrapage compris. Sans réponse avant le prochain cours, ce devoir compte comme non fait.</p><button type="button" class="rap-btn" data-dv-r>Voir mon rattrapage</button>`;
+      box.querySelector("[data-dv-r]").onclick = () => { reporte.delete(ch.titre + s.t); fenetre(c, ch, s); };
+      return box;
+    }
+    const lst = ((e && e.maison) || []).filter(x => x.rattr && rattrMin(x) && x.type === "travail" && x.statut === "attente");
+    const der = lst[lst.length - 1]; if (!der) return null;
+    box.innerHTML = `<b class="rap-t">Rattrapage à faire avant le prochain cours (≈ ${rattrMin(der)} min compris dans ton devoir)</b><ul>${(der.taches || []).map(t => `<li>${esc(texteTache(t))} <span class="rap-d">(≈ ${t.min} min)</span></li>`).join("")}</ul><p>Il est vérifié au début de la prochaine séance et compte dans ta note d'investissement.</p>`;
+    return box;
+  }
+  return { css: DEVOIRS_CSS, verifier, bloc, brancher, rappel };
 }

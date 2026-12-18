@@ -42,6 +42,27 @@ export const devoirId = chapId => "devoir:" + chapId;
    le devoir de cette séance devient un rattrapage non compté, et le devoir précédent se vérifie à sa séance suivante où il est présent. */
 export const TOL = 0.25;   // 03/12/2026 : jusqu'à 15 min de retard = « Dans les temps » (jauge et régularité)
 export const absentA = (r, t) => !!(r && r.absences && r.absences[t]);
+/* 18/12/2026 : absence NON JUSTIFIÉE (r.absences[t] === "nj", choix par défaut dans la fenêtre « Absents » ; true = justifiée).
+   - Comme toute absence : la séance compte dans le temps écoulé (jauge), pas dans la régularité ; l'évaluation ne bouge pas.
+   - Différence : le devoir de cette séance reste un vrai devoir (vérifié, compté dans « Maison »), et il comprend le rattrapage
+     du cours manqué (durée réelle de la séance) EN PLUS du devoir habituel de 20 à 30 min, au-delà du plafond.
+   - Rattrapage de 60 min au plus par devoir : le reste passe au devoir suivant (champ rattr = { <séance manquée>: minutes } du devoir).
+   - Sans réponse à « Où t'es-tu arrêté ? » avant le cours suivant : « pas fait (sans réponse) », comme un présent.
+   - Absence justifiée : inchangé (rattrapage de 20 à 30 min, non compté). TP tournants : inchangé. */
+export const absentNJ = (r, t) => !!(r && r.absences && r.absences[t] === "nj");
+export const RATTR_MAX = 60;
+export function rattrapageDu(r, liste, t){
+  const L = ((r && r.seances) || []).map(s => ({ t: toMs(s.t), h: +s.h || 0, tp: !!s.tp })).filter(s => s.t && !s.tp && s.t <= t + 60e3 && absentNJ(r, s.t)).sort((a, b) => a.t - b.t);
+  if (!L.length) return { min: 0, rattr: {}, total: 0 };
+  const donne = {};
+  Object.keys(liste || {}).map(Number).forEach(x => { if (!(x > 0) || Math.abs(x - t) <= 60e3) return;
+    Object.entries((liste[x] && liste[x].rattr) || {}).forEach(([k, m]) => { donne[k] = (donne[k] || 0) + (+m || 0); }); });
+  let reste = RATTR_MAX, total = 0; const rattr = {};
+  L.forEach(s => { const du = Math.max(5, Math.round(s.h * 60 / 5) * 5), d = Math.max(0, du - (donne[s.t] || 0)), m = Math.min(d, reste);
+    total += d; if (m > 0) { rattr[s.t] = m; reste -= m; } });
+  return { min: RATTR_MAX - reste, rattr, total };   // total : tout ce qui reste à rattraper (au-delà de ce devoir : devoir suivant)
+}
+export const rattrMin = d => Object.values((d && d.rattr) || {}).reduce((a, m) => a + (+m || 0), 0);
 export const FENETRE_AVANT = 10 * 60e3;   // marge avant le début de la séance
 /* Présent pendant la séance (t = fin, h heures) si au moins une trace de travail tombe dans la séance */
 export function traceDansSeance(t, h, traces){
@@ -86,13 +107,15 @@ export function statutsMaison(items, devDoc, r, seancesCours, now){
   const tous = seancesCours.map(s => s.t).sort((a, b) => a - b);
   const limiteRep = t => tous.find(x => x > t + 60e3) || null;
   const cles = new Set(Object.keys(liste).map(Number).filter(t => t > 0));
-  tous.forEach(t => { if (!absentA(r, t) && !perso[t]) cles.add(t); });
+  tous.forEach(t => { if ((!absentA(r, t) || absentNJ(r, t)) && !perso[t]) cles.add(t); });   // 18/12/2026 : absent non justifié = attendu comme un présent
   return [...cles].sort((a, b) => a - b).map(t => {
     const sansRep = !liste[t] && !perso[t], lr = limiteRep(t);
     const tard = !sansRep && !perso[t] && lr && (toMs(liste[t].at) || 0) > lr;
     const d = sansRep ? { type: "travail", taches: [], min: 0, sansReponse: true } : { ...liste[t] }, p = perso[t];
     if (p) { d.taches = [{ quoi: p.quoi, min: +p.min || 20, prof: true }]; d.min = +p.min || 20; d.type = "travail"; }
-    const abs = absentA(r, t) || d.type === "rattrapage";
+    const nj = absentNJ(r, t);   // 18/12/2026 : absence non justifiée → vrai devoir, vérifié et compté
+    if (nj && d.type === "rattrapage") d.type = "travail";
+    const abs = !nj && (absentA(r, t) || d.type === "rattrapage");
     if (abs && d.type === "travail") d.type = "rattrapage";
     const suiv = ts.find(x => x > t + 60e3), evaluable = d.type === "travail";
     let statut = "attente";
@@ -118,7 +141,7 @@ export function statutsMaison(items, devDoc, r, seancesCours, now){
 }
 export const MAISON = { fait: { lib: "Fait", pts: 1, couleur: "#3F7A3A", fond: "#E6F1E3" }, partiel: { lib: "En partie", pts: 0.5, couleur: "#C55A11", fond: "#FBE5D6" },
   non: { lib: "Pas fait", pts: 0, couleur: "#C0392B", fond: "#FBE5E1" }, sansrep: { lib: "Pas fait (sans réponse)", pts: 0, couleur: "#C0392B", fond: "#FBE5E1" }, verifier: { lib: "À vérifier", couleur: "#2E75B6", fond: "#DEEAF6" },
-  attente: { lib: "Pour la prochaine séance", couleur: "#5A6577", fond: "#EEF1F5" }, rattrapage: { lib: "Rattrapage (absent)", couleur: "#5A6577", fond: "#EEF1F5" }, libre: { lib: "Non compté", couleur: "#5A6577", fond: "#EEF1F5" } };
+  attente: { lib: "Pour la prochaine séance", couleur: "#5A6577", fond: "#EEF1F5" }, rattrapage: { lib: "Rattrapage (absence justifiée)", couleur: "#5A6577", fond: "#EEF1F5" }, libre: { lib: "Non compté", couleur: "#5A6577", fond: "#EEF1F5" } };
 export const exemplesId = chapId => "exemples:" + chapId;
 export const rythmeDocId = (chapId, uid) => "rythme_" + chapId + "_" + uid;
 export const rythmeDoc = chapId => "rythme:" + chapId;
