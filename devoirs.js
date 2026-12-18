@@ -162,7 +162,11 @@ function calculer0(ch, e, arret, L){
     }
     if (tot >= L.min) break;
     const dispo = L.max - tot;
-    if (reste <= dispo + 1e-6) { const t = tache(x, reste, extra); taches.push(t); tot += reste; if (estPapier(x)) break; continue; }
+    if (reste <= dispo + 1e-6) { const t = tache(x, reste, extra); taches.push(t); tot += reste;
+      /* 18/12/2026 : devoir avec rattrapage (absence non justifiée) : après une activité, on passe à l'activité suivante
+         (sa boucle attend le corrigé) au lieu de s'arrêter, tant que le temps du rattrapage n'est pas rempli */
+      if (estPapier(x)) { if (L.max > MAX && tot < L.min) { if (debutBoucle(x)) horsBoucle = true; continue; } break; }
+      continue; }
     if (x.parties) {   // activité trop longue : on coupe sur les questions, sans dépasser le maximum (30 min)
       const qs = extra && extra.qs ? extra.qs : questions(x), pris = []; let m = 0;
       for (const y of qs) { if (pris.length && tot + m + y.min > L.max + 1e-6) break; pris.push(y); m += y.min; }
