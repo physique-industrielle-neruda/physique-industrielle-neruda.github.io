@@ -8871,8 +8871,8 @@
       {
        "titre": "Activité 1 – La pression dans la cuve de garde",
        "type": "Activité",
-       "fichier": "54fce8fbd55c57e09804fb8d.bin",
-       "taille": 259905,
+       "fichier": "bd883b9800b80beceb8ee1b1.bin",
+       "taille": 316773,
        "pages": 6,
        "cv": "cira-chap-statique-des-fluides",
        "rubrique": "Activités et TP"
@@ -8881,8 +8881,8 @@
        "titre": "Activité 1 – La pression dans la cuve de garde - coups de pouce",
        "type": "Activité",
        "format": "pouce",
-       "fichier": "f88fba302f1db59b0cebc6d6.bin",
-       "taille": 20452,
+       "fichier": "0fe6faf8a06e3be98bc0445c.bin",
+       "taille": 23026,
        "pouce": "pouce:cira-statique-des-fluides-corrige-activite-1-la-pression-dans-la-cuve-de-gar",
        "lie": "cira-statique-des-fluides-corrige-activite-1-la-pression-dans-la-cuve-de-gar",
        "cv": "cira-chap-statique-des-fluides",
@@ -8891,12 +8891,12 @@
       {
        "titre": "Corrigé Activité 1 – La pression dans la cuve de garde",
        "type": "Corrigé",
-       "fichier": "28366ec536673eb58dd93794.bin",
-       "taille": 137892,
-       "pages": 3,
+       "fichier": "11b1d925179dadc666919ee8.bin",
+       "taille": 198312,
+       "pages": 4,
        "corrige": {
         "id": "cira-statique-des-fluides-corrige-activite-1-la-pression-dans-la-cuve-de-gar",
-        "wk": "I+EjO/QMLC88sinp0lAC70TDR6thWkbPrYLHdYASAiEwyyQKEmV6NiEQOHuX4ryZvQVVpLCEsRrR8+BC"
+        "wk": "k4bGT1AIdk8LkcL7i/eF6yVAjjD8KWgRi9UVioPLemGj97YeHXNNIsgOHo34ugvaDoroVwwKYI/8xqfT"
        },
        "rubrique": "Activités et TP"
       },
@@ -8908,7 +8908,7 @@
        "taille": 15387,
        "corrige": {
         "id": "cira-statique-des-fluides-corrige-activite-1-la-pression-dans-la-cuve-de-gar",
-        "wk": "I+EjO/QMLC88sinp0lAC70TDR6thWkbPrYLHdYASAiEwyyQKEmV6NiEQOHuX4ryZvQVVpLCEsRrR8+BC"
+        "wk": "k4bGT1AIdk8LkcL7i/eF6yVAjjD8KWgRi9UVioPLemGj97YeHXNNIsgOHo34ugvaDoroVwwKYI/8xqfT"
        },
        "pdc": "cira-statique-des-fluides-pdc-activite-1",
        "activite": "Activité 1",
@@ -8963,8 +8963,8 @@
       {
        "titre": "Activité 2 – Choisir le capteur de niveau de la cuve tampon",
        "type": "Activité",
-       "fichier": "e43baf7ed296f50e0a84af49.bin",
-       "taille": 248785,
+       "fichier": "50cba3405c39c4aef26b8bb3.bin",
+       "taille": 331467,
        "pages": 5,
        "cv": "cira-chap-statique-des-fluides",
        "rubrique": "Activités et TP"
@@ -8973,8 +8973,8 @@
        "titre": "Activité 2 – Choisir le capteur de niveau de la cuve tampon - coups de pouce",
        "type": "Activité",
        "format": "pouce",
-       "fichier": "a704f8432e506bab15018589.bin",
-       "taille": 18194,
+       "fichier": "e822acdd965a5366c97d8096.bin",
+       "taille": 20669,
        "pouce": "pouce:cira-statique-des-fluides-corrige-activite-2-choisir-le-capteur-de-niveau-de",
        "lie": "cira-statique-des-fluides-corrige-activite-2-choisir-le-capteur-de-niveau-de",
        "cv": "cira-chap-statique-des-fluides",
@@ -8983,12 +8983,12 @@
       {
        "titre": "Corrigé Activité 2 – Choisir le capteur de niveau de la cuve tampon",
        "type": "Corrigé",
-       "fichier": "2693b5ac6790150966933e08.bin",
-       "taille": 118013,
+       "fichier": "e49b6dfa3d63b2dab8363df2.bin",
+       "taille": 194582,
        "pages": 3,
        "corrige": {
         "id": "cira-statique-des-fluides-corrige-activite-2-choisir-le-capteur-de-niveau-de",
-        "wk": "xjVecDBRtnwQey2uuSxLjEle7epV3GzUVrhpqdIOY0pYqnvlioqO1OGe2a8fUqO0pVR9gTXAdgwSMJM7"
+        "wk": "rwFwCEO6CWRfNACI5vMGLDxQzQMJCNZyVKKA+XQTBnw9IJgV1PaxT/qZQro3yCE2qzsqW3Mal9yzlmDM"
        },
        "rubrique": "Activités et TP"
       },
@@ -9000,7 +9000,7 @@
        "taille": 15195,
        "corrige": {
         "id": "cira-statique-des-fluides-corrige-activite-2-choisir-le-capteur-de-niveau-de",
-        "wk": "xjVecDBRtnwQey2uuSxLjEle7epV3GzUVrhpqdIOY0pYqnvlioqO1OGe2a8fUqO0pVR9gTXAdgwSMJM7"
+        "wk": "rwFwCEO6CWRfNACI5vMGLDxQzQMJCNZyVKKA+XQTBnw9IJgV1PaxT/qZQro3yCE2qzsqW3Mal9yzlmDM"
        },
        "pdc": "cira-statique-des-fluides-pdc-activite-2",
        "activite": "Activité 2",
@@ -9027,8 +9027,8 @@
       {
        "titre": "Exercice 1 – Le réseau d'air comprimé d'une usine de pneus",
        "type": "Exercices",
-       "fichier": "6b90d1b5b3ee050d79fa4619.bin",
-       "taille": 126934,
+       "fichier": "971d7ea89f10b68a2e7db7f2.bin",
+       "taille": 164839,
        "pages": 2,
        "cv": "cira-chap-statique-des-fluides",
        "rubrique": "Exercices"
@@ -9037,8 +9037,8 @@
        "titre": "Exercice 1 - coups de pouce",
        "type": "Exercices",
        "format": "pouce",
-       "fichier": "cb785826add835dc0852fd21.bin",
-       "taille": 15624,
+       "fichier": "eebfae07f1cc733d596bfcee.bin",
+       "taille": 16449,
        "pouce": "pouce:cira-statique-des-fluides-corrige-exercice-1",
        "lie": "cira-statique-des-fluides-corrige-exercice-1",
        "cv": "cira-chap-statique-des-fluides",
@@ -9047,20 +9047,20 @@
       {
        "titre": "Corrigé Exercice 1",
        "type": "Corrigé",
-       "fichier": "95a71888d83cae59cc5a2f91.bin",
-       "taille": 92925,
-       "pages": 1,
+       "fichier": "8245005a4c9f3de12c1e5aed.bin",
+       "taille": 122749,
+       "pages": 2,
        "corrige": {
         "id": "cira-statique-des-fluides-corrige-exercice-1",
-        "wk": "Emr3+WvZ3S0ILISMUcD4X23p1ORtcXYlv/eENn5tqN7scr+6xcpzKEtiS/6wlQp3wgziMFfrhYjdO2DQ"
+        "wk": "BKKIclD1UKdcy6F4Mp350HDfUr08pVbQKYPvI/w8YQ/mSagvD7RnJBGlzfv8kh5RA+F4nKSdX1sX0NwU"
        },
        "rubrique": "Exercices"
       },
       {
        "titre": "Exercice 2 – Le séparateur d'hydrocarbures d'une station-service",
        "type": "Exercices",
-       "fichier": "0848e6b6c691799ca4934f92.bin",
-       "taille": 123332,
+       "fichier": "aacd5922f1444cf7ede33fa2.bin",
+       "taille": 131934,
        "pages": 2,
        "cv": "cira-chap-statique-des-fluides",
        "rubrique": "Exercices"
@@ -9069,8 +9069,8 @@
        "titre": "Exercice 2 - coups de pouce",
        "type": "Exercices",
        "format": "pouce",
-       "fichier": "63c3c13e1a22a9b58cafa3d2.bin",
-       "taille": 15512,
+       "fichier": "74434feaa06b92b93052a182.bin",
+       "taille": 16213,
        "pouce": "pouce:cira-statique-des-fluides-corrige-exercice-2",
        "lie": "cira-statique-des-fluides-corrige-exercice-2",
        "cv": "cira-chap-statique-des-fluides",
@@ -9079,20 +9079,20 @@
       {
        "titre": "Corrigé Exercice 2",
        "type": "Corrigé",
-       "fichier": "4e38abb24ec4b9ed7adc8f1a.bin",
-       "taille": 102471,
-       "pages": 1,
+       "fichier": "6fe287b9920364196ae7399e.bin",
+       "taille": 129202,
+       "pages": 2,
        "corrige": {
         "id": "cira-statique-des-fluides-corrige-exercice-2",
-        "wk": "QHmmYcjc4FeIDj0ytiRFpRUB/3A/7OaRjxsO68eFKaMJ4QFsH7Phrr80t2sFxXSRi1G5Z+S6iw4UKXe3"
+        "wk": "jAmxMybhZi/W74nbw4lI9Yar98U1IG3gsxiMx66WoLCXdoTvjWk8SqJQaRitc0WnScspWaeXiJn+tOQB"
        },
        "rubrique": "Exercices"
       },
       {
        "titre": "Exercice 3 – La bâche d'eau d'une centrale",
        "type": "Exercices",
-       "fichier": "10976140927f5ff106bb51e6.bin",
-       "taille": 124512,
+       "fichier": "affa9cd0270aa964144db983.bin",
+       "taille": 131694,
        "pages": 2,
        "cv": "cira-chap-statique-des-fluides",
        "rubrique": "Exercices"
@@ -9101,8 +9101,8 @@
        "titre": "Exercice 3 - coups de pouce",
        "type": "Exercices",
        "format": "pouce",
-       "fichier": "9ca522f27ff010f7b6c06386.bin",
-       "taille": 15237,
+       "fichier": "adcc2917ddfdd2869c02d1c4.bin",
+       "taille": 16081,
        "pouce": "pouce:cira-statique-des-fluides-corrige-exercice-3",
        "lie": "cira-statique-des-fluides-corrige-exercice-3",
        "cv": "cira-chap-statique-des-fluides",
@@ -9111,20 +9111,20 @@
       {
        "titre": "Corrigé Exercice 3",
        "type": "Corrigé",
-       "fichier": "0b750f179482660c1a135ee9.bin",
-       "taille": 85970,
-       "pages": 1,
+       "fichier": "1e3449e3b5329b1b4e0b25d5.bin",
+       "taille": 120860,
+       "pages": 2,
        "corrige": {
         "id": "cira-statique-des-fluides-corrige-exercice-3",
-        "wk": "6tf37P4tmwCYkV6+zOJ7Gk+i/wAz7/APgZS6HMcjxAB8YMrTC2wUItwAdfzRzZ2sU0C+W4uX364/sDjd"
+        "wk": "tkgII5nmb5N83ibKYvNcMJvFOsuf1oJkE4rin2QjZ23nIQ/r5y32QCiXmFG1zOdVJLUG2DXP+mtWsSt2"
        },
        "rubrique": "Exercices"
       },
       {
        "titre": "Exercice 4 – Le dépotage de soude d'une usine de traitement d'eau",
        "type": "Exercices",
-       "fichier": "294f119a752fc9e41d79dff9.bin",
-       "taille": 131608,
+       "fichier": "c86625856a44fddb24501b45.bin",
+       "taille": 137085,
        "pages": 2,
        "cv": "cira-chap-statique-des-fluides",
        "rubrique": "Exercices"
@@ -9133,8 +9133,8 @@
        "titre": "Exercice 4 - coups de pouce",
        "type": "Exercices",
        "format": "pouce",
-       "fichier": "72ca1a447b4d43555adebf02.bin",
-       "taille": 16643,
+       "fichier": "0b1e425e717c69eb677044ef.bin",
+       "taille": 17646,
        "pouce": "pouce:cira-statique-des-fluides-corrige-exercice-4",
        "lie": "cira-statique-des-fluides-corrige-exercice-4",
        "cv": "cira-chap-statique-des-fluides",
@@ -9143,12 +9143,12 @@
       {
        "titre": "Corrigé Exercice 4",
        "type": "Corrigé",
-       "fichier": "aba7f087e45ed0219d8781b1.bin",
-       "taille": 87170,
-       "pages": 1,
+       "fichier": "f85c2b8e4db624b8ebf094c9.bin",
+       "taille": 122693,
+       "pages": 2,
        "corrige": {
         "id": "cira-statique-des-fluides-corrige-exercice-4",
-        "wk": "46lJwSVRIV2XK4CjJjWjtmYYxWVHQibiAetbNV6IMGwM0GYLHQyMzSlT4MH/8g+cliK3ceETU5Kn+Rsh"
+        "wk": "ElYZFdgCJYzYvJlU9u4RJi6hcFxpVsYrCguLeOq0CkqZ1ZRCPMenxbZa7Lj+INUxbaANV+QGrGSa0PWo"
        },
        "rubrique": "Exercices"
       },
@@ -9217,7 +9217,7 @@
         "B2": "APP",
         "B3": "REA",
         "B4": "REA",
-        "B5": "COM",
+        "B5": "REA",
         "A1 (a)": "REA",
         "A1 (b)": "REA",
         "A2 (a)": "APP",
@@ -9233,7 +9233,15 @@
         "B2 (b)": "APP",
         "B3 (a)": "REA",
         "B3 (b)": "REA",
-        "B3 (c)": "REA"
+        "B3 (c)": "REA",
+        "A5": "ANA",
+        "B6": "COM",
+        "A5 (a)": "REA",
+        "A5 (b)": "REA",
+        "A5 (c)": "ANA",
+        "B5 (a)": "ANA",
+        "B5 (b)": "REA",
+        "B5 (c)": "REA"
        },
        "TP 1": {
         "A1": "REA",
@@ -9272,7 +9280,7 @@
         "B1": "APP",
         "B2": "ANA",
         "B3": "VAL",
-        "B4": "COM",
+        "B4": "ANA",
         "A1 (a)": "ANA",
         "A1 (b)": "ANA",
         "A1 (c)": "ANA",
@@ -9281,7 +9289,14 @@
         "A3 (a)": "REA",
         "A3 (b)": "REA",
         "B3 (a)": "VAL",
-        "B3 (b)": "VAL"
+        "B3 (b)": "VAL",
+        "A4": "REA",
+        "B5": "COM",
+        "A4 (a)": "REA",
+        "A4 (b)": "REA",
+        "A4 (c)": "REA",
+        "B4 (a)": "ANA",
+        "B4 (b)": "VAL"
        },
        "Exercice 1": {
         "Q1": "REA",
@@ -9292,7 +9307,10 @@
         "Q2 (a)": "REA",
         "Q2 (b)": "REA",
         "Q3 (a)": "ANA",
-        "Q3 (b)": "ANA"
+        "Q3 (b)": "ANA",
+        "Q4": "REA",
+        "Q4 (a)": "REA",
+        "Q4 (b)": "VAL"
        },
        "Exercice 2": {
         "Q2": "REA",
@@ -9301,14 +9319,20 @@
         "Q2 (b)": "REA",
         "Q3 (a)": "ANA",
         "Q3 (b)": "ANA",
-        "Q3 (c)": "ANA"
+        "Q3 (c)": "ANA",
+        "Q4": "ANA",
+        "Q4 (a)": "REA",
+        "Q4 (b)": "ANA"
        },
        "Exercice 3": {
         "Q1": "ANA",
         "Q2": "REA",
         "Q3": "REA",
         "Q1 (a)": "ANA",
-        "Q1 (b)": "ANA"
+        "Q1 (b)": "ANA",
+        "Q4": "REA",
+        "Q4 (a)": "REA",
+        "Q4 (b)": "REA"
        },
        "Exercice 4": {
         "Q1": "REA",
@@ -9320,7 +9344,10 @@
         "Q2 (a)": "REA",
         "Q2 (b)": "REA",
         "Q4 (a)": "VAL",
-        "Q4 (b)": "VAL"
+        "Q4 (b)": "VAL",
+        "Q5": "REA",
+        "Q5 (a)": "REA",
+        "Q5 (b)": "REA"
        },
        "Animation": {
         "1.1": "REA",
@@ -9362,7 +9389,8 @@
            "A1",
            "A2",
            "A3",
-           "A4"
+           "A4",
+           "A5"
           ]
          },
          {
@@ -9374,7 +9402,8 @@
            "B2",
            "B3",
            "B4",
-           "B5"
+           "B5",
+           "B6"
           ]
          }
         ]
@@ -9485,7 +9514,8 @@
           "questions": [
            "A1",
            "A2",
-           "A3"
+           "A3",
+           "A4"
           ]
          },
          {
@@ -9496,7 +9526,8 @@
            "B1",
            "B2",
            "B3",
-           "B4"
+           "B4",
+           "B5"
           ]
          }
         ]

@@ -46,39 +46,39 @@
   }
  },
  "cira-chap-statique-des-fluides": {
-  "dossier": "Dossier élève - Statique des fluides (34 pages, repères de scan ajoutés le 01/12/2026 ; pages relevées avec LibreOffice, à vérifier dans Word)",
+  "dossier": "Dossier élève - Statique des fluides (37 pages, repères de scan ajoutés le 01/12/2026, refait le 18/12/2026 après ajout de questions ; pages relevées avec LibreOffice, à vérifier dans Word)",
   "pages": {
    "Activité 1": [
     3,
-    8
+    9
    ],
    "TP 1": [
-    9,
-    15
+    10,
+    16
    ],
    "Activité 2": [
-    16,
-    20
+    17,
+    21
    ],
    "Exercice 1": [
-    26,
-    27
-   ],
-   "Exercice 2": [
-    27,
+    28,
     29
    ],
-   "Exercice 3": [
+   "Exercice 2": [
     29,
-    30
+    31
+   ],
+   "Exercice 3": [
+    31,
+    33
    ],
    "Exercice 4": [
-    30,
-    32
+    33,
+    35
    ],
    "Animation": [
-    33,
-    34
+    36,
+    37
    ]
   }
  }
