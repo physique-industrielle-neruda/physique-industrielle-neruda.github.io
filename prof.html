@@ -1148,9 +1148,14 @@ function rythmePanel(c, g, el, getP, rerender){
       if (h != null && Math.abs(h - der.h) > 1e-6) ecrireTous({ seances: k.seances.map((x, j) => j === i ? { ...x, h } : x) }, "Cours corrigé : " + heures(h) + "."); }); };
   const sc_ = () => { const b = Array.isArray(R.seances) ? R.seances : ((R.seances || {})[c.id] || [1, 2]);
     return c.id === "cim2" && !b.includes(3) ? [...b, 3] : b; };   // 14/12/2026 : 3e option « 3 h » en 2CIM
-  const absHtml = () => { const k = commun(), der = k.seances.filter(x => aTour ? x.tp : !x.tp).slice(-1)[0]; if (!der) return "";
-    const a = absentsDe(der.t);
-    return `<p class="note">Absents à la dernière séance${aTour ? (der.g ? " du demi-groupe " + der.g : "") : " de cours"} : ${a.length ? a.map(e => `<span class="ry-pill ry-abs">${esc(e.nom)}${absentNJ(DOCS[e.uid], der.t) ? " · NJ" : ""}</span>`).join(" ") : "<b>aucun</b>"} · <button class="linkbtn" data-abs="${der.t}" data-absh="${der.h}">${a.length ? "modifier" : "noter des absents"}</button></p>`; };
+  /* 18/12/2026 : absences des 4 dernières séances (pas seulement la dernière), pour reporter les justifications lues sur Pronote
+     (vérification du vendredi après-midi) : chaque séance a son lien « modifier » (fenêtre « Absents » avec la case « justifiée »). */
+  const absLigne = (s, titre) => { const a = absentsDe(s.t);
+    return `<p class="note">${titre} : ${a.length ? a.map(e => `<span class="ry-pill ry-abs">${esc(e.nom)}${absentNJ(DOCS[e.uid], s.t) ? " · NJ" : " · justifiée"}</span>`).join(" ") : "<b>aucun</b>"} · <button class="linkbtn" data-abs="${s.t}" data-absh="${s.h}">${a.length ? "modifier" : "noter des absents"}</button></p>`; };
+  const absHtml = () => { const k = commun(), L = k.seances.filter(x => aTour ? x.tp : !x.tp), der = L.slice(-1)[0]; if (!der) return "";
+    const avant = L.slice(-4, -1).reverse();
+    return absLigne(der, "Absents à la dernière séance" + (aTour ? (der.g ? " du demi-groupe " + der.g : "") : " de cours"))
+      + (avant.length ? `<details class="ry-gr"><summary>Absences des séances précédentes</summary>${avant.map(s => absLigne(s, "Séance du " + jour(s.t) + (s.g ? " (demi-groupe " + s.g + ")" : ""))).join("")}</details>` : ""); };
   const bindAbs = () => document.querySelectorAll("[data-abs]").forEach(b => b.onclick = () => noterAbsences(+b.dataset.abs, +b.dataset.absh, false));
   const f1 = x => (Math.round(x * 10) / 10).toLocaleString("fr-FR");
   const tpH = Math.max(2, ...R.items.filter(x => x.tp).map(x => x.duree));
