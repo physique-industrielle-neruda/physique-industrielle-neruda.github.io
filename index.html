@@ -1084,7 +1084,7 @@ function chapBlock(c, ch, docs, forceOpen, outil){
   const badge = !outil && ch.verrou && (S.prof || S.premium) ? `<span class="badge-verrou">${LOCK}Chapitre sous cadenas</span>` : "";
   s.innerHTML = `<summary>${outil ? FOLDER.replace('class="folder"', 'class="folder outil"') : FOLDER}<h3><span>${esc(ch.titre)}</span><span class="count">${n} document${n > 1 ? "s" : ""}</span></h3>${badge}<span class="chev" aria-hidden="true"></span></summary>`;
   s.addEventListener("toggle", () => { if (s.open) opened.add(key); else opened.delete(key); });
-  if (!outil && rythmeDe(ch)) { const j = jaugeBox(c, ch); if (j) s.appendChild(j); const rp = rappelProfEl(ch); if (rp) s.appendChild(rp); }
+  if (!outil && rythmeDe(ch)) { const j = jaugeBox(c, ch); if (j) s.appendChild(j); const rp = rappelProfEl(ch); if (rp) s.appendChild(rp); const ev = evalProfEl(ch); if (ev) s.appendChild(ev); }
   if (outil || !docs.some(d => d.rubrique)) {
     const ul = document.createElement("ul"); ul.className = "docs";
     docs.forEach(d => ul.appendChild(docRow(c, d)));
@@ -1744,7 +1744,7 @@ function renderDossierNv(view, c, ch, docs){
       <div class="leg"><span><b>${Math.round(100 * av.pc)} %</b> du dossier</span><span>${av.faites} / ${av.total} étapes</span></div>`;
     cote.appendChild(pr);
   }
-  if (rythmeDe(ch)) { const j = jaugeBox(c, ch); if (j) cote.appendChild(j); const rp = rappelProfEl(ch); if (rp) cote.appendChild(rp); }
+  if (rythmeDe(ch)) { const j = jaugeBox(c, ch); if (j) cote.appendChild(j); const rp = rappelProfEl(ch); if (rp) cote.appendChild(rp); const ev = evalProfEl(ch); if (ev) cote.appendChild(ev); }
   if (ch.chrono) { const j = chronoBox(c, ch); if (j) cote.appendChild(j); }   // 02/12/2026 : séances chronométrées
   if (!cote.children.length) cote.remove();
   { const rp = rappelEnLigne(c, ch, null); if (rp) corpsD.parentNode.insertBefore(rp, corpsD); }
@@ -2235,6 +2235,22 @@ function rappelProfEl(ch){
   if (!S.prof || eleveRev() || !rythmeDe(ch)) return null;
   const h = rappelDossier(ch, null, true); if (!h) return null;
   const d = document.createElement("div"); d.innerHTML = h; return d.firstChild;
+}
+/* 18/12/2026 : compte professeur, dans le dossier : date de l'évaluation de fin de dossier pour chaque classe qui l'a ouvert
+   (date saisie dans l'appli, sinon prévisionnel du Calendrier : mêmes calculs que l'onglet Calendrier). */
+const NOM_CAL = { cira1: "CIRA 1re année", cim2: "CIM 2e année", et1a: "1ETA", et2: "2ET", et2a: "2ETA" };
+let EVAL_PROF_EN_COURS = false;
+function evalProfEl(ch){
+  if (!S.evals || !S.maitre || eleveRev() || S.demo || !ch || !ch.verrou) return null;
+  try { CAL; CAL_RY; } catch(_) { return null; }   // module pas encore entièrement chargé
+  if (!CAL || !CAL_RY) { if (!EVAL_PROF_EN_COURS) { EVAL_PROF_EN_COURS = true; Promise.all([chargerCalendrier(), chargerRythmesCal()]).then(() => render()).catch(() => {}); } return null; }
+  const site = (CAT.classes || []).find(k => (k.chapitres || []).includes(ch)); if (!site) return null;
+  const L = Object.keys(CAL_SITE).filter(cid => CAL_SITE[cid] === site.id).map(cid => { let x = null; try { x = dossiersCal(cid).find(y => y.ch === ch); } catch(_) {} return x && x.evalT ? { cid, x } : null; }).filter(Boolean);
+  if (!L.length) return null;
+  const d = document.createElement("div"); d.className = "ry-eval-prof";
+  d.style.cssText = "background:#FFF2CC;border:1px solid #F4D27A;border-radius:10px;padding:10px 14px;margin:10px 0;font-size:.95rem;color:#18212F";
+  d.innerHTML = L.map(({ cid, x }) => `📅 <b>${esc(NOM_CAL[cid] || cid)}</b> : évaluation ${x.fixe ? "le" : "prévue vers le"} <b>${esc(calLong(x.evalT))}</b>${x.fixe ? "" : " <small>(prévisionnel d'après le planning ; fixe la date dans l'appli pour la confirmer)</small>"}`).join("<br>");
+  return d;
 }
 function jaugeBox(c, ch){
   if (!chapOK(ch)) return null;
