@@ -8,7 +8,7 @@
    - quand une période couvre plusieurs pièces, son temps est réparti entre elles ; la répartition est affinée en croisant
      les périodes de tous les élèves (une pièce toujours présente dans les périodes lentes reçoit plus de temps).
    Le temps réel comprend donc la mise en route, l'attente et la vérification : c'est du temps de classe, pas du temps de calcul pur. */
-import { etat, toMs, absentA, devoirId, tpDansJauge } from "./rythme.js?v=20261218a";
+import { etat, toMs, absentA, devoirId, tpDansJauge } from "./rythme.js?v=20261218b";
 const APRES = 15 * 60e3, AVANT = 10 * 60e3;
 const papier = x => !!x.corrige;
 

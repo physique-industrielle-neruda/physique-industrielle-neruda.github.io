@@ -473,8 +473,8 @@ import { getAuth, onAuthStateChanged, signInWithEmailAndPassword, signOut, setPe
 import { getFirestore, doc, getDoc, getDocs, setDoc as fbSetDoc, collection, query, where, onSnapshot, serverTimestamp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 import { profil as calcProfil, profilHtml, synthese, PROFIL_CSS, bilanAnnee, anneeHtml, ANNEE_CSS } from "./competences.js";
 import { creerBinomes } from "./binomes.js";
-import { etat as etatRythme, tpDansJauge, STATUTS, heures, exemplesId, itemDuDoc, rythmeDoc, oralCible, comDe, prevision, estApprenti, MAISON, persoDe, appliquerOrdre } from "./rythme.js?v=20261218a";
-import { creerDevoirs } from "./devoirs.js?v=20261218a";
+import { etat as etatRythme, tpDansJauge, STATUTS, heures, exemplesId, itemDuDoc, rythmeDoc, oralCible, comDe, prevision, estApprenti, MAISON, persoDe, appliquerOrdre } from "./rythme.js?v=20261218b";
+import { creerDevoirs } from "./devoirs.js?v=20261218b";
 import { creerTournants, estPrep, baseTP, etapeGuide, PREP } from "./tournants.js?v=20261217a";
 import { calculer as chronoCalc, seanceCourante, chronoPdc, CHRONO_ST, minTxt, ecartTxt } from "./chrono.js?v=20261202a";
 import { creerStore } from "./demo-store.js?v=1";
@@ -1612,6 +1612,7 @@ function renderClasseNv(view, c, chaps){
   { const b = barreCoursTP(c, null); if (b) box.appendChild(b); }   // 15/12/2026
   if (cur) box.appendChild(nvHero(c, cur));
   if (cur) { const rp = rappelEnLigne(c, cur.ch, nvLien(c, cur.ch)); if (rp) box.appendChild(rp); }
+  if (cur) { const rt = DEV.rappel(c, cur.ch); if (rt) box.appendChild(rt); }   // 18/12/2026 : rattrapage d'absence non justifiée
   if (cur) { const rr = rappelRevisions(c, cur.ch); if (rr) box.appendChild(rr); }   // 04/12/2026
   { const re = rappelEvalFiches(); if (re) box.appendChild(re); }   // 17/12/2026
   if (cur) setTimeout(() => fenetreOuverture(c, cur.ch), 700);   // 04/12/2026 : fenêtre à l'ouverture du site (après « Où t'es-tu arrêté ? »)
@@ -1748,6 +1749,7 @@ function renderDossierNv(view, c, ch, docs){
   if (ch.chrono) { const j = chronoBox(c, ch); if (j) cote.appendChild(j); }   // 02/12/2026 : séances chronométrées
   if (!cote.children.length) cote.remove();
   { const rp = rappelEnLigne(c, ch, null); if (rp) corpsD.parentNode.insertBefore(rp, corpsD); }
+  { const rt = DEV.rappel(c, ch); if (rt) corpsD.parentNode.insertBefore(rt, corpsD); }   // 18/12/2026
   { const rr = rappelRevisions(c, ch); if (rr) corpsD.parentNode.insertBefore(rr, corpsD); }   // 04/12/2026
   feuillePerso(ch);   // 07/12/2026 : feuille de route personnelle, à chaque ouverture du dossier
   setTimeout(() => fenetreOuverture(c, ch), 700);   // 04/12/2026
