@@ -4876,6 +4876,23 @@
        "rubrique": "Exercices"
       },
       {
+       "titre": "Fiche animation",
+       "type": "Fiche",
+       "fichier": "2669044d17604dace5d2e3ee.bin",
+       "taille": 142733,
+       "pages": 2,
+       "cv": "et-chap-sources-conversions-et-stockage-de-l-energie",
+       "rubrique": "Animation"
+      },
+      {
+       "titre": "Animation – Sources, conversions et stockage de l'énergie",
+       "type": "Animation",
+       "fichier": "b1888627106228d47d55854a.bin",
+       "format": "html",
+       "cv": "et-chap-sources-conversions-et-stockage-de-l-energie",
+       "rubrique": "Animation"
+      },
+      {
        "titre": "Approfondissement 1 – Les pompes primaires",
        "type": "Document",
        "fichier": "e569ad57f01f43bd80f92e30.bin",
@@ -5170,23 +5187,6 @@
        },
        "rubrique": "Dossier d'approfondissement",
        "appro": 8
-      },
-      {
-       "titre": "Fiche animation",
-       "type": "Fiche",
-       "fichier": "2669044d17604dace5d2e3ee.bin",
-       "taille": 142733,
-       "pages": 2,
-       "cv": "et-chap-sources-conversions-et-stockage-de-l-energie",
-       "rubrique": "Animation"
-      },
-      {
-       "titre": "Animation – Sources, conversions et stockage de l'énergie",
-       "type": "Animation",
-       "fichier": "b1888627106228d47d55854a.bin",
-       "format": "html",
-       "cv": "et-chap-sources-conversions-et-stockage-de-l-energie",
-       "rubrique": "Animation"
       },
       {
        "titre": "Mon parcours avant l'évaluation",
@@ -5668,7 +5668,9 @@
         "n": 8,
         "min": 20
        }
-      ]
+      ],
+      "apres": "animation",
+      "animMin": 16
      },
      "demandes": true
     },
@@ -8325,8 +8327,8 @@
        "titre": "Mon parcours avant l'évaluation",
        "type": "Parcours",
        "format": "parcours",
-       "fichier": "1daf3107cab44f84c8bb3f86.bin",
-       "taille": 32903,
+       "fichier": "41b2d730560d225662047e18.bin",
+       "taille": 33150,
        "corrige": {
         "id": "cira-acides-bases-et-ph-parcours",
         "wk": "5P7fRktKyaspmCJx5obPH8OnxJLmJ1W28CSiqPKycl62io58xwf4vdlaQEbFRKMbsX9rbGNzaI2lGIxX"

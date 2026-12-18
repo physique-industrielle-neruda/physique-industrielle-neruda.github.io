@@ -2016,7 +2016,7 @@ function bouclesToutesFinies(e){
 /* 17/12/2026 : ch.appro.apres === "animation" (d'abord « Acides, bases et pH », CIRA) : « parcours en plus » de tâches complexes, ouvert quand
    l'élève a tout fini avant « Mon parcours avant l'évaluation », animation comprise (ch.appro.animMin : questions ★ facultatives).
    Toujours au moins un exercice, puis autant que son avance le permet. Les autres dossiers gardent la règle du 12/12. */
-const approApres = ch => !!(ch && ch.appro && ch.appro.apres === "animation");
+const approApres = ch => !!(ch && ch.appro && ch.appro.apres !== "boucles");   // 18/12/2026 : règle pour tous les dossiers (ancienne règle seulement si apres = "boucles")
 const animSuffit = (ch, x) => !!(x.anim && !x.fait && ch.appro.animMin && Math.round((x.part || 0) * (x.questions || 1)) >= ch.appro.animMin);
 function toutFiniAvantParcours(ch, e){
   const L = e.items.filter(x => !(e.ess && x.horsEss) && !x.facultatif);

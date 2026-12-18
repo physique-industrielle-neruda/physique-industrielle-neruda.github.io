@@ -1752,7 +1752,7 @@ function paneJour(c){
       h += `<p class="sec">Dossier d'approfondissement <span class="j-n">· ouvert pour ${apV.length}/${el.length}</span></p><div class="card">`
         + (apV.length ? apV.map(({ e, v }) => { const f = apDocs.filter(d => finsDe(e.uid)[d.corrige.id]).length;
             return `<div class="jr"><span class="n"><b>${esc(e.nom)}</b><small>${v.ouverts} exercice${v.ouverts > 1 ? "s" : ""} ouvert${v.ouverts > 1 ? "s" : ""} sur ${apDocs.length} · ${f} terminé${f > 1 ? "s" : ""}${v.at ? " · depuis le " + esc(jour(v.at)) : ""}</small></span></div>`; }).join("")
-          : `<div class="jr"><span class="n j-n">Personne pour l'instant : il s'ouvre tout seul quand un élève a ${ch.appro.apres === "animation" ? "tout fini avant le parcours (animation comprise)" : "fini les boucles avec plus d'1 h d'avance"}.</span></div>`)
+          : `<div class="jr"><span class="n j-n">Personne pour l'instant : il s'ouvre tout seul quand un élève a ${ch.appro.apres !== "boucles" ? "tout fini avant le parcours (animation comprise)" : "fini les boucles avec plus d'1 h d'avance"}.</span></div>`)
         + `</div>`;
     }
 
