@@ -61,8 +61,19 @@ const finJourMs = t => { const d = new Date(t); d.setHours(23, 59, 59, 999); ret
    Ne s'applique qu'aux devoirs vérifiés à partir de la mise en place (les anciens gardent leur statut). */
 export const VERIF_PROF_DEPUIS = Date.parse("2026-12-10T15:30:00+01:00");
 export const tachePapier = (items, y) => { const it = y && y.num ? items.find(z => z.num === y.num) : null; return !!(it && it.corrige); };
+/* 18/12/2026 : tâche faite en ligne (point de cours, exemple, animation) : toujours vérifiée par le site, jamais à la main,
+   même « avance l'animation pendant 25 min » (complet: false). */
+export const tacheEnLigne = (items, y) => { const it = y && y.num ? items.find(z => z.num === y.num) : null; return !!(it && !it.corrige && (it.pdc || it.exemple || it.anim)); };
+/* Tâche en ligne faite à temps : pièce terminée avant la limite ; animation « avance » : au moins une réponse donnée entre le devoir et la limite */
+function enLigneFaite(items, y, t, lim){
+  const it = items.find(z => z.num === y.num); if (!it) return false;
+  if (it.t && it.t <= lim) return true;
+  if (it.anim && y.complet === false) return Object.values(it.reps || {}).some(a => a && a.at && a.at > t && a.at <= lim)
+    || (!Object.values(it.reps || {}).some(a => a && a.at) && it.date && it.date > t && it.date <= lim);   // réponses d'avant le 18/12 : date de la dernière
+  return false;
+}
 export function devoirAVerifier(items, x){
-  if ((x.taches || []).some(y => !y.prep && (!y.num || !y.complet))) return true;   // 14/12/2026 : complément de révision (prep) jamais vérifié
+  if ((x.taches || []).some(y => !y.prep && !tacheEnLigne(items, y) && (!y.num || !y.complet))) return true;   // 14/12/2026 : complément de révision (prep) jamais vérifié
   return (!x.suiv || x.suiv >= VERIF_PROF_DEPUIS) && (x.taches || []).filter(y => !y.prep).some(y => tachePapier(items, y));
 }
 export function statutsMaison(items, devDoc, r, seancesCours, now){
@@ -86,13 +97,20 @@ export function statutsMaison(items, devDoc, r, seancesCours, now){
     const suiv = ts.find(x => x > t + 60e3), evaluable = d.type === "travail";
     let statut = "attente";
     if (!evaluable) statut = abs ? "rattrapage" : "libre";
-    else if (prof[t]) statut = prof[t];
+    else if (prof[t]) {
+      statut = prof[t];
+      /* 18/12/2026 : devoir mixte (papier + en ligne) : ton choix porte sur le papier ; si la partie en ligne n'est pas faite à temps, « Fait » devient « En partie » */
+      if (statut === "fait" && suiv && suiv >= VERIF_PROF_DEPUIS) {
+        const lim = debDe.get(suiv) || suiv - hDe.get(suiv) * 3600e3, enl = (d.taches || []).filter(x => !x.prep && tacheEnLigne(items, x));
+        if (enl.length && !enl.every(x => enLigneFaite(items, x, t, lim))) statut = "partiel";
+      }
+    }
     else if (sansRep || tard) statut = lr ? "sansrep" : "attente";
     else if (suiv) {
       const fin = finJourMs(suiv), tch = (d.taches || []).filter(x => !x.prep);   // 08/12/2026 : préparation de TP annoncée, jamais vérifiée
       const nouv = suiv >= VERIF_PROF_DEPUIS, lim = nouv ? (debDe.get(suiv) || suiv - hDe.get(suiv) * 3600e3) : fin;   // 10/12/2026 : en ligne, avant le début du cours
-      if (tch.some(x => !x.num || !x.complet) || (nouv && tch.some(x => tachePapier(items, x)))) statut = "verifier";
-      else { const ok = tch.filter(x => { const it = items.find(y => y.num === x.num); return it && it.t && it.t <= lim; }).length;
+      if (tch.some(x => (!x.num || !x.complet) && !(nouv && tacheEnLigne(items, x))) || (nouv && tch.some(x => tachePapier(items, x)))) statut = "verifier";
+      else { const ok = tch.filter(x => nouv ? enLigneFaite(items, x, t, lim) : (() => { const it = items.find(y => y.num === x.num); return it && it.t && it.t <= lim; })()).length;
         statut = ok === tch.length ? "fait" : ok ? "partiel" : "non"; }
     }
     return { t, suiv: suiv || ((sansRep || tard) ? lr : null), ...d, statut, evaluable };
@@ -243,6 +261,7 @@ export function etat(ch, src){
       const v = mp["anim:" + chapId], rep = (v && v.reponses) || {};
       const n = Object.values(rep).filter(x => x.ok || x.t >= 2).length, tot = it.questions || 1;
       part = Math.min(1, n / tot); if (part >= 1) t = toMs(v.date) || now;
+      return { ...it, t, part, fait: !!t, reps: rep, date: v ? toMs(v.date) : null };   // 18/12/2026 : pour vérifier « avance l'animation »
     }
     else if (it.pdc) { const v = mp[it.pdc]; if (v && v.termine) { t = toMs(v.date) || now; part = 1; } }   // point de cours en ligne terminé (25/11/2026)
     else if (it.parcours) { const v = mp["parcours:" + it.parcours]; if (v && v.fini) { t = toMs(v.date) || now; part = 1; } }

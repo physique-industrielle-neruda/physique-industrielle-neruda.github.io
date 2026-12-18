@@ -204,9 +204,9 @@ import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/fireba
 import { getAuth, onAuthStateChanged, signInWithEmailAndPassword, createUserWithEmailAndPassword, signOut, setPersistence, browserLocalPersistence } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
 import { getFirestore, doc, getDoc, getDocs, setDoc as _setDoc, deleteDoc as _deleteDoc, collection, query, where, onSnapshot as _onSnapshot, serverTimestamp, writeBatch as _writeBatch, updateDoc as _updateDoc } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 import { profil as calcProfil, profilHtml, synthese, PROFIL_CSS, COMPS, LIBS as CLIBS, NIVEAUX, niveauDe, pointsAnim, bilanAnnee, anneeHtml, ANNEE_CSS } from "./competences.js";
-import { etat as etatRythme, STATUTS, heures, baremeDe, rythmeDoc, rythmeDocId, oralActs, oralCible, comDe, ORAL_NIVEAUX, estApprenti, MAISON, absentA, traceDansSeance, devoirId, tpDansJauge, appliquerOrdre, blocsOrdre, devoirAVerifier } from "./rythme.js?v=20261217a";
-import { analyser as analyserDurees } from "./durees.js?v=20261217a";   // 17/12/2026 : onglet « Durées » du Tableau de bord
-import { texteTache } from "./devoirs.js?v=20261217b";
+import { etat as etatRythme, STATUTS, heures, baremeDe, rythmeDoc, rythmeDocId, oralActs, oralCible, comDe, ORAL_NIVEAUX, estApprenti, MAISON, absentA, traceDansSeance, devoirId, tpDansJauge, appliquerOrdre, blocsOrdre, devoirAVerifier, tacheEnLigne } from "./rythme.js?v=20261218a";
+import { analyser as analyserDurees } from "./durees.js?v=20261218a";   // 17/12/2026 : onglet « Durées » du Tableau de bord
+import { texteTache } from "./devoirs.js?v=20261218a";
 import { tournant, pourGroupe, estPrep, baseTP } from "./tournants.js?v=20261217a";
 import { calculer as chronoCalc, seanceCourante, chronoPdc, pieceId, CHRONO_ST, minTxt, ecartTxt } from "./chrono.js?v=20261202a";
 /* 02/12/2026 : caméra mise de côté (tournee.js conservé, non chargé) ; tournée = liste manuelle fait / non fait */
@@ -1560,19 +1560,35 @@ function paneJour(c){
         const der = (s.maison || []).filter(x => !x.sansReponse).pop();
         if (derS && !cocheeAuj && !(der && der.t >= derS) && !absentA(r, derS) && !(r.devoirProf || {})[derS]) sansRep.push(e.nom); });
       tourM = lignes.filter(l => !l.choisi);
+      /* 18/12/2026 : on n'affiche que le travail papier (le travail en ligne se vérifie tout seul) ; un élève n'apparaît qu'une fois :
+         deux devoirs non vérifiés sur le même travail papier (ex. « termine l'exercice 3 » donné deux fois) = une ligne, ton choix vaut pour les deux. */
+      const txtDv = x => { const T = (x.taches || []).filter(y => !y.prep), p = T.filter(y => !tacheEnLigne(items, y)), enl = T.length > p.length;
+        return (p.length ? p : T).map(texteTache).join(" · ") + (p.length && enl ? " · (+ travail en ligne : vérifié tout seul)" : ""); };
+      const sigDv = x => (x.taches || []).filter(y => !y.prep && !tacheEnLigne(items, y)).map(y => y.num || y.quoi).sort().join("|");
+      const jourDv = t => new Date(t).toLocaleDateString("fr-FR", { weekday: "short", day: "numeric", month: "numeric" });
+      const boutonsDv = (e, xs, choisi) => MJ.map(([st, lib]) => { const m = MAISON[st]; acts.push(() => { const mm = { ...((DOCS[e.uid] || {}).maison || {}) };
+          const retirer = xs.every(x => mm[xs[0].t] === st && mm[x.t] === st);
+          xs.forEach(x => { if (retirer) delete mm[x.t]; else mm[x.t] = st; });
+          ecrireR(e.uid, { maison: mm }, !retirer ? e.nom + " : " + lib.toLowerCase() + "." : e.nom + " : statut automatique.");
+          /* 10/12/2026 : « Fait » sur un devoir qui termine une pièce papier → son corrigé se débloque (mini-oral et garde-fou compris) */
+          if (!retirer && st === "fait") xs.forEach(x => RY.debloquerFait(e.uid, x.t)); });
+        return `<button class="ry-pill" data-act="${acts.length - 1}" aria-pressed="${choisi === st}" style="color:${m.couleur};background:${choisi === st ? m.fond : "#fff"}">${lib}</button>`; }).join(" ");
+      const lignesDv = () => { const vis = lignes.filter(l => window.__voirVerifies || !l.choisi), parEl = new Map();
+        vis.forEach(l => { if (!parEl.has(l.e.uid)) parEl.set(l.e.uid, []); parEl.get(l.e.uid).push(l); });
+        const out = [];
+        parEl.forEach(L => { const grp = [];
+          L.forEach(l => { const g = !l.choisi && grp.find(g => !g[0].choisi && sigDv(g[0].x) === sigDv(l.x)); if (g) g.push(l); else grp.push([l]); });
+          grp.forEach((g, k) => { const l = g[g.length - 1], { e, apprenti } = l, xs = g.map(y => y.x);
+            const dates = g.length > 1 ? "donné le " + g.map(y => jourDv(y.x.t)).join(" et le ") + " (même travail)" : "donné le " + jourDv(l.x.t);
+            out.push(`<div class="jr"><span class="n">${k ? `<b style="visibility:hidden">${esc(e.nom)}</b>` : `<b>${oralDv(e, l.x) ? "🎤 " : ""}${esc(e.nom)}</b>`}<small>${esc(txtDv(l.x))} · ${dates}${apprenti ? " · alternant, hors note" : ""}</small></span>` + boutonsDv(e, xs, l.choisi) + `</div>`); }); });
+        return out; };
       if (lignes.length || sansRep.length || auto.length) {
-        const nv = lignes.filter(l => !l.choisi).length;
+        const nv = new Set(lignes.filter(l => !l.choisi).map(l => l.e.uid + "|" + sigDv(l.x))).size;
         h += `<p class="sec">Travail à la maison${nv ? ` <span class="j-n">· ${nv} à vérifier</span>` : ""}</p><div class="card j-dv">`
-          + lignes.filter(l => window.__voirVerifies || !l.choisi).map(({ e, x, choisi, apprenti }) => `<div class="jr"><span class="n"><b>${oralDv(e, x) ? "🎤 " : ""}${esc(e.nom)}</b><small>${esc((x.taches || []).map(texteTache).join(" · "))} · donné le ${new Date(x.t).toLocaleDateString("fr-FR", { weekday: "short", day: "numeric", month: "numeric" })}${apprenti ? " · alternant, hors note" : ""}</small></span>`
-            + MJ.map(([st, lib]) => { const m = MAISON[st]; acts.push(() => { const mm = { ...((DOCS[e.uid] || {}).maison || {}) };
-                if (mm[x.t] === st) delete mm[x.t]; else mm[x.t] = st;
-                ecrireR(e.uid, { maison: mm }, mm[x.t] ? e.nom + " : " + lib.toLowerCase() + "." : e.nom + " : statut automatique.");
-                /* 10/12/2026 : « Fait » sur un devoir qui termine une pièce papier → son corrigé se débloque (mini-oral et garde-fou compris) */
-                if (mm[x.t] === "fait") RY.debloquerFait(e.uid, x.t); });
-              return `<button class="ry-pill" data-act="${acts.length - 1}" aria-pressed="${choisi === st}" style="color:${m.couleur};background:${choisi === st ? m.fond : "#fff"}">${lib}</button>`; }).join(" ") + `</div>`).join("")
+          + lignesDv().join("")
           + (auto.length ? `<div class="jr"><span class="n"><small>Se valideront tout seuls (point de cours ou exemple fait en ligne avant le début du cours) : ${esc(auto.join(", "))}</small></span></div>` : "")
           + (sansRep.length ? `<div class="jr"><span class="n"><small><b style="color:#C0392B">N'ont pas dit où ils s'étaient arrêtés</b> à la dernière séance : ${esc(sansRep.join(", "))}. S'ils ne répondent pas avant ta coche de fin d'heure, leur devoir compte « pas fait (sans réponse) ».</small></span></div>` : "")
-          + (lignes.length - nv ? `<div class="jr"><span class="n"><small>${plur(lignes.length - nv, "devoir")} déjà vérifié${lignes.length - nv > 1 ? "s" : ""}</small></span>${btn(window.__voirVerifies ? "Masquer" : "Afficher", () => { window.__voirVerifies = !window.__voirVerifies; render(); }, "linkbtn")}</div>` : "")
+          + (lignes.filter(l => l.choisi).length ? `<div class="jr"><span class="n"><small>${plur(lignes.filter(l => l.choisi).length, "devoir")} déjà vérifié${lignes.filter(l => l.choisi).length > 1 ? "s" : ""}</small></span>${btn(window.__voirVerifies ? "Masquer" : "Afficher", () => { window.__voirVerifies = !window.__voirVerifies; render(); }, "linkbtn")}</div>` : "")
           + `</div><p class="note">Coup d'œil au papier quand tu passes voir l'élève. « Fait » sur un devoir qui termine une activité débloque aussi son corrigé. Dès que tu choisis, l'élève disparaît de la liste ; « Afficher » le fait revenir pour corriger (touche à nouveau le choix pour revenir au statut automatique).</p>`;
       }
     }

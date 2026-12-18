@@ -473,8 +473,8 @@ import { getAuth, onAuthStateChanged, signInWithEmailAndPassword, signOut, setPe
 import { getFirestore, doc, getDoc, getDocs, setDoc as fbSetDoc, collection, query, where, onSnapshot, serverTimestamp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 import { profil as calcProfil, profilHtml, synthese, PROFIL_CSS, bilanAnnee, anneeHtml, ANNEE_CSS } from "./competences.js";
 import { creerBinomes } from "./binomes.js";
-import { etat as etatRythme, tpDansJauge, STATUTS, heures, exemplesId, itemDuDoc, rythmeDoc, oralCible, comDe, prevision, estApprenti, MAISON, persoDe, appliquerOrdre } from "./rythme.js?v=20261217a";
-import { creerDevoirs } from "./devoirs.js?v=20261217b";
+import { etat as etatRythme, tpDansJauge, STATUTS, heures, exemplesId, itemDuDoc, rythmeDoc, oralCible, comDe, prevision, estApprenti, MAISON, persoDe, appliquerOrdre } from "./rythme.js?v=20261218a";
+import { creerDevoirs } from "./devoirs.js?v=20261218a";
 import { creerTournants, estPrep, baseTP, etapeGuide, PREP } from "./tournants.js?v=20261217a";
 import { calculer as chronoCalc, seanceCourante, chronoPdc, CHRONO_ST, minTxt, ecartTxt } from "./chrono.js?v=20261202a";
 import { creerStore } from "./demo-store.js?v=1";
@@ -2870,7 +2870,7 @@ window.addEventListener("message", async e => {
   const ch = chapDe(info.c, info.d); if (!compDe(ch)) return;
   const id = animId(ch), rep = Object.assign({}, MP[id] && MP[id].reponses), n = String(e.data.n), old = rep[n];
   if (old && (old.ok || old.t >= 2)) return;          // seuls les deux premiers essais comptent
-  rep[n] = { t: Math.min(2, +e.data.essai || 1), ok: !!e.data.ok };
+  rep[n] = { t: Math.min(2, +e.data.essai || 1), ok: !!e.data.ok, at: Date.now() };   // 18/12/2026 : at = heure de la réponse (devoir « avance l'animation »)
   if (e.data.v != null && String(e.data.v).trim() !== "") rep[n].v = String(e.data.v).slice(0, 40);   // 18/12/2026 : réponse écrite, remise dans la case à la reprise
   const v = { uid: S.user.uid, pdc: id, type: "anim", site: info.c, chap: ch.verrou ? ch.verrou.id : "", titre: info.d.titre, activite: "",
     nom: S.nom, classe: S.groupe || "", reponses: rep, etape: Object.keys(rep).length, total: 0, erreurs: 0, termine: false, date: serverTimestamp() };
