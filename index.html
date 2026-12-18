@@ -650,9 +650,11 @@ async function openDoc(cls, d, download){
     }
     const url = URL.createObjectURL(blob);
     if (w && !download && d.type === "Animation") ANIMS.set(w, { c: cls, d });
-    if (w && !download) { w.location.href = url; }
+    /* 18/12/2026 : animation ouverte sans page « Ouverture… » derrière elle (le retour arrière ne vide plus l'animation)
+       et adresse gardée tant que la fenêtre vit (retour, avance ou actualisation la rechargent ; l'état à jour est redemandé au site). */
+    if (w && !download) { if (d.type === "Animation") w.location.replace(url); else w.location.href = url; }
     else { const a = document.createElement("a"); a.href = url; a.download = d.titre + ".pdf"; document.body.appendChild(a); a.click(); a.remove(); }
-    setTimeout(() => URL.revokeObjectURL(url), 120000);
+    if (d.type !== "Animation" || download) setTimeout(() => URL.revokeObjectURL(url), 120000);
   } catch(e) {
     if (w) w.close();
     toast(e.message === "verrou" ? "Ce corrigé n'est pas encore débloqué." : e.message === "chapitre" ? "Ce chapitre n'est pas encore ouvert." : "Impossible d'ouvrir ce document. Rechargez la page et réessayez.");
@@ -2858,12 +2860,18 @@ function rythmeDe(ch){
 const docCompOK = (ch, d) => (d.format !== "exemples" || !ch.rythme || !!rythmeDe(ch))
   && (!ch.competences || !!compDe(ch) || !(d.format === "parcours" || /^Comment ça marche – profil/i.test(d.titre)));
 window.addEventListener("message", async e => {
-  if (!e.data || e.data.type !== "anim-reponse") return;
+  if (!e.data || (e.data.type !== "anim-reponse" && e.data.type !== "anim-etat?")) return;
   const info = ANIMS.get(e.source); if (!info || !eleveRev()) return;
+  if (e.data.type === "anim-etat?") {   // 18/12/2026 : l'animation rechargée (retour, actualisation) redemande les réponses déjà données
+    const chE = chapDe(info.c, info.d); if (!compDe(chE)) return; const st = MP[animId(chE)];
+    try { e.source.postMessage({ type: "anim-etat", reponses: (st && st.reponses) || {} }, "*"); } catch(_) {}
+    return;
+  }
   const ch = chapDe(info.c, info.d); if (!compDe(ch)) return;
   const id = animId(ch), rep = Object.assign({}, MP[id] && MP[id].reponses), n = String(e.data.n), old = rep[n];
   if (old && (old.ok || old.t >= 2)) return;          // seuls les deux premiers essais comptent
   rep[n] = { t: Math.min(2, +e.data.essai || 1), ok: !!e.data.ok };
+  if (e.data.v != null && String(e.data.v).trim() !== "") rep[n].v = String(e.data.v).slice(0, 40);   // 18/12/2026 : réponse écrite, remise dans la case à la reprise
   const v = { uid: S.user.uid, pdc: id, type: "anim", site: info.c, chap: ch.verrou ? ch.verrou.id : "", titre: info.d.titre, activite: "",
     nom: S.nom, classe: S.groupe || "", reponses: rep, etape: Object.keys(rep).length, total: 0, erreurs: 0, termine: false, date: serverTimestamp() };
   MP[id] = v;
