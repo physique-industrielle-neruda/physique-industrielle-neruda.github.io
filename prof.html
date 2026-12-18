@@ -222,27 +222,27 @@ const DOMAINE = "@physique-neruda.firebaseapp.com";
 const PROF = "prof" + DOMAINE;
 const app = initializeApp(FB), auth = getAuth(app), db = getFirestore(app);
 /* 11/12/2026 : mode « bureau » (prof.html?bureau=1&c=<classe>&v=jour|rythme|dos|comp), affiché dans l'onglet
-   « Tableau de bord » du site (tableau-de-bord.html), sur le PC. Lecture seule : aucune écriture dans Firestore,
-   clics d'action bloqués ; les validations restent sur le téléphone. Ouvert au compte « professeur » du lycée. */
+   « Tableau de bord » du site (tableau-de-bord.html), sur le PC. Ouvert au compte « professeur » du lycée.
+   18/12/2026 : plus en lecture seule — on coche sur le PC comme sur le téléphone (déblocages, devoirs, séance, tests…).
+   Garde-fou : depuis le PC, jamais d'écriture dans les listes de classes, fiches élèves, clés des BTS ni annuaire
+   (comptes et mots de passe restent gérés sur le téléphone). */
 const QS = new URLSearchParams(location.search), BUREAU = QS.has("bureau"), LYCEE = "professeur" + DOMAINE;
-const setDoc = BUREAU ? async () => {} : _setDoc, deleteDoc = BUREAU ? async () => {} : _deleteDoc, updateDoc = BUREAU ? async () => {} : _updateDoc;
-const writeBatch = BUREAU ? () => { const b = { set: () => b, update: () => b, delete: () => b, commit: async () => {} }; return b; } : _writeBatch;
+const BUREAU_OK = ["deblocages", "pointsdecours", "tests", "revisions", "prive"];
+const bureauPermis = r => { const seg = String((r && r.path) || "").split("/"); return BUREAU_OK.includes(seg[0]) && (seg[0] !== "prive" || seg[1] === "cles"); };
+const bureauRefus = () => { const x = document.getElementById("toast"); if (x) { x.textContent = "Comptes et listes de classes : à gérer sur ton téléphone."; x.style.display = "block"; clearTimeout(x.t); x.t = setTimeout(() => x.style.display = "none", 3000); } };
+const apresEcriture = () => { if (BUREAU) BUREAU_CACHE.clear(); };
+const garde = f => BUREAU ? async (r, ...a) => { if (!bureauPermis(r)) { bureauRefus(); return; } const out = await f(r, ...a); apresEcriture(); return out; } : f;
+const setDoc = garde(_setDoc), deleteDoc = garde(_deleteDoc), updateDoc = garde(_updateDoc);
+const writeBatch = BUREAU ? (...a) => { const b = _writeBatch(...a), w = {}; let refus = false;
+    ["set", "update", "delete"].forEach(m => w[m] = (r, ...x) => { if (bureauPermis(r)) b[m](r, ...x); else refus = true; return w; });
+    w.commit = async () => { if (refus) bureauRefus(); const out = await b.commit(); apresEcriture(); return out; }; return w; } : _writeBatch;
 if (BUREAU) {
   document.documentElement.classList.add("bureau");
-  window.confirm = () => false; window.prompt = () => null;
   const st = document.createElement("style");
-  st.textContent = ".bureau .bar,.bureau .tabs,.bureau #demandes{display:none!important}.bureau .wrap{max-width:none;padding:0 12px}"
+  /* barre gardée pour le bouton Retour ; menu (réglages, déconnexion) masqué : même session que le site */
+  st.textContent = ".bureau .tabs,.bureau #demandes,.bureau #menu{display:none!important}.bureau .wrap{max-width:none;padding:0 12px}"
     + ".bureau body{padding-bottom:12px;font-size:15px}.bureau .grille{max-height:none}.bureau .sec:first-child{margin-top:6px}";
   document.head.appendChild(st);
-  /* Clics : seuls le dépliage (summary), le choix du dossier et les liens de saut restent actifs */
-  document.addEventListener("click", e => {
-    const t = e.target; if (!(t instanceof Element)) return;
-    if (t.closest("summary, select, option, .saut")) return;
-    if (t.closest("button, td, th, input, label, [data-act], [data-go], [data-uid], .row, a")) {
-      e.preventDefault(); e.stopImmediatePropagation();
-      const x = document.getElementById("toast"); if (x) { x.textContent = "Lecture seule : valide sur ton téléphone."; x.style.display = "block"; clearTimeout(x.t); x.t = setTimeout(() => x.style.display = "none", 2500); }
-    }
-  }, true);
   /* Hauteur du contenu envoyée au tableau de bord (iframe sans barre de défilement) */
   /* hauteur réelle du contenu (#app), et non celle de la fenêtre, pour que le panneau puisse aussi rétrécir */
   const env = () => { try { const a = document.getElementById("app"); const h = a ? Math.ceil(a.getBoundingClientRect().bottom + window.scrollY + 16) : document.body.scrollHeight;
@@ -308,12 +308,12 @@ function ecouter(nom, cb, err){
 }
 let VEILLE = null;
 document.addEventListener("visibilitychange", () => {
-  if (BUREAU) return;
   if (document.hidden) { clearTimeout(VEILLE); VEILLE = setTimeout(() => STORES.forEach(s => fermerStore(s, true)), 5 * 60000); }
   else { clearTimeout(VEILLE); STORES.forEach(s => { if (s.dort) { if (s.subs.size) ouvrirStore(s); else STORES.delete(s.cle); } }); }
 });
 const onSnapshot = (ref, cb, err) => {
-  if (BUREAU) { bureauLire(ref).then(cb).catch(e => { if (err) err(e); }); return () => {}; }
+  /* 18/12/2026 : le Tableau de bord écoute en direct, comme le téléphone (limité aux élèves de la classe affichée) :
+     une case cochée sur le PC ou sur le téléphone apparaît aussitôt des deux côtés */
   if (ref && ref.type === "collection" && LIVE_COLS.includes(ref.id)) return ecouter(ref.id, cb, err);
   return _onSnapshot(ref, cb, err);
 };
@@ -1148,12 +1148,12 @@ function rythmePanel(c, g, el, getP, rerender){
       if (h != null && Math.abs(h - der.h) > 1e-6) ecrireTous({ seances: k.seances.map((x, j) => j === i ? { ...x, h } : x) }, "Cours corrigé : " + heures(h) + "."); }); };
   const sc_ = () => { const b = Array.isArray(R.seances) ? R.seances : ((R.seances || {})[c.id] || [1, 2]);
     return c.id === "cim2" && !b.includes(3) ? [...b, 3] : b; };   // 14/12/2026 : 3e option « 3 h » en 2CIM
-  /* 18/12/2026 : absences des 4 dernières séances (pas seulement la dernière), pour reporter les justifications lues sur Pronote
+  /* 18/12/2026 : absences des 7 dernières séances (pas seulement la dernière), pour reporter les justifications lues sur Pronote
      (vérification du vendredi après-midi) : chaque séance a son lien « modifier » (fenêtre « Absents » avec la case « justifiée »). */
   const absLigne = (s, titre) => { const a = absentsDe(s.t);
     return `<p class="note">${titre} : ${a.length ? a.map(e => `<span class="ry-pill ry-abs">${esc(e.nom)}${absentNJ(DOCS[e.uid], s.t) ? " · NJ" : " · justifiée"}</span>`).join(" ") : "<b>aucun</b>"} · <button class="linkbtn" data-abs="${s.t}" data-absh="${s.h}">${a.length ? "modifier" : "noter des absents"}</button></p>`; };
   const absHtml = () => { const k = commun(), L = k.seances.filter(x => aTour ? x.tp : !x.tp), der = L.slice(-1)[0]; if (!der) return "";
-    const avant = L.slice(-4, -1).reverse();
+    const avant = L.slice(-7, -1).reverse();   // 6 séances précédentes (CIRA : plusieurs cours par semaine)
     return absLigne(der, "Absents à la dernière séance" + (aTour ? (der.g ? " du demi-groupe " + der.g : "") : " de cours"))
       + (avant.length ? `<details class="ry-gr"><summary>Absences des séances précédentes</summary>${avant.map(s => absLigne(s, "Séance du " + jour(s.t) + (s.g ? " (demi-groupe " + s.g + ")" : ""))).join("")}</details>` : ""); };
   const bindAbs = () => document.querySelectorAll("[data-abs]").forEach(b => b.onclick = () => noterAbsences(+b.dataset.abs, +b.dataset.absh, false));
@@ -2934,6 +2934,7 @@ async function bureau(){
   const c = CLASSES.find(x => x.id === QS.get("c")), v = QS.get("v") || "jour";
   if (!c) { $("#app").innerHTML = `<p class="empty">Classe introuvable.</p>`; return; }
   if (QS.get("d")) JOUR[c.id] = QS.get("d");
+  PORTEE = c;   // 18/12/2026 : écoutes en direct limitées à cette classe
   stack = [[home, []]];
   /* 12/12/2026 : onglets « Bilan » et « Difficultés » (mesure de l'efficacité du dispositif) */
   if (v === "duree") return vueDurees(c, await blDossierCourant(c));

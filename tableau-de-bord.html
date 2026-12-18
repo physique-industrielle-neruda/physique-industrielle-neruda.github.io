@@ -10,8 +10,8 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:wght@400;700&family=Barlow+Condensed:wght@500;600;700&display=swap" rel="stylesheet">
 <style>
-/* 11/12/2026 : Tableau de bord du compte professeur (PC) — vue d'ensemble d'une classe, lecture seule.
-   Chaque panneau est une vue de l'appli prof (prof.html?bureau=1…) ; les validations restent sur le téléphone. */
+/* 11/12/2026 : Tableau de bord du compte professeur (PC) — vue d'ensemble d'une classe.
+   Chaque panneau est une vue de l'appli prof (prof.html?bureau=1…) ; 18/12/2026 : on y coche comme sur le téléphone (plus de lecture seule). */
 :root{--bg:#F4F6F9;--surface:#fff;--ink:#1F3864;--text:#18212F;--muted:#5A6577;--grid:#D8E0EA;--accent:#C55A11;--ok:#3F7A3A}
 *{box-sizing:border-box}
 body{margin:0;background:var(--bg);color:var(--text);font:16px/1.45 "Atkinson Hyperlegible",system-ui,sans-serif}
@@ -44,7 +44,7 @@ h1,h2{font-family:"Barlow Condensed","Arial Narrow",sans-serif;margin:0;line-hei
 </head>
 <body>
 <div class="bar">
-  <div><h1>Tableau de bord</h1><div class="sub">Avancement de la classe dans le dossier en cours · lecture seule, les validations se font sur ton téléphone</div></div>
+  <div><h1>Tableau de bord</h1><div class="sub">Avancement de la classe dans le dossier en cours · tu peux cocher ici comme sur ton téléphone</div></div>
   <span class="esp"></span>
   <button type="button" id="maj">Actualiser</button>
   <a href="./">← Retour au site</a>
