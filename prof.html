@@ -243,6 +243,18 @@ if (BUREAU) {
   st.textContent = ".bureau .tabs,.bureau #demandes,.bureau #menu{display:none!important}.bureau .wrap{max-width:none;padding:0 12px}"
     + ".bureau body{padding-bottom:12px;font-size:15px}.bureau .grille{max-height:none}.bureau .sec:first-child{margin-top:6px}";
   document.head.appendChild(st);
+  /* 18/12/2026 : le panneau du Tableau de bord fait toute la hauteur de son contenu : une fenêtre « fixe » (mini-oral,
+     absents, confirmation…) s'ouvrait au milieu du panneau, hors de la vue, et son voile bloquait les clics.
+     Les fenêtres et messages sont donc recalés sur la partie du panneau visible à l'écran. */
+  const zoneVisible = () => { try { const f = window.frameElement; if (!f) return null; const r = f.getBoundingClientRect(), H = parent.innerHeight;
+    const haut = Math.max(0, -r.top), bas = Math.min(r.height, H - r.top); return { haut, h: Math.max(120, bas - haut) }; } catch(_) { return null; } };
+  const recaler = () => { const z = zoneVisible(); if (!z) return;
+    document.querySelectorAll(".or-ov").forEach(o => { o.style.position = "absolute"; o.style.inset = "auto"; o.style.left = "0"; o.style.right = "0";
+      o.style.top = z.haut + "px"; o.style.height = z.h + "px"; });
+    const t = document.getElementById("toast"); if (t) { t.style.position = "absolute"; t.style.bottom = "auto"; t.style.top = (z.haut + z.h - 70) + "px"; } };
+  new MutationObserver(recaler).observe(document.body || document.documentElement, { childList: true, subtree: true });
+  try { parent.addEventListener("scroll", recaler, { passive: true }); parent.addEventListener("resize", recaler); } catch(_) {}
+  document.addEventListener("DOMContentLoaded", () => new MutationObserver(recaler).observe(document.body, { childList: true }));
   /* Hauteur du contenu envoyée au tableau de bord (iframe sans barre de défilement) */
   /* hauteur réelle du contenu (#app), et non celle de la fenêtre, pour que le panneau puisse aussi rétrécir */
   const env = () => { try { const a = document.getElementById("app"); const h = a ? Math.ceil(a.getBoundingClientRect().bottom + window.scrollY + 16) : document.body.scrollHeight;
