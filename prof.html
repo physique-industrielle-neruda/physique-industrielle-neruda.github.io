@@ -240,7 +240,7 @@ if (BUREAU) {
   document.documentElement.classList.add("bureau");
   const st = document.createElement("style");
   /* barre gardée pour le bouton Retour ; menu (réglages, déconnexion) masqué : même session que le site */
-  st.textContent = ".bureau .tabs,.bureau #demandes,.bureau #menu{display:none!important}.bureau .wrap{max-width:none;padding:0 12px}"
+  st.textContent = ".bureau .tabs,.bureau #menu{display:none!important}.bureau .wrap{max-width:none;padding:0 12px}"
     + ".bureau body{padding-bottom:12px;font-size:15px}.bureau .grille{max-height:none}.bureau .sec:first-child{margin-top:6px}";
   document.head.appendChild(st);
   /* 18/12/2026 : le panneau du Tableau de bord fait toute la hauteur de son contenu : une fenêtre « fixe » (mini-oral,
@@ -2554,6 +2554,8 @@ function afficherDemandes(){
   if (DEM_VUS) { const nv = L.filter(m => !DEM_VUS.has(m.ref)); if (nv.length) { DEM_PLIE = false; try { navigator.vibrate && navigator.vibrate([120, 80, 120]); } catch(_) {}
     toast("📩 " + (nv.length > 1 ? nv.length + " nouvelles demandes de corrigé" : (nv[0].nom || "Un élève") + " demande le " + (nv[0].titre || "corrigé"))); } }
   DEM_VUS = ids;
+  /* 18/12/2026 : Tableau de bord du PC — la page mère compte les demandes et envoie la notification (une seule fois, même avec plusieurs onglets ouverts) */
+  if (BUREAU) try { parent.postMessage({ tdb: "dem", L: L.map(m => ({ ref: m.ref, nom: m.nom || "", titre: String(m.titre || m.corrige || "").replace(/^Corrigé\s+/, ""), classe: nomClasse(m.classe) })) }, location.origin); } catch(_) {}
   try { L.length ? navigator.setAppBadge && navigator.setAppBadge(L.length) : navigator.clearAppBadge && navigator.clearAppBadge(); } catch(_) {}
   document.title = (L.length ? "(" + L.length + ") " : "") + document.title.replace(/^\(\d+\)\s*/, "");
   if (!L.length) { box.innerHTML = ""; return; }
@@ -2947,6 +2949,7 @@ async function bureau(){
   if (!c) { $("#app").innerHTML = `<p class="empty">Classe introuvable.</p>`; return; }
   if (QS.get("d")) JOUR[c.id] = QS.get("d");
   PORTEE = c;   // 18/12/2026 : écoutes en direct limitées à cette classe
+  suivreDemandes();   // 18/12/2026 : demandes de corrigé aussi sur le Tableau de bord du PC
   stack = [[home, []]];
   /* 12/12/2026 : onglets « Bilan » et « Difficultés » (mesure de l'efficacité du dispositif) */
   if (v === "duree") return vueDurees(c, await blDossierCourant(c));

@@ -46,6 +46,8 @@ h1,h2{font-family:"Barlow Condensed","Arial Narrow",sans-serif;margin:0;line-hei
 <div class="bar">
   <div><h1>Tableau de bord</h1><div class="sub">Avancement de la classe dans le dossier en cours · tu peux cocher ici comme sur ton téléphone</div></div>
   <span class="esp"></span>
+  <span id="dmPuce" hidden style="background:#C55A11;border-radius:8px;padding:7px 12px;font-weight:700;font-size:.9rem"></span>
+  <button type="button" id="notif" hidden>🔔 Activer les notifications</button>
   <button type="button" id="maj">Actualiser</button>
   <a href="./">← Retour au site</a>
 </div>
@@ -127,12 +129,38 @@ function toutRelire(){ CADRES.forEach(f => f.remove()); CADRES.clear(); panneaux
 window.addEventListener("message", e => {
   if (e.origin !== location.origin || !e.data || !e.data.tdb) return;
   const f = [...CADRES.values()].find(x => x.contentWindow === e.source);
+  if (e.data.tdb === "dem") { demandes(e.data.L || []); return; }
   if (e.data.tdb === "h") { if (f) f.style.height = Math.max(160, Math.min(e.data.h + 4, 15000)) + "px"; }
   else if (e.data.tdb === "dossier") { const d = e.data.d || ""; if (d === dossier) return; dossier = d;
     CADRES.forEach((g, k) => { if (g !== f && k.startsWith(courante + "|")) { g.remove(); CADRES.delete(k); } });
     if (f) { CADRES.forEach((g, k) => { if (g === f) CADRES.delete(k); }); f.dataset.k = cle(f.dataset.v); CADRES.set(f.dataset.k, f); } }
 });
 $("#maj").onclick = toutRelire;
+
+/* 18/12/2026 : demandes de corrigé des élèves — compteur dans la barre et dans le titre de l'onglet,
+   notification du navigateur à chaque nouvelle demande (tant que la page est ouverte), comme sur le téléphone. */
+let DM_VUS = null; const TITRE = document.title;
+const notifOK = () => "Notification" in window && Notification.permission === "granted";
+function majBoutonNotif(){ const b = $("#notif"); b.hidden = !("Notification" in window) || Notification.permission !== "default"; }
+$("#notif").onclick = async () => { try { await Notification.requestPermission(); } catch(_) {} majBoutonNotif(); };
+majBoutonNotif();
+function bip(){ try { const a = new (window.AudioContext || window.webkitAudioContext)(), o = a.createOscillator(), g = a.createGain();
+  o.frequency.value = 880; g.gain.setValueAtTime(.15, a.currentTime); g.gain.exponentialRampToValueAtTime(.001, a.currentTime + .4);
+  o.connect(g); g.connect(a.destination); o.start(); o.stop(a.currentTime + .4); } catch(_) {} }
+function demandes(L){
+  const n = L.length, p = $("#dmPuce");
+  p.hidden = !n; p.textContent = "📩 " + n + " demande" + (n > 1 ? "s" : "") + " de corrigé";
+  document.title = (n ? "(" + n + ") " : "") + TITRE;
+  const nv = DM_VUS ? L.filter(m => !DM_VUS.has(m.ref)) : [];
+  DM_VUS = new Set(L.map(m => m.ref));
+  if (!nv.length) return;
+  bip();
+  if (notifOK()) try {
+    const corps = nv.length > 1 ? nv.map(m => m.nom + " (" + m.classe + ")").join(", ") : nv[0].nom + " (" + nv[0].classe + ") : " + nv[0].titre;
+    const x = new Notification(nv.length > 1 ? nv.length + " nouvelles demandes de corrigé" : "Demande de corrigé", { body: corps, icon: "prof-icone.png", tag: "demande-" + nv[0].ref });
+    x.onclick = () => { window.focus(); x.close(); };
+  } catch(_) {}
+}
 
 onAuthStateChanged(auth, async user => {
   if (!user || !OK.includes(user.email)) {
