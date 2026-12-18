@@ -1560,7 +1560,7 @@ function paneJour(c){
         else if (x.statut === "attente" && !papier(x)) auto.push(e.nom);
       });
         const der = (s.maison || []).filter(x => !x.sansReponse).pop();
-        if (derS && !cocheeAuj && !(der && der.t >= derS) && !absentA(r, derS) && !(r.devoirProf || {})[derS]) sansRep.push(e.nom); });
+        if (derS && !cocheeAuj && !(der && der.t >= derS) && (!absentA(r, derS) || absentNJ(r, derS)) && !(r.devoirProf || {})[derS]) sansRep.push(e.nom); });
       tourM = lignes.filter(l => !l.choisi);
       /* 18/12/2026 : on n'affiche que le travail papier (le travail en ligne se vérifie tout seul) ; un élève n'apparaît qu'une fois :
          deux devoirs non vérifiés sur le même travail papier (ex. « termine l'exercice 3 » donné deux fois) = une ligne, ton choix vaut pour les deux. */
